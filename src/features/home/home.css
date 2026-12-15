@@ -1,0 +1,15 @@
+.home-masthead { align-items: end; margin-bottom: 15px; }
+.home-masthead h1 { margin-top: 0; }
+.home-masthead .actions { margin-bottom: 4px; }
+.home-masthead ~ .portals .portal {
+  min-height: clamp(312px, 42vh, 500px);
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: start;
+  padding-block: clamp(24px, 3.3vh, 41px);
+}
+.home-masthead ~ .portals .sigil { position: static; margin-bottom: 15px; }
+.home-panel { margin-top: 18px; padding: clamp(16px, 2.2vw, 29px); }
+.home-panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 17px; }
+.home-panel-heading h2 { font-size: clamp(28px, 3.2vw, 45px); letter-spacing: -.035em; margin-bottom: 4px; }
+.home-panel-heading .actions { margin-top: 0; }

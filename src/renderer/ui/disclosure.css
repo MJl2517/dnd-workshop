@@ -1,0 +1,8 @@
+.danger { color: #ffd2be; border-color: #d9816370; }
+.danger:hover { background: #422621; border-color: #d98163; }
+.hold { position: relative; isolation: isolate; overflow: hidden; touch-action: none; user-select: none; }
+.hold > span { position: relative; }
+.hold::before { content: ""; position: absolute; z-index: -1; inset: 0; transform: scaleX(0); transform-origin: left center; background: #ab513c; }
+.hold.holding::before { transform: scaleX(1); transition: transform 1100ms linear; }
+.confirm-link { min-height: 38px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: .85rem; }
+.reset-help { text-align: right; }

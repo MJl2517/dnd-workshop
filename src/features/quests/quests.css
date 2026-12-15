@@ -1,0 +1,30 @@
+.quest-page,.quest-cards,.quest-card,.quest-editor-details,.quest-editor-right,.quest-deadline {display:grid;gap:1rem;align-content:start;min-width:0;}
+.quest-page-head {display:flex;align-items:flex-start;justify-content:space-between;gap:.65rem;flex-wrap:wrap;}
+.quest-page h2,.quest-page h3,.quest-page p,.quest-editor h3 {margin:0;}
+.quest-cards {grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));align-items:start;}
+.quest-card {background:#151c19;border:1px solid #52645a;border-radius:.65rem;padding:clamp(.8rem,2vw,1.3rem);}
+.quest-card h3 {overflow-wrap:anywhere;margin-top:.35rem;}
+.quest-visibility {font-size:.82rem;color:#cbbda6;}
+.quest-visibility[data-published=true] {color:#b3dec6;}
+.quest-card .actions {display:flex;flex-wrap:wrap;gap:.4rem;}
+.quest-tasks,.quest-deadline,.hub-settings-grid fieldset {border:1px solid #52645a;border-radius:.5rem;padding:.65rem .75rem;margin:0;min-width:0;}
+.quest-tasks legend,.quest-deadline legend,.hub-settings-grid legend {padding:0 .28rem;color:#ddd1be;font-weight:600;}
+.quest-tasks {display:grid;gap:.5rem;}
+.quest-tasks label,.hub-setting-toggle {display:flex;align-items:flex-start;gap:.6rem;overflow-wrap:anywhere;}
+.quest-tasks label:has(input:checked) {color:#b3dec6;}
+.quest-notes {padding:.6rem .75rem;background:#25221c;border-radius:.4rem;}
+.quest-notes summary {cursor:pointer;color:#ecd1a3;}
+.quest-editor {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(.8rem,3vw,2rem);}
+.quest-editor-details textarea {resize:vertical;}
+.quest-edit-list {display:grid;gap:.45rem;margin:0;padding:0;list-style:none;}
+.quest-edit-list:empty {display:none;}
+.quest-edit-list li {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.45rem;}
+.quest-edit-list input[type=text] {min-width:0;}
+.quest-row-buttons {display:flex;gap:.2rem;}
+.quest-row-buttons .button {width:2rem;height:2rem;padding:.2rem;min-height:0;}
+.quest-deadline-inputs,.hub-settings-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;}
+.quest-deadline-inputs[hidden] {display:none;}
+.hub-settings-grid fieldset {display:grid;align-content:start;gap:.8rem;}
+.hub-setting-toggle {align-items:center;}
+@media(max-width:720px) {.quest-editor {grid-template-columns:minmax(0,1fr);}}
+@media(max-width:490px) {.hub-settings-grid {grid-template-columns:minmax(0,1fr);}}

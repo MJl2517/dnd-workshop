@@ -1,0 +1,58 @@
+.prep-layout { grid-template-columns: minmax(230px, .7fr) minmax(0, 1.8fr); }
+.prep-rail { display: grid; gap: 8px; }
+.prep-rail .button { justify-content: start; }
+.prep-rail .button[aria-current="true"] { color: var(--jade); border-color: var(--trim); background: #12251f; }
+.material-list { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 17px; }
+.material-list .button[aria-current="true"] { color: var(--jade); border-color: var(--trim); }
+.note { display: grid; gap: 8px; margin-top: 17px; }
+.note label { color: var(--muted); font-weight: 600; }
+.note textarea { min-height: 85px; resize: vertical; width: 100%; }
+.note button { justify-self: start; }
+.preview-media { width: 100%; max-height: 360px; object-fit: cover; border-radius: 7px; margin-top: 12px; }
+.party-panel { display: grid; gap: 16px; }
+.party-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.party-heading h2 { margin: 0; }
+.party-heading .actions { margin: 0; }
+.party-summary, .party-member { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+.party-summary { background: #10201c; }
+.party-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 335px), 1fr)); gap: 12px; align-items: start; }
+.party-member { background: #111716; overflow-wrap: anywhere; }
+.party-numbers, .party-lists { display: grid; gap: 8px; margin: 0; }
+.party-numbers { grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); }
+.party-numbers > div { background: #ffffff08; border-radius: 5px; padding: 7px; }
+.party-numbers dt, .party-lists dt { font-size: .79rem; color: var(--muted); }
+.party-numbers dd, .party-lists dd { margin: 0; }
+.party-numbers dd { color: var(--jade); font-weight: 650; font-variant-numeric: tabular-nums; }
+.party-lists dd { overflow-wrap: anywhere; }
+.party-summary .party-lists { grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); }
+.party-lists, .party-member .party-numbers, .party-note, .party-summary > .caption { margin-top: 10px; }
+.party-note p + p { margin-top: 2px; white-space: pre-wrap; }
+.party-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); gap: 8px; }
+.party-form-field { display: grid; align-content: end; gap: 4px; }
+.party-preview { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.party-preview th, .party-preview td { padding: 6px; border-bottom: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; }
+.party-preview thead, .party-preview th[scope="row"] { color: var(--muted); }
+.party-preview td:last-child { color: var(--jade); }
+.party-passives-extra { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 8px 0 0; }
+.party-passives-extra > div { background: #ffffff08; border-radius: 5px; padding: 7px; }
+.party-passives-extra dt { font-size: .79rem; color: var(--muted); }
+.party-passives-extra dd { margin: 0; color: var(--jade); font-weight: 650; }
+.party-character-details, .party-passive-report { margin-top: 12px; }
+.party-character-details summary, .party-passive-report summary { color: var(--jade); cursor: pointer; padding: 5px 0; }
+.party-passive-report h3 { margin: 0 0 7px; }
+.party-passive-leaders { margin-bottom: 5px; }
+.party-passive-leaders dd.caption { color: var(--muted); font-weight: normal; }
+.party-stat-table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: .85rem; }
+.party-stat-table th, .party-stat-table td { border-bottom: 1px solid var(--line); padding: 4px; }
+.party-stat-table th { color: var(--muted); font-weight: 550; }
+.party-stat-table th:first-child { text-align: left; }
+.party-stat-table td { text-align: center; font-variant-numeric: tabular-nums; }
+.party-passive-scroll { overflow-x: auto; }
+.party-passive-table { white-space: nowrap; min-width: 760px; }
+.party-passive-table td.is-best { background: #c9a75420; color: #eacb85; font-weight: 700; }
+.party-attendance { display: flex; align-items: center; gap: 7px; }
+.party-attendance input { width: auto; }
+.party-pets { display: grid; gap: 5px; justify-items: start; margin: 8px 0; }
+.party-pet { display: flex; align-items: center; gap: 7px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; }
+.party-pet .caption { margin: 0; }
+.party-pets .button { min-height: 31px; padding: 4px 7px; }

@@ -1,0 +1,15 @@
+.game-calendar {display:grid;gap:1.2rem;align-content:start;}
+.game-calendar h2 {margin:0 0 .4rem;}
+.game-calendar form {display:grid;gap:1rem;}
+.game-calendar form > button {justify-self:start;}
+.game-calendar-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:.9rem;}
+.game-calendar-fields input {width:100%;color-scheme:dark;min-width:0;}
+.game-calendar-reading {display:flex;align-items:baseline;gap:.45rem 1rem;flex-wrap:wrap;
+  padding:1.1rem 1.25rem;background:#1b2926;border:1px solid #476158;border-radius:.7rem;}
+.game-calendar-reading strong {font-variant-numeric:tabular-nums;font-size:clamp(1.55rem,4vw,2.8rem);color:#bfdfcd;line-height:1;}
+#game-play-bar:not([hidden]) {display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;padding-block:.7rem;}
+.game-play-reading {display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .6rem;}
+.game-play-reading strong {font-variant-numeric:tabular-nums;color:#f2cfa0;}
+.game-play-increments,.game-play-presentation {gap:.4rem;}
+.game-play-presentation {margin-left:auto;}
+#game-play-bar .button {min-height:2.1rem;padding-block:.35rem;}

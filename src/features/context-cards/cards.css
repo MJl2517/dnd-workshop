@@ -1,0 +1,20 @@
+#context-card { width: min(810px, calc(100% - 44px)); max-height: min(820px, calc(100dvh - 60px)); }
+#context-card [hidden] { display: none; }
+#context-card-title { overflow-wrap: anywhere; }
+#context-card-label:empty { display: none; }
+#context-card-error { margin-bottom: 10px; }
+.context-card-cover { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 11px; }
+.context-card-cover img { display: block; width: 100%; aspect-ratio: 3.2; object-fit: cover; object-position: center 38%; }
+.context-card-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.context-card-actions { justify-content: start; }
+.context-card-description, .context-card-cover-actions, .context-rules-combine { margin-top: 12px; }
+.context-card-cover-actions { justify-content: start; }
+.context-card-description h3, .context-rule-section h3 { font-size: 22px; }
+.context-copy { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.context-rule-section { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 14px; }
+.context-rule-section > .caption { margin-top: 5px; }
+.context-rule { padding: 10px 12px; margin-top: 7px; border-left: 2px solid #c9ab7f7a; border-radius: 5px; background: #ffffff06; }
+.context-rule h4 { margin: 0; color: var(--gold); overflow-wrap: anywhere; }
+.context-rule .context-card-row { justify-content: start; margin-top: 7px; }
+.context-card-children { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; list-style: none; }
+.context-cover-preview { width: 100%; max-height: 53dvh; object-fit: contain; border-radius: 8px; background: #101113; }

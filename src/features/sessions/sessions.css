@@ -1,0 +1,56 @@
+.panel-filter { max-width: min(45%, 320px); }
+.panel-filter select { min-width: 0; width: 100%; text-overflow: ellipsis; }
+.stats-panel {
+  border-color: #9bdac43f;
+  background: radial-gradient(ellipse at 48% -15%, #26564f53, transparent 63%), linear-gradient(135deg, #1a2625, #10191a 60%, #15191b);
+}
+.stats-layout { display: grid; grid-template-columns: minmax(280px, 1.05fr) minmax(0, 1.62fr); gap: 13px; }
+.stats-visual, .stat-tile {
+  border: 1px solid #9bdac42f;
+  border-radius: 12px;
+  background: linear-gradient(125deg, #3e746522, #0d16178c 74%);
+}
+.stats-visual { padding: clamp(13px, 1.65vw, 21px); display: grid; align-content: center; gap: 15px; }
+.stats-game { display: flex; align-items: center; gap: clamp(11px, 1.6vw, 22px); }
+.stats-ring {
+  width: clamp(113px, 14vw, 172px); max-width: 53%; aspect-ratio: 1;
+  position: relative; display: grid; place-items: center; flex: none;
+  border-radius: 50%; background: radial-gradient(#163230, #0f1919 61%, transparent 62%);
+}
+.stats-ring > svg { width: 100%; height: 100%; position: absolute; inset: 0; stroke-width: 9; stroke-linecap: butt; }
+.ring-base { stroke: #c3d9d22a; }
+.ring-plans { stroke: var(--gold); }
+.ring-done { stroke: var(--jade); }
+.stats-ring > div { display: grid; text-align: center; }
+.stats-ring small, .stat-tile h3 { font: 700 .73rem/1.2 "Segoe UI Variable", "Segoe UI", sans-serif; color: #c2cec5; text-transform: uppercase; letter-spacing: .08em; }
+.stats-ring strong { font: 44px/1 Georgia, serif; }
+.ring-key { display: grid; gap: 7px; color: #d3dbd4; font-size: .85rem; }
+.ring-key i { display: inline-block; vertical-align: 1px; border-radius: 100%; width: 7px; height: 7px; margin-right: 3px; background: var(--jade); }
+.ring-key span + span i { background: var(--gold); }
+.ring-key b { margin-inline-start: 4px; }
+.stats-time { border: 1px solid #9bdac421; background: #10191bc8; border-radius: 8px; padding: 10px 12px; }
+.stats-time > strong { display: block; font: 25px/1.2 Georgia, serif; margin-bottom: 7px; }
+.time-row { display: grid; grid-template-columns: 84px minmax(20px, 1fr) auto; align-items: center; gap: 8px; font-size: .8rem; }
+.time-row + .time-row { margin-top: 6px; }
+.time-row b { text-align: right; white-space: nowrap; }
+.time-row progress { width: 100%; height: 6px; background: transparent; appearance: none; }
+.time-row progress::-webkit-progress-bar { background: #b2bdbc24; border-radius: 7px; }
+.time-row progress::-webkit-progress-value { background: var(--jade); border-radius: 7px; }
+.time-row.played progress::-webkit-progress-value { background: var(--gold); }
+.stats-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stat-tile { display: flex; align-items: center; gap: 12px; min-height: 78px; padding: 10px 12px; }
+.stat-tile h3 { margin: 0 0 5px; }
+.stat-tile strong { font: clamp(22px, 2.5vw, 34px)/1 Georgia, serif; }
+.stat-tile small { display: block; color: var(--muted); font-size: .77rem; margin-top: 2px; }
+.stat-icon { flex: none; display: grid; place-items: center; width: 37px; height: 37px; border: 1px solid #9bdac44a; border-radius: 8px; color: var(--jade); background: #72bca313; }
+.stat-icon svg { width: 18px; height: 18px; }
+.stat-tile.tile-2 .stat-icon, .stat-tile.tile-5 .stat-icon { color: var(--gold); border-color: #e4b58044; background: #e4b58017; }
+.stats-foot { margin-top: 10px; }
+.session-rows { display: grid; gap: 8px; }
+.session-row { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 13px; background: #101316; border: 1px solid var(--line); border-radius: 8px; }
+.session-row .actions { margin: 0; }
+.session-status { display: inline-block; color: var(--gold); background: #e4b58019; border-radius: 5px; padding: 3px 6px; margin-right: 5px; font-size: .75rem; }
+.session-status.done { color: var(--jade); background: #9bdac41c; }
+.duration-fields { display: grid; gap: 6px 11px; grid-template-columns: repeat(2, 1fr); margin: 2px 0; padding: 0; border: none; }
+.duration-fields[hidden] { display: none; }
+.duration-fields label { display: grid; gap: 4px; }

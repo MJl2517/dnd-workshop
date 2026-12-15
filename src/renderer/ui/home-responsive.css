@@ -1,0 +1,12 @@
+@media (max-width: 930px) {
+  .context-selects { gap: 9px; }
+  .context-panel { padding-inline: 12px; }
+  .stats-layout { grid-template-columns: minmax(240px, 1fr) minmax(0, 1.2fr); }
+  .stat-tile { padding-inline: 9px; gap: 8px; }
+}
+@media (max-width: 760px) {
+  .stats-layout, .campaign-grid { grid-template-columns: 1fr; }
+  .context-selects { grid-template-columns: 1fr; }
+  .home-panel-heading, .session-row { align-items: start; flex-direction: column; }
+  .panel-filter { max-width: 100%; }
+}

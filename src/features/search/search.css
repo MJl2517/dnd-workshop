@@ -1,0 +1,12 @@
+#query { width: 100%; margin-bottom: 13px; }
+#results { display: grid; gap: 7px; }
+.result { width: 100%; display: grid; gap: 0; text-align: left; padding: 8px 12px; background: #111314; border: 1px solid var(--line); border-radius: 5px; color: var(--ink); }
+.result small { color: var(--muted); }
+.result:hover { border-color: #e2b78a7f; }
+.result-detail { padding: 9px 12px 14px; }
+.result-detail h3 { font-size: 24px; margin-block: 5px; }
+.search-opt-in { display: flex; align-items: center; gap: 7px; color: var(--muted); margin: 0 0 12px; }
+.search-opt-in input { accent-color: var(--jade); }
+.search-section-title { color: var(--ink); font-size: 20px; margin-bottom: 5px; }
+#search-ttg { margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--line); }
+#search-ttg-results { display: grid; gap: 7px; margin-top: 7px; }

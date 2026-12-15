@@ -1,0 +1,43 @@
+{
+  "id": "03ae9192-7852-48f0-ac95-47fa3ae56f39",
+  "name": "Корвин",
+  "avatarUrl": null,
+  "characterClass": {
+    "url": "fighter-phb-2024",
+    "name": "Воин",
+    "level": 3,
+    "subclassUrl": null,
+    "subclassName": null,
+    "casterType": null,
+    "hitDie": 10,
+    "spellcastingAbility": null,
+    "preparedSpells": []
+  },
+  "additionalClasses": [
+    { "url": "rogue-phb-2024", "name": "Плут", "level": 1 }
+  ],
+  "level": 4,
+  "abilities": { "strength": 8, "dexterity": 14, "constitution": 12, "intelligence": 10, "wisdom": 10, "charisma": 8 },
+  "armorClass": { "base": 10, "natural": false, "custom": false, "dexLimit": null, "abilities": ["dexterity"], "bonuses": [] },
+  "inventory": [
+    { "armor": { "baseArmorClass": 16, "dexterityMod": "none", "shield": false }, "equipped": true, "quantity": 1 },
+    { "armor": { "baseArmorClass": 3, "dexterityMod": "full", "shield": true }, "equipped": true, "quantity": 1 }
+  ],
+  "savingThrows": [
+    { "key": "strength", "ability": "strength", "proficient": true, "bonuses": [] },
+    { "key": "intelligence", "ability": "intelligence", "proficient": false, "bonuses": [] }
+  ],
+  "health": { "max": 27, "current": 8, "temporary": 2, "exhaustion": 0, "levelGains": [] },
+  "skills": [
+    { "name": "Внимательность", "ability": "wisdom", "proficiency": "proficient", "bonuses": [] },
+    { "name": "Скрытность", "ability": "dexterity", "proficiency": "expertise", "bonuses": [] },
+    { "name": "Природа", "ability": "intelligence", "proficiency": "half", "bonuses": [] },
+    { "name": "Проницательность", "ability": "wisdom", "proficiency": "none", "bonuses": [] },
+    { "name": "Анализ", "ability": "intelligence", "proficiency": "none", "bonuses": [] }
+  ],
+  "proficiencies": {
+    "armor": [], "weapons": [], "weaponMasteries": [], "masteryProperties": [],
+    "languages": ["Общий", "Гномий"],
+    "tools": [{ "name": "Воровские инструменты", "url": "thieves-tools-phb" }]
+  }
+}

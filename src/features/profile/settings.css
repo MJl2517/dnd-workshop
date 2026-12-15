@@ -1,0 +1,3 @@
+#settings-body { margin-top: 1rem; }
+#settings [aria-pressed=true] { border-color: #9dd5c4; }
+#statistics-confirm details { margin-top: 1rem; }

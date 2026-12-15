@@ -1,0 +1,16 @@
+.tag-picker { display: grid; position: relative; gap: 5px; }
+.tag-picker-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+.tag-picker-chips:empty, .tag-picker-status:empty { display: none; }
+.tag-picker-chip { min-height: 28px; padding: 2px 8px; border-radius: 999px; overflow-wrap: anywhere; text-align: left; }
+.tag-picker-suggestions {
+  position: absolute; z-index: 1; inset: 100% 0 auto; max-height: 190px; overflow: auto; margin: 0;
+  padding: 4px; background: #222827; border: 1px solid var(--trim); border-radius: 6px; list-style: none;
+}
+.tag-picker-suggestions[hidden] { display: none; }
+
+.tag-picker-suggestions button {
+  border: 0; border-radius: 3px; background: none; color: var(--ink); width: 100%;
+  min-height: 30px; text-align: left; padding: 4px 8px; overflow-wrap: anywhere;
+}
+.tag-picker-suggestions button:hover, .tag-picker-suggestions [aria-selected="true"] { background: #34584b; }
+

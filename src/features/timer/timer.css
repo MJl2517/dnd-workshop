@@ -1,0 +1,20 @@
+#app-surface { display: flex; flex-direction: column; min-height: 100vh; }
+#app-surface > :not(main) { flex-shrink: 0; }
+body.has-work-timer { height: 100vh; min-height: 0; }
+.has-work-timer #app-surface { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+.timer-dock {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: center;
+  padding: 6px clamp(14px, 2.5vw, 36px);
+  border-top: 1px solid var(--line);
+  background: #101113;
+}
+.timer-dock[hidden] { display: none; }
+.timer-dock .button { min-height: 34px; padding-block: 4px; }
+.timer-dock .button[aria-pressed="true"] { color: #b6e5d6; border-color: #9bdac472; background: #172622; }
+#timer-clock { font: 600 .93rem "Cascadia Mono", Consolas, monospace; }
+#timer-action { border-left: 1px solid var(--line); padding-left: 8px; min-width: 46px; }
+#timer-error { color: #ffc9b6; }
+.timer-paused { margin: 10px 0 0; }

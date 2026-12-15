@@ -1,0 +1,35 @@
+.pc-svg { width:100%;height:100%;display:block; }
+.pc-paper { fill:#1b2220; }
+.pc-region {fill-opacity:.16;stroke:none;}
+.pc-region.pc-selected {fill-opacity:.26;}
+.pc-border {stroke-width:2;pointer-events:none;}
+.pc-border.pc-border-shared {stroke-width:2.6;}
+.pc-border.pc-selected {stroke-width:3.2;}
+.pc-border.pc-border-conflict {stroke:#e89483;stroke-dasharray:6 4;}
+.pc-route { fill:none;stroke:#8da094;stroke-width:2;stroke-dasharray:6 5;pointer-events:none; }
+.pc-route.pc-road {stroke:#d9ac77;stroke-dasharray:none;}
+.pc-route.pc-selected {stroke:#f3e5b7;stroke-width:3;}
+.pc-route-hit {fill:none;stroke:transparent;stroke-width:15;cursor:pointer;}
+.pc-node circle {stroke:#15211d;stroke-width:2;}
+.pc-node.pc-selected circle,.pc-node.pc-party circle {stroke:#f0c083;stroke-width:4;}
+.pc-node text,.pc-note text {font-family:"Segoe UI",sans-serif;font-weight:600;fill:#fff4db;paint-order:stroke;stroke:#111716;stroke-width:4px;}
+.pc-note circle {fill:#d7ac70;}
+.pc-draft-line {fill:none;stroke:#e6d3ac;stroke-dasharray:5 4;stroke-width:2;}
+.pc-vertex {fill:#eecc96;stroke:#17201c;stroke-width:2;cursor:grab;}
+.pc-vertex-active,.pc-vertex:focus-visible {stroke:#e98558;stroke-width:3;outline:none;}
+.pc-insert {cursor:pointer;outline:none;}
+.pc-insert circle {fill:#24332d;stroke:#d9c198;stroke-width:1.6;}
+.pc-insert path {stroke:#f9e9c3;stroke-width:1.6;pointer-events:none;}
+.pc-insert:is(:hover,:focus-visible) circle {fill:#d9c198;stroke:#fff1cf;}
+.pc-insert:is(:hover,:focus-visible) path {stroke:#17201c;}
+.pc-party-token {pointer-events:none;fill:#ffd68b;stroke:#24180d;stroke-width:2.5;
+  filter:drop-shadow(0 1px 2px #100a07);}
+.pc-party-token .pc-party-symbol {fill:none;stroke:#36220e;stroke-width:2;stroke-linecap:round;}
+.pc-route-label {font-family:"Segoe UI",sans-serif;font-weight:650;fill:#ffe6b7;paint-order:stroke;stroke:#201811;stroke-width:5px;stroke-linejoin:round;}
+
+#player-pointcrawl h1,#player-pointcrawl h2,#player-pointcrawl p {margin:.3rem 0;}
+#player-pointcrawl [data-travel-status]:empty {display:none;}
+.pc-departures > div {display:flex;gap:.45rem;flex-wrap:wrap;}
+.pc-departures button {font:inherit;color:#ffe8c8;background:#2e322a;border:1px solid #72857a;border-radius:.5rem;padding:.55rem .8rem;cursor:pointer;}
+.pc-departures button:focus-visible {outline:2px solid #e6bc89;outline-offset:3px;}
+.pc-departures button:disabled {opacity:.65;}

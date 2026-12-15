@@ -1,0 +1,3 @@
+.log { padding-left: 19px; color: var(--muted); margin: 0; }
+.log li + li { margin-top: 6px; }
+.scene-text { white-space: pre-wrap; overflow-wrap: anywhere; }

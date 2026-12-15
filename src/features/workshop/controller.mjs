@@ -1,0 +1,28 @@
+import { selection } from '../campaigns/context.mjs';
+import { renderPrep } from './view.mjs';
+
+export function setupWorkshop({ view, getState, render, artwork, isBusy, chronicle }) {
+  let section = 'scenes';
+  let selectedItem;
+
+  view.addEventListener('click', event => {
+    const button = event.target.closest('[data-section], [data-material]');
+    if (!button || isBusy()) return;
+    if (button.dataset.section) {
+      section = button.dataset.section;
+      selectedItem = undefined;
+      render(`[data-section="${section}"]`);
+    } else {
+      selectedItem = Number(button.dataset.material);
+      render(`[data-material="${selectedItem}"]`);
+    }
+  });
+
+  return {
+    page: (campaign, profile) => renderPrep(campaign, profile, selection(getState()).setting, artwork, section, selectedItem, chronicle),
+    reset() {
+      section = 'scenes';
+      selectedItem = undefined;
+    }
+  };
+}

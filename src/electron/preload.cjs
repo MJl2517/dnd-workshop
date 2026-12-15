@@ -1,0 +1,24 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('workshop', {
+  load: () => ipcRenderer.invoke('workshop:load'),
+  act: action => ipcRenderer.invoke('workshop:act', action),
+  art: (slot, operation) => ipcRenderer.invoke('workshop:art', slot, operation),
+  profile: action => ipcRenderer.invoke('workshop:profile', action),
+  partyFile: action => ipcRenderer.invoke('workshop:party-file', action),
+  contextCover: action => ipcRenderer.invoke('workshop:context-cover', action),
+  audio: action => ipcRenderer.invoke('workshop:audio', action),
+  npcPortrait: action => ipcRenderer.invoke('workshop:npc-portrait', action),
+  combatPortrait: action => ipcRenderer.invoke('workshop:combat-portrait', action),
+  stock: action => ipcRenderer.invoke('workshop:stock', action),
+  pointcrawl: action => ipcRenderer.invoke('workshop:pointcrawl', action),
+  playerHub: action => ipcRenderer.invoke('workshop:player-hub', action),
+  onTravelRequest: callback => { ipcRenderer.on('workshop:travel-requested', (_event, data) => callback(data)); },
+  battleDisplay: campaignId => ipcRenderer.invoke('workshop:battle-display', campaignId),
+  onPlayerDisplay: callback => { ipcRenderer.on('workshop:player-display', (_event, image) => callback(image)); },
+  reputationFile: action => ipcRenderer.invoke('workshop:reputation-file', action),
+  reference: action => ipcRenderer.invoke('workshop:reference', action),
+  onBlur: callback => { ipcRenderer.on('workshop:blur', () => callback()); },
+  toggleTimer: (mode, campaignId) => ipcRenderer.invoke('workshop:timer-toggle', mode, campaignId),
+  onTimerChanged: callback => { ipcRenderer.on('workshop:timer-changed', (_event, snapshot) => callback(snapshot)); }
+});

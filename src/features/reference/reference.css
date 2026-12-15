@@ -1,0 +1,39 @@
+#reference { width: min(940px, calc(100% - 44px)); max-height: min(780px, calc(100dvh - 60px)); }
+#reference [hidden], #search-ttg[hidden], #search-ttg [hidden] { display: none; }
+#reference-categories, .reference-filters, .reference-detail-actions, .reference-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+#reference-categories { margin-bottom: 12px; }
+#reference-categories [aria-current="true"] { color: var(--jade); background: #10251e; border-color: #9bdac450; }
+.reference-filters { margin-block: 8px; }
+.reference-filters label { display: grid; gap: 3px; min-width: 0; color: var(--muted); font-size: .88rem; }
+.reference-filters label:has(input) { flex: 1 1 230px; }
+.reference-filters input, .reference-filters select { min-width: 0; width: 100%; }
+#reference-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  align-content: start;
+  gap: 7px;
+  max-height: min(45dvh, 480px);
+  overflow: auto;
+  padding: 3px;
+}
+#reference-results .result, #search-ttg-results .result { overflow-wrap: anywhere; }
+.result > span { color: var(--muted); font-size: .87rem; }
+.reference-pages { justify-content: space-between; align-items: center; margin-top: 10px; }
+.reference-detail-actions { margin-bottom: 10px; justify-content: end; }
+.reference-detail-actions:has(#reference-back:not([hidden])) { justify-content: space-between; }
+#reference-detail { overflow-wrap: anywhere; }
+#reference-detail-title { font-size: clamp(24px, 3.2vw, 37px); }
+.reference-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 7px; }
+.reference-facts div { min-width: 0; padding: 8px; background: #ffffff08; border: 1px solid var(--line); border-radius: 6px; }
+.reference-facts dt { color: var(--muted); font-size: .81rem; }
+.reference-facts dd { margin: 2px 0 0; color: var(--jade); }
+.reference-section { padding-top: 12px; margin-top: 14px; border-top: 1px solid var(--line); }
+.reference-section h3 { font-size: 23px; margin-bottom: 5px; }
+.reference-section h4 { margin: 9px 0 4px; }
+.reference-section p { white-space: pre-line; }
+.reference-section p + p { margin-top: 7px; }

@@ -1,0 +1,21 @@
+#profile { max-height: min(690px, calc(100dvh - 60px)); }
+#profile .dialog-header { margin-bottom: 6px; }
+.profile-section { padding-block: 14px; border-top: 1px solid var(--line); }
+.profile-section h3 { margin-bottom: 7px; }
+.profile-section p { margin-bottom: 8px; }
+.profile-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.profile-name-row input { flex: 1 1 160px; width: auto; }
+.profile-ttg-status { color: var(--gold); }
+#profile-campaign-links .actions { justify-content: start; }
+#profile-sheet-links { list-style: none; padding: 0; margin: 8px 0 0; }
+#profile-sheet-links li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 7px;
+  overflow-wrap: anywhere;
+}
+#profile-feedback { color: var(--gold); margin-top: 4px; }
+#profile-feedback:empty { margin: 0; }

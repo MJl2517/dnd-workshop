@@ -1,0 +1,39 @@
+.chronicle-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.chronicle-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); gap: .85rem; }
+.chronicle-timeline { display: grid; gap: .85rem; margin-top: 1.15rem; padding-left: 1.35rem; border-left: 2px solid #426459; }
+.chronicle-card { position: relative; border: 1px solid var(--border, #38423e); border-radius: .6rem; padding: .9rem 1rem; background: #141a19; }
+.chronicle-card::before { content: ''; position: absolute; top: 1.1rem; left: -1.65rem; width: .56rem; height: .56rem; border-radius: 50%; background: #9dd5c4; }
+.chronicle-card h3, #chronicle-detail h3 { margin: .45rem 0; }
+.chronicle-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chronicle-events { margin: .6rem 0; display: grid; gap: .4rem; }
+.chronicle-events small { display: block; opacity: .8; }
+.chronicle a, #chronicle-detail a { color: #b8e3d5; text-underline-offset: .15em; }
+#chronicle-dialog { width: min(840px, calc(100% - 32px)); }
+#chronicle-detail section { margin-block: 1rem; }
+.chronicle-picker { display: grid; gap: .35rem; }
+#session-calendar { width: min(800px, calc(100% - 32px)); }
+.chronicle-calendar-nav { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: .5rem; margin-block: .85rem; }
+.chronicle-calendar-nav strong { text-align: center; text-transform: capitalize; }
+.chronicle-calendar-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: .35rem; text-align: center; }
+.calendar-day { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .25rem; min-width: 0; padding-inline: .2rem; }
+.calendar-day[aria-current=date] { border-color: #e6b684; }
+.calendar-day[aria-pressed=true] { border-color: #9dd5c4; background: #222f2b; }
+.calendar-done { color: #a4d8c6; }
+.calendar-plan { color: #ebbd8b; }
+#session-calendar [data-calendar-day-list] { display: grid; gap: .4rem; max-height: min(14rem,31vh); overflow: auto; }
+.calendar-reminder:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; padding: .6rem 1rem; margin-block: .65rem; border: 1px solid #65513e; background: #201914; border-radius: .6rem; }
+.calendar-reminder strong { color: #ebbd8b; margin-right: .4rem; }
+.chronicle-overview { display: flex; flex-wrap: wrap; gap: .45rem .9rem; margin-block: .7rem; }
+.chronicle-overview span { font-size: .85rem; padding: .3rem .6rem; border-radius: .35rem; background: #1b2422; }
+.chronicle-overview strong { color: #a4d8c6; }
+.chronicle details { margin-block: .65rem; }
+.chronicle details summary { margin-bottom: .45rem; }
+.chronicle-prose { overflow-wrap: anywhere; }
+.chronicle-prose pre { white-space: pre-wrap; }
+.chronicle-prose blockquote { border-inline-start: 2px solid #65a69a; margin-inline: .5rem; padding-inline: .65rem; }
+.chronicle-editor { display: grid; gap: .45rem; }
+.entry-form .chronicle-editor .actions { justify-content: start; margin-top: .15rem; }
+.chronicle-editor [hidden], .chronicle [hidden] { display: none; }
+#chronicle-tags { width: min(810px,calc(100% - 32px)); }
+.chronicle-tag-list { display: grid; gap: .55rem; padding: 0; }
+.chronicle-tag-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem; background:#1b2422; padding:.45rem .65rem; border-radius: .4rem; }

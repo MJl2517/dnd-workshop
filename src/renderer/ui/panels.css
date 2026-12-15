@@ -1,0 +1,14 @@
+.banner .art { object-position: center 39%; }
+.banner h1 { font-size: clamp(34px, 4.2vw, 60px); line-height: 1.05; letter-spacing: -.035em; margin: 5px 0; }
+.banner p, .muted { color: var(--muted); }
+.mode-links { flex-wrap: wrap; }
+.mode-links .button[aria-current="page"] { color: var(--accent); border-color: var(--trim); background: var(--shadow); }
+.layout { display: grid; grid-template-columns: minmax(0, 1.48fr) minmax(270px, 1fr); align-items: start; gap: 17px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: clamp(16px, 2vw, 26px); min-width: 0; }
+.panel h2 { font-size: 28px; line-height: 1.15; margin-bottom: 13px; }
+.panel h3 { font-size: 22px; margin-bottom: 5px; }
+.panel p + p { margin-top: 13px; }
+.panel .eyebrow { margin-bottom: 7px; }
+.panel .actions { flex-wrap: wrap; margin-top: 14px; }
+.side-note { padding: 15px 0 0; margin-top: 17px; border-top: 1px solid var(--line); }
+.caption { color: var(--muted); font-size: .84rem; }

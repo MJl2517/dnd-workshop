@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {gameTime,publicGameTime,updateGameTime} from '../src/features/game-calendar/model.mjs';
+import {applyJourney,initialJourney} from '../src/features/pointcrawl/journey.mjs';
+
+const set=(profile,date,time)=>updateGameTime(profile,{command:'set',date,time});
+const advance=(profile,seconds)=>updateGameTime(profile,{command:'advance',seconds});
+
+test('ordinary Gregorian dates cross February, midnight and the civil-time DST boundary',()=>{
+  const profile={};
+  assert.equal(gameTime(profile),null);
+  assert.throws(()=>advance(profile,600),/задайте/);
+  for(const date of ['1900-02-29','2023-02-29','2024-04-31','0000-01-01','2024-13-01']) {
+    assert.throws(()=>set(profile,date,'11:00'));
+  }
+  assert.throws(()=>set(profile,'2024-10-27','24:01'));
+  set(profile,'2024-02-28','23:55');
+  advance(profile,600);
+  assert.equal(gameTime(profile).date,'2024-02-29');
+  assert.equal(gameTime(profile).time,'00:05');
+  advance(profile,86400);
+  assert.equal(gameTime(profile).date,'2024-03-01');
+  set(profile,'2024-03-31','01:30');
+  advance(profile,3600);
+  assert.equal(gameTime(profile).time,'02:30');
+  assert.deepEqual(Object.keys(publicGameTime(profile)),['label','time']);
+  set(profile,'9999-12-31','23:55');
+  assert.throws(()=>advance(profile,600),/пределы/);
+});
+
+test('date changes leave the active trip and counters intact; clock advances survive travel undo',()=>{
+  const snapshot={...initialJourney(),world:100,walked:20,checks:{actor:0}};
+  const profile={pointcrawl:{...snapshot,world:200,walked:120,revision:1,previous:[snapshot],
+    active:{mapId:'map',navigation:{d6:4,success:false},phase:'camp'},exhaustion:{actor:1}}};
+  const original=structuredClone(profile.pointcrawl);
+  set(profile,'2024-02-29','10:15');
+  assert.deepEqual(profile.pointcrawl,original);
+  advance(profile,600);
+  assert.equal(profile.pointcrawl.world,800);
+  assert.equal(profile.pointcrawl.walked,original.walked);
+  assert.deepEqual(profile.pointcrawl.active,original.active);
+  assert.deepEqual(profile.pointcrawl.checks,original.checks);
+  profile.pointcrawl=applyJourney(profile,{id:'map'},{command:'undo',revision:2});
+  assert.equal(profile.pointcrawl.world,700);
+  assert.equal(gameTime(profile).time,'10:23');
+});

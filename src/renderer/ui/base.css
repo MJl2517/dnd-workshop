@@ -1,0 +1,54 @@
+:root {
+  color-scheme: dark;
+  --ink: #eeeadf;
+  --muted: #b6aea2;
+  --soft: #948d83;
+  --line: #ffffff19;
+  --base: #101113;
+  --panel: #151718;
+  --gold: #e4b580;
+  --copper: #e9ac78;
+  --jade: #9bdac4;
+  font: 15px/1.5 "Segoe UI Variable", "Segoe UI", sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--ink); background: radial-gradient(ellipse at 42% 0, #241f1d 0, transparent 57%), #0e0f10; }
+button, select, input, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .6; }
+:focus-visible { outline: 2px solid #f3cb99; outline-offset: 3px; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-family: Georgia, serif; font-weight: 400; }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.titlebar { height: 35px; display: flex; align-items: center; gap: 8px; padding: 0 145px 0 15px; background: #101114; color: #bcb3a6; font-size: .79rem; border-bottom: 1px solid #ffffff0b; app-region: drag; }
+.titlebar svg { width: 15px; height: 15px; color: var(--gold); }
+.frame { width: min(1512px, calc(100% - clamp(56px, 8.6vw, 164px))); margin-inline: auto; }
+.topbar { background: #101113df; border-bottom: 1px solid var(--line); }
+.bar-inner { height: 69px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; }
+.brand { justify-self: start; white-space: nowrap; text-align: left; }
+.brand strong { font: 21px/1.1 Georgia, serif; display: block; }
+.brand small { display: block; margin-top: 5px; font-size: 8px; font-weight: 700; letter-spacing: .19em; color: var(--soft); }
+.brand-mark { color: var(--gold); border: 1px solid #dcb17f5c; border-radius: 9px; width: 39px; height: 39px; display: grid; place-items: center; background: #211b19; }
+.brand-mark svg { width: 25px; height: 25px; }
+#modes, .bar-actions, .actions, .mode-links { display: flex; align-items: center; gap: 8px; }
+.bar-actions { justify-self: end; }
+.plain, .mode, .button { display: inline-flex; gap: 9px; align-items: center; justify-content: center; color: var(--ink); border: 1px solid transparent; background: none; border-radius: 6px; }
+.plain { padding: 0; }
+.mode { color: var(--muted); padding: 8px 13px; white-space: nowrap; transition: background .18s, color .18s; }
+.mode:hover, .plain:hover { color: #fff3e1; }
+.mode[aria-current="page"] { color: #f0d7b6; background: #d7ae7920; border-color: #d7ae793d; }
+.button { min-height: 39px; padding: 8px 13px; background: #131416c9; border-color: #eee3d331; white-space: nowrap; font-size: .93rem; font-weight: 600; transition: background .18s, border-color .18s, color .18s; }
+.button:hover { background: #272626; border-color: #eee3d368; }
+.button svg { width: 17px; height: 17px; }
+.icon-button { min-width: 39px; min-height: 39px; padding: 7px; }
+kbd { color: var(--soft); min-width: 20px; text-align: center; border: 1px solid #ffffff22; border-radius: 3px; font: 12px/19px Consolas, monospace; margin-left: 5px; }
+main { flex: 1 0 auto; padding-block: clamp(24px, 4.15vh, 47px) 25px; }
+.masthead { display: flex; justify-content: space-between; gap: 24px; align-items: end; margin-bottom: clamp(18px, 2.45vh, 27px); }
+.eyebrow { color: var(--gold); font-size: .74rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+.masthead h1 { font-size: clamp(42px, 5vw, 74px); line-height: 1.03; letter-spacing: -.042em; margin-top: 6px; }
+.campaign-control { display: grid; gap: 5px; justify-items: start; }
+.campaign-control label { color: var(--soft); font-size: .72rem; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
+select, input, textarea { color: var(--ink); background: #141517; border: 1px solid #ffffff2d; border-radius: 6px; padding: 9px 11px; }
+select { padding-right: 22px; min-width: 220px; }
+.portals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 1.65vw, 26px); }

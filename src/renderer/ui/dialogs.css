@@ -1,0 +1,25 @@
+dialog { color: var(--ink); background: #17191b; border: 1px solid #c0a99366; border-radius: 10px; width: min(620px, calc(100% - 44px)); max-height: min(690px, 87vh); padding: 22px; box-shadow: 0 20px 70px #000a; }
+dialog[open] { animation: page-in .19s both; }
+dialog::backdrop { background: #08090bd4; }
+.dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.dialog-header h2 { font-size: 27px; }
+.dialog-actions { margin-top: 18px; justify-content: end; }
+.error { position: fixed; z-index: 4; left: 22px; bottom: 17px; max-width: 560px; padding: 12px 17px; border-radius: 6px; background: #402923; color: #ffe4d5; border: 1px solid #d19181; }
+.inline-error { margin-top: 8px; color: #ffc9b6; }
+.entry-form { display: grid; gap: 8px; }
+.entry-form label { color: var(--muted); font-weight: 600; }
+.entry-form input, .entry-form textarea, .entry-form select { min-width: 0; width: 100%; }
+.entry-form textarea { resize: vertical; }
+#entry-form { margin-top: 12px; }
+.entry-form .actions { margin-top: 6px; justify-content: end; }
+
+/* Keep the header and actions in view. Only the image or reading area flexes. */
+.fitted-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+.fitted-dialog > div:last-child { display: flex; flex-direction: column; min-height: 0; gap: 8px; }
+.fitted-dialog .dialog-header h2 { overflow-wrap: anywhere; }
+.fitted-dialog > div > :is(.caption, .actions) { flex-shrink: 0; margin: 0; }
+.fitted-dialog .actions { flex-wrap: wrap; }
+.fitted-dialog .art-status:empty { display: none; }
+@media (max-height: 310px) {
+  .fitted-dialog[open] { display: block; overflow: auto; }
+}

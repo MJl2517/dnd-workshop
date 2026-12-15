@@ -1,0 +1,468 @@
+/* Battle Tracker 0.3.6 combat components, scoped to the Workshop battle. */
+
+.tracker-combat .combat-toolbar > * {
+  min-width: 0;
+}
+
+.tracker-combat .combat-toolbar > .combat-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  grid-template-areas:
+    'eyebrow action'
+    'title action';
+  align-items: center;
+  gap: 6px 12px;
+  padding-right: 0;
+  overflow: visible;
+}
+
+.tracker-combat .combat-toolbar > .combat-heading .eyebrow {
+  grid-area: eyebrow;
+}
+
+.tracker-combat .combat-add-button {
+  grid-area: action;
+  align-self: center;
+  width: max-content;
+  max-width: none;
+  min-height: 38px;
+  margin-top: 0;
+  padding: 0 12px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.tracker-combat .combat-active-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+  margin-top: -6px;
+  padding: 10px 14px;
+  overflow: hidden;
+  color: #cbb99d;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(244, 218, 171, 0.14);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.tracker-combat .combat-active-turn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tracker-combat .combat-active-turn > span {
+  flex: 0 0 auto;
+}
+
+.tracker-combat .combat-active-turn > strong {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: #fff7eb;
+  font-size: 18px;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.tracker-combat .combat-hotkeys {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  color: #cbb99d;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(244, 218, 171, 0.12);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.tracker-combat .combat-hotkeys svg {
+  flex: 0 0 auto;
+  color: #f8d99a;
+}
+
+.tracker-combat .combat-hotkeys span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+}
+
+.tracker-combat .combat-hotkeys kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  min-height: 24px;
+  padding: 0 7px;
+  color: #18110b;
+  background: #f8d99a;
+  border: 1px solid rgba(255, 247, 235, 0.28);
+  border-radius: 6px;
+  box-shadow: inset 0 -2px 0 rgba(24, 17, 11, 0.22);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.tracker-combat .damage-input {
+  width: 104px;
+  min-height: 36px;
+  padding: 0 10px;
+  color: #fff7eb;
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(244, 218, 171, 0.2);
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.tracker-combat .combat-list {
+  display: grid;
+  gap: 14px;
+}
+
+.tracker-combat .combat-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+}
+
+.tracker-combat .combat-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 16px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(244, 218, 171, 0.14);
+  border-radius: 8px;
+}
+
+.tracker-combat .combat-card.active {
+  border-color: #f8d99a;
+  box-shadow: inset 4px 0 0 #f8d99a;
+}
+
+.tracker-combat .combat-card.ally {
+  background: rgba(48, 112, 89, 0.18);
+  border-color: rgba(108, 212, 174, 0.5);
+  box-shadow: inset 0 -3px 0 rgba(108, 212, 174, 0.7);
+}
+
+.tracker-combat .combat-card.ally.active {
+  border-color: #f8d99a;
+  box-shadow:
+    inset 4px 0 0 #f8d99a,
+    inset 0 -3px 0 rgba(108, 212, 174, 0.7);
+}
+
+.tracker-combat .combat-card.concentrating {
+  border-color: rgba(108, 212, 174, 0.72);
+  animation: concentration-card-pulse 2200ms ease-in-out infinite;
+}
+
+.tracker-combat .combat-card.bloodied {
+  background: rgba(126, 42, 36, 0.22);
+}
+
+.tracker-combat .combat-card.defeated {
+  color: #d7d1c7;
+  background: rgba(80, 76, 70, 0.22);
+  border-color: rgba(220, 210, 196, 0.2);
+  filter: grayscale(0.78);
+}
+
+.tracker-combat .combat-card.escaped {
+  color: #ebe2d4;
+  background: linear-gradient(90deg, rgba(248, 217, 154, 0.13), transparent 34%), rgba(80, 76, 70, 0.24);
+  border-color: rgba(248, 217, 154, 0.46);
+  filter: grayscale(0.46);
+  opacity: 0.88;
+}
+
+.tracker-combat .combat-card-utility-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.tracker-combat .concentration-button img {
+  width: 28px;
+  height: 28px;
+}
+
+.tracker-combat .concentration-button.active {
+  background: rgba(48, 112, 89, 0.78);
+  border-color: rgba(108, 212, 174, 0.82);
+}
+
+.tracker-combat .card-collapse-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 6px;
+  background: rgba(16, 14, 12, 0.76);
+  border: 1px solid rgba(244, 218, 171, 0.18);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+}
+
+.tracker-combat .turn-index {
+  width: 64px;
+  height: 64px;
+  color: #18110b;
+  background: #f8d99a;
+  border: 0;
+  border-radius: 8px;
+  font-size: 28px;
+  font-weight: 900;
+}
+
+.tracker-combat .combat-card.collapsed {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.tracker-combat .combat-heading h3 {
+  margin: 0 0 5px;
+  font-size: 26px;
+}
+
+.tracker-combat .combat-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tracker-combat .combat-name-row h3 {
+  min-width: 0;
+}
+
+.tracker-combat .name-visibility-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 10px;
+  color: #d6c7ad;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(244, 218, 171, 0.16);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.tracker-combat .name-visibility-button.active {
+  color: #18110b;
+  background: #f8d99a;
+  border-color: rgba(255, 247, 235, 0.36);
+}
+
+.tracker-combat .combat-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.tracker-combat .stat-pill-button {
+  position: relative;
+  border-style: dashed;
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.tracker-combat .stat-pill-button svg:last-child {
+  color: #f8d99a;
+  opacity: 0.72;
+}
+
+.tracker-combat .status-icon {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  padding: 2px;
+  background: rgba(12, 10, 8, 0.34);
+  border-radius: 999px;
+}
+
+.tracker-combat .death-mark {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  color: #fff1df;
+  background: rgba(92, 14, 12, 0.9);
+  border: 1px solid rgba(248, 217, 154, 0.32);
+  border-radius: 999px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+}
+
+.tracker-combat .escaped-mark {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 132px;
+  min-height: 54px;
+  padding: 0 14px;
+  color: #18110b;
+  background: #f8d99a;
+  border: 1px solid rgba(24, 17, 11, 0.18);
+  border-radius: 8px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+  font-size: 16px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.tracker-combat .combat-card > .death-mark {
+  right: auto;
+  top: 88px;
+  left: 29px;
+  width: 38px;
+  height: 38px;
+  z-index: 3;
+}
+
+.tracker-combat .combat-card > .escaped-mark {
+  right: auto;
+  top: 88px;
+  left: 16px;
+  min-width: 64px;
+  width: 64px;
+  min-height: 38px;
+  height: 38px;
+  gap: 0;
+  padding: 0;
+  z-index: 3;
+  overflow: hidden;
+  font-size: 0;
+}
+
+/* Workshop campaign controls and responsive layout around the Tracker components. */
+.tracker-combat{background:linear-gradient(135deg,#211912,#181711 65%,#18201a);padding:clamp(10px,1.5vw,24px);border:1px solid #483d2f;border-radius:8px;container-type:inline-size}
+.tracker-combat .combat-sticky-header{z-index:3;gap:12px;padding:12px 0 16px;margin:0 0 -3px;border:0;border-bottom:1px solid #514438;border-radius:0;background:#1d1813;box-shadow:0 12px 18px #120e0a40}
+.tracker-combat .combat-toolbar{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:center}
+.tracker-combat .combat-toolbar .eyebrow{margin:0;color:#cbb99d;font-size:12px;text-transform:uppercase}
+.tracker-combat .combat-toolbar h1{grid-area:title;margin:0;color:#fff7eb;font:400 clamp(29px,3vw,40px)/1.05 'Segoe UI Variable','Segoe UI',sans-serif}
+.tracker-combat .combat-counters{display:grid;grid-template-columns:repeat(3,minmax(64px,1fr)) auto;gap:10px;justify-content:end}
+.tracker-combat .combat-counters>div{min-height:56px;padding:8px 12px;align-content:center;color:#fff7eb;background:#ffffff0e;border:1px solid #f4daab24;border-radius:8px}
+.tracker-combat .combat-counters strong{font:900 22px/1 'Segoe UI Variable','Segoe UI',sans-serif}
+.tracker-combat .combat-counters>div span{color:#cbb99d;font:800 12px/1.1 'Segoe UI Variable','Segoe UI',sans-serif;text-transform:uppercase}
+.tracker-combat .combat-counters:has([data-turn-clock]){grid-template-columns:repeat(3,minmax(64px,1fr)) repeat(2,auto)}
+.tracker-combat .combat-context{gap:6px}
+.tracker-combat .combat-context .button{min-height:32px;font-size:12px}
+.tracker-combat .combat-navigation{gap:10px}
+.tracker-combat .combat-navigation .button,.tracker-combat .combat-add-button{min-height:44px;background:#252e25;border-color:#485344;color:#fff7eb;font-weight:800}
+.tracker-combat .combat-navigation .danger{background:#381b16;border-color:#8d3028}
+.tracker-combat .combat-navigation .button:hover,.tracker-combat .combat-add-button:hover{border-color:#f8d99a}
+.tracker-combat .combat-active-bar{margin:0;padding:8px 14px;min-height:42px}
+.tracker-combat .turn-name{color:#fff7eb}
+.tracker-combat .combat-hotkeys .eyebrow{letter-spacing:inherit;color:inherit;font:inherit}
+.tracker-combat .combat-card{position:relative;scroll-margin-block-start:var(--combat-scroll-offset,240px);background-color:#2a241e}
+.tracker-combat .combat-card.collapsed{min-height:81px}
+.tracker-combat .combat-card.ally{background:#253a32}
+.tracker-combat .combat-card.defeated,.tracker-combat .combat-card.escaped{filter:none;opacity:1}
+.tracker-combat .combat-card.defeated{background:#312220}
+.tracker-combat .combat-card.escaped{background:#292822}
+.tracker-combat .combat-card.bloodied{background:#3a261f}
+.tracker-combat .turn-index.button{width:64px;min-height:64px;font:900 26px 'Segoe UI Variable','Segoe UI',sans-serif;color:#18110b;background:#f8d99a;border-color:#e3c18a}
+.tracker-combat .resolved .turn-index.button{opacity:.55}
+.tracker-combat .combat-card-utility-buttons .button{display:grid;place-items:center;width:42px;min-width:0;height:42px;min-height:0;padding:6px;background:#15120f;border-color:#5a4a33}
+.tracker-combat .combat-card-utility-buttons .button:hover{border-color:#f8d99a}
+.tracker-combat .combat-card-utility-buttons .button[aria-pressed=true]{background:#2c6558}
+.tracker-combat .combat-unit-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) max-content;gap:8px 12px;min-height:60px}
+.tracker-combat .combat-unit-head > .portrait-heading > div{min-width:0}
+.tracker-combat .combat-unit-head .combat-stats{justify-content:flex-end}
+.tracker-combat .outcome-tag{display:inline-flex;align-items:center;gap:5px;color:#ffe0a6;border:1px solid #8e7650}
+.tracker-combat .defeated .outcome-tag{color:#ffcab6;border-color:#ae6958}
+.tracker-combat .outcome-tag svg{width:14px;height:14px}
+.tracker-combat .combat-reference-label{margin-top:12px}
+.tracker-combat .fighter-effect > span:first-of-type{overflow-wrap:anywhere}
+.tracker-combat .combat-heading h3 .fighter{font:400 clamp(20px,2vw,26px)/1.15 'Segoe UI Variable','Segoe UI',sans-serif;color:#fff7eb}
+.tracker-combat .combat-heading .caption{color:#dcc6a2}
+.tracker-combat .unit-tools .fighter-stat{min-height:34px;padding:0 10px;background:#ffffff12;border:1px dashed #f4daab40;border-radius:999px;color:#fff7eb}
+.tracker-combat .fighter-stat svg{width:16px;height:16px}
+.tracker-combat .fighter-stat svg:last-child{width:12px;height:12px}
+.tracker-combat .combat-controls{grid-template-columns:minmax(340px,1.05fr) minmax(200px,1.25fr) minmax(134px,.72fr);margin-top:20px;gap:14px 18px}
+.tracker-combat .combat-action-group{border-top:0;border-left:1px solid #f4daab26;padding:0 0 0 12px}
+.tracker-combat .combat-action-group:first-child{border:0;padding-left:0}
+.tracker-combat .combat-action-group h4{font:800 12px 'Segoe UI Variable','Segoe UI',sans-serif;text-transform:uppercase;color:#cbb99d;margin-bottom:8px}
+.tracker-combat .combat-action-group h4 small{text-transform:none}
+.tracker-combat .hp-actions,.tracker-combat .unit-controls .actions{gap:7px}
+.tracker-combat .hp-actions .button,.tracker-combat .hp-actions .damage-input{min-height:46px;font-weight:850}
+.tracker-combat .hp-actions .button{min-width:34px;padding:0 8px}
+.tracker-combat .hp-actions .damage-input{min-width:78px;background:#342c25;border-color:#64543e;color:#fff7eb}
+.tracker-combat .damage-step{background:#3a211b;border-color:#8a3829}
+.tracker-combat .heal-step,.tracker-combat .combat-action-group [data-fighter-escaped]{background:#28372f;border-color:#52644f}
+.tracker-combat [data-fighter-defeated]{background:#44251d;border-color:#874838}
+.tracker-combat .fighter-effect .status-icon{width:22px;height:22px;flex:none}
+.tracker-combat .fighter-effect .combat-tooltip{z-index:7;color:#fff3dc;background:#29241c;border-color:#987b50}
+.tracker-combat .fighter-effect.timed{border-color:#9bbf9e66;color:#bce6cf}
+.tracker-combat .combat-card.combat-pet{margin-inline-start:clamp(9px,2vw,32px)}
+.tracker-combat .combat-pet .turn-index.button{min-height:44px;font-size:20px;background:#d6b77c}
+.tracker-combat .combat-pet .hp-actions .button,.tracker-combat .combat-pet .hp-actions .damage-input{min-height:34px}
+@container (max-width:1070px){
+  .tracker-combat .combat-controls{grid-template-columns:minmax(315px,1fr) minmax(0,1fr)}
+  .tracker-combat .combat-controls .combat-action-group:nth-child(3){grid-column:1/-1}
+}
+@container (max-width:770px){
+  .tracker-combat .combat-toolbar{grid-template-columns:1fr;gap:10px}
+  .tracker-combat .combat-controls{grid-template-columns:minmax(0,1fr)}
+  .tracker-combat .combat-action-group{padding-left:0;border:0}
+  .tracker-combat .combat-heading .caption{font-size:.77rem}
+  .tracker-combat .combat-unit-head{grid-template-columns:minmax(0,1fr) max-content}
+  .tracker-combat .combat-unit-head .combat-stats{grid-column:1/-1;grid-row:2;justify-content:flex-start}
+  .tracker-combat .combat-card-utility-buttons{grid-column:2;grid-row:1;align-self:start}
+}
+@container (max-width:560px){
+  .tracker-combat .combat-toolbar>.combat-heading{display:flex;flex-wrap:wrap}
+  .tracker-combat .combat-counters{gap:4px}
+  .tracker-combat .combat-counters>div{padding-inline:6px}
+  .tracker-combat .combat-card{grid-template-columns:41px minmax(0,1fr);gap:8px;padding:8px}
+  .tracker-combat .turn-index.button{width:41px;min-height:43px;font-size:20px}
+  .tracker-combat .combat-card-utility-buttons .button{width:32px;height:30px}
+}
+@media (max-height:520px){.tracker-combat .combat-sticky-header{position:static}.tracker-combat .combat-card{scroll-margin-block-start:0}}
+.tracker-combat .turn-change .turn-index{animation:workshop-initiative-pop 400ms ease both}
+.tracker-combat .health-damage{animation:workshop-health-hit 420ms ease both}
+.tracker-combat .health-healing{animation:workshop-health-heal 520ms ease both}
+.tracker-combat .outcome-change .outcome-tag{animation:workshop-initiative-pop 420ms ease both}
+@keyframes workshop-initiative-pop{0%{scale:.86;opacity:.65}55%{scale:1.07}100%{scale:1;opacity:1}}
+@keyframes workshop-health-hit{0%,100%{translate:0 0}20%{translate:4px 0;outline:1px solid #d56e52}45%{translate:-3px 0}}
+@keyframes workshop-health-heal{0%,100%{outline:2px solid transparent}25%{outline:2px solid #70cba6}}
+@media (prefers-reduced-motion:reduce){.tracker-combat *{animation:none!important;transition:none!important}}

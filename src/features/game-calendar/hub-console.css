@@ -1,0 +1,29 @@
+#hub-console-strip {display:flex;flex:none;justify-content:flex-end;padding:.3rem .85rem;
+  background:#101412;border-top:1px solid #343e37;}
+#hub-console-strip:has(#hub-console[hidden]) {display:none;}
+body:has(#hub-console:not([hidden])) {height:100vh;min-height:0;}
+body:has(#hub-console:not([hidden])) #app-surface {flex:1;min-height:0;overflow-y:auto;}
+#hub-console {margin-right:var(--hub-console-right,0px);margin-bottom:var(--hub-console-bottom,0px);
+  width:min(19rem,calc(100vw - 1.7rem));border:1px solid #637468;border-radius:.55rem;
+  background:#171e1c;box-shadow:0 .4rem 1.4rem #0008;}
+#hub-console:has([aria-expanded=false]) {width:auto;}
+#hub-console[hidden],#hub-console [hidden] {display:none;}
+#hub-console > button {width:100%;display:flex;align-items:center;gap:.45rem;min-height:2.1rem;padding:.3rem .6rem;}
+.hub-console-chevron {margin-left:auto;transform:rotate(-90deg);}
+#hub-console [aria-expanded=false] .hub-console-chevron {transform:rotate(90deg);}
+#hub-console ul {padding:.25rem .4rem .4rem;margin:0;list-style:none;overflow:auto;max-height:min(39vh,20rem);}
+#hub-console li {display:flex;justify-content:space-between;align-items:center;gap:.35rem;padding:.28rem .14rem;
+  border-bottom:1px solid #303d36;}
+#hub-console li:last-child {border-bottom:0;}
+.hub-console-module,.hub-console-actions {display:flex;align-items:center;gap:.28rem;}
+.hub-console-module {min-width:0;overflow-wrap:anywhere;}
+.hub-console-module > svg {width:1rem;height:1rem;flex:none;color:#b1cebf;}
+.hub-console-module strong,.hub-console-module small {display:block;line-height:1.16;}
+.hub-console-module strong {font-size:.76rem;}
+.hub-console-module small {font-size:.68rem;color:#c5cabb;}
+#hub-console .hub-console-actions .button {width:1.6rem;height:1.65rem;min-height:0;padding:0;}
+#hub-console .hub-console-actions .button svg {width:.9rem;height:.9rem;}
+@media(min-width:1100px) {
+  #hub-console:has([aria-expanded=true]) {width:min(33rem,calc(100vw - 1.7rem));}
+  #hub-console ul:not([hidden]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.7rem;}
+}
