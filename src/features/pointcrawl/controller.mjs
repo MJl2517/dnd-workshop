@@ -31,7 +31,7 @@ export function setupPointcrawl({view,getState,getProfile,api,entry,change,rende
   function changeMap(map,onSuccess) {
     return change({type:'pointcrawl-save',id:map.id,map},onSuccess,message=>{if(!entry.reportError(message))showError(message);});
   }
-  const editor=setupEditor({entry,files,render,catalog,readBackground,showError,getSaved,changeMap,onBlur:api.onBlur,
+  const editor=setupEditor({entry,files,getProfile,render,catalog,readBackground,showError,getSaved,changeMap,onBlur:api.onBlur,
     close() {const id=editorId;editorId=undefined;render(`[data-pc-card="${id}"]`);}});
   const game=setupTravel({entry,getProfile,files,readBackground,showError,onDisplay:api.onPlayerDisplay,
     commit(action,onSuccess) {

@@ -71,7 +71,7 @@ const chronicle = setupChronicle({ view, getState, getCampaign, getProfile, getT
     return row.kind === 'npc' ? npcs.open(row.id, trigger) : stock.openLinked(row.id, trigger);
   }
 });
-const workshop = setupWorkshop({ view, getState, render, artwork, isBusy, chronicle: chronicle.fields });
+const workshop = setupWorkshop({ view, getState, getCampaign, getProfile, change, entry, render, artwork, isBusy, chronicle: chronicle.fields });
 const gameCalendar=setupGameCalendar({view,entry,getCampaign,getProfile,api,change,render,showError});
 const hubConsole=setupHubConsole({api,getCampaign,showError});
 setupQuests({view,entry,getCampaign,getProfile,change,render,isBusy});
@@ -144,6 +144,7 @@ function render(focus) {
   view.classList.toggle('entering', renderedPage !== page);
   renderedPage = page;
   view.innerHTML = pages[page](campaign, getProfile());
+  workshop.mount();
   npcs.sync();
   reputation.sync();
   stock.sync();

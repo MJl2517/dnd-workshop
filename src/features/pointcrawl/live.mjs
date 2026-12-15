@@ -1,6 +1,8 @@
 import { $, encode, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
 import { allowedPaces, clockText, HOUR, paceNames, terrains, WALK_LIMIT } from './rules.mjs';
 import { activeScene, availableRoutes, canForage, initialJourney, nodeAt, readyActors, regionAt, routeFrom, travelQuote } from './journey.mjs';
+import {materialBadge,locationLinks} from './materials.mjs';
+import {closedRegions} from './graph.mjs';
 import { drawMap } from './drawing.mjs';
 import {gameTime} from '../game-calendar/model.mjs';
 
@@ -46,7 +48,7 @@ export function setupTravel({entry,getProfile,files,commit,readBackground,materi
   }
   function materialRows(refs=[]) {
     return refs.map(ref=>resources.find(row=>row.kind===ref.kind&&row.id===ref.id)).filter(Boolean).map(row=>
-      `<div class="pc-material"><span>${encode(row.title)}<small class="caption"> · ${encode(row.category)}</small></span>
+      `<div class="pc-material"><span>${materialBadge(row.category)} ${encode(row.title)}</span>
         <div class="actions">${row.kind==='track'||row.kind==='playlist'?
           button('Воспроизвести','asset-play',row.kind+':'+row.id):
           button('Открыть','asset-open',row.kind+':'+row.id)+(row.canShow!==false?button('Показать игрокам','asset-show',row.kind+':'+row.id):'')}</div></div>`).join('');
@@ -59,9 +61,11 @@ export function setupTravel({entry,getProfile,files,commit,readBackground,materi
     const journal=data();
     const found=!journal.concealed?.[map.id]?.includes(mapItem.id)&&(!mapItem.hidden||journal.revealed[map.id]?.includes(mapItem.id));
     const region=targetType==='region'?mapItem:regionAt(map,mapItem);
+    const obscured=region&&closedRegions(map,new Set(journal.revealed[map.id]),new Set(journal.concealed?.[map.id])).includes(region);
     const materials=materialRows(mapItem.assets);
     return `<p class="eyebrow">${node?(mapItem.center?'Центр региона':'Локация'):targetType==='route'?'Путь':'Регион'}</p><h3>${encode(mapItem.title || 'Путь')}</h3>
       ${region?`<p class="caption">${encode(terrains[region.terrain].name)} · ${encode(region.title)}</p>`:''}
+      ${obscured?`<p class="caption">${icon('eye-off')} Скрыто туманом${found&&targetType==='region'?' · сначала откройте родительский регион':''}</p>`:''}
       ${mapItem.description?`<p class="pc-text">${encode(mapItem.description)}</p>`:''}
       ${mapItem.notes?`<details><summary>Заметки мастера</summary><p class="pc-text">${encode(mapItem.notes)}</p></details>`:''}
       <div class="actions pc-place-actions">
@@ -70,7 +74,7 @@ export function setupTravel({entry,getProfile,files,commit,readBackground,materi
             (here.regionId===mapItem.regionId?button('Заявка на локальный переход','local',mapItem.id):''):''}
         ${(targetType==='region'||node&&mapItem.hidden)?button(found?(node?'Снова скрыть':'Скрыть туманом'):'Раскрыть игрокам',found?'conceal':'reveal',mapItem.id):''}
       </div>
-      ${materials?`<h4>Материалы места</h4>${materials}`:''}
+      ${materials?`<details class="pc-log" open><summary>Материалы места · ${mapItem.assets.length}</summary>${materials}</details>`:''}
       ${map.assets?.length?`<details class="pc-log"><summary>Материалы сцены</summary>${materialRows(map.assets)}</details>`:''}`;
   }
   function drawMapView() {
@@ -79,7 +83,7 @@ export function setupTravel({entry,getProfile,files,commit,readBackground,materi
       svg.innerHTML=publicView?drawMap(publicView,{background:publicView.background,current:publicView.current,routeOffset:37}):'';
       return;
     }
-    svg.innerHTML=drawMap(map,{background:art,current:from()?.id,selected:target?{kind:targetType,id:target}:null});
+    svg.innerHTML=drawMap(map,{journey:data(),background:art,current:from()?.id,selected:target?{kind:targetType,id:target}:null});
     const inspector=root.querySelector('[data-pc-travel-inspector]');
     inspector.innerHTML=menu(chosen()) ?? '<p class="caption">Выберите место на карте.</p>';
   }
@@ -307,6 +311,7 @@ export function setupTravel({entry,getProfile,files,commit,readBackground,materi
     case 'settings':settings();break;
     case 'asset-open':case 'asset-show':case 'asset-play': {
       const asset=resources.find(row=>row.kind+':'+row.id===id);
+      if(asset?.kind==='location') {targetType='node';target=asset.id;drawMapView();break;}
       if(asset) Promise.resolve(materialActions(action,asset,btn)).catch(error=>showError(ipcMessage(error)));
       break;
     }
@@ -401,7 +406,7 @@ export function setupTravel({entry,getProfile,files,commit,readBackground,materi
       });
       switchView();syncShow();
       if(scene.background) readBackground(scene.background).then(url=>{if(requested===serial&&host.isConnected){art=url;drawMapView();}}).catch(()=>{});
-      loadCatalog().then(items=>{if(requested===serial&&host.isConnected){resources=items;drawMapView();}}).catch(()=>{});
+      loadCatalog().then(items=>{if(requested===serial&&host.isConnected){resources=[...items,...locationLinks(scene)];drawMapView();}}).catch(()=>{});
     }
   };
 }

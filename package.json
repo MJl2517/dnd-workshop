@@ -1,7 +1,7 @@
 {
   "name": "dnd-workshop",
   "productName": "D&D Мастерская",
-  "version": "0.2.32",
+  "version": "0.2.33",
   "private": true,
   "main": "src/electron/main.mjs",
   "scripts": {

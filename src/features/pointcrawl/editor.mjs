@@ -2,7 +2,7 @@ import { $, encode, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
 import { illustrationBrief, readMap } from './graph.mjs';
 import { drawMap, paintPng } from './drawing.mjs';
 import { paceNames, terrains } from './rules.mjs';
-import { attachFields, setupAttachments } from './materials.mjs';
+import { attachFields, setupAttachments, locationLinks } from './materials.mjs';
 import {conflicts,equal,insertVertex,linkBorders,moveVertex,overlapMessage,regionFor,removeVertex,snapContour} from './geometry.mjs';
 
 const groups={node:'nodes',region:'regions',note:'notes',route:'routes'};
@@ -19,7 +19,7 @@ const lon=(name,value)=>field(name,'x',value,'type="number" step="any" min="0" r
 const assetKey=asset=>asset.kind+':'+asset.id;
 const refs=picker=>picker.values().map(key=>({kind:key.split(':')[0],id:key.slice(key.indexOf(':')+1)}));
 
-export function setupEditor({entry, files, changeMap, render, catalog, readBackground, showError, getSaved, close, onBlur}) {
+export function setupEditor({entry, getProfile, files, changeMap, render, catalog, readBackground, showError, getSaved, close, onBlur}) {
   let host;
   let svg;
   let draft;
@@ -88,7 +88,7 @@ export function setupEditor({entry, files, changeMap, render, catalog, readBackg
     }
     const drafting=regionDraft ?? (from?[draft.nodes.find(row=>row.id===from),...points].filter(Boolean):points);
     svg.dataset.invalid=String(Boolean(preview?.error));
-    svg.innerHTML=drawMap(preview?.map ?? draft,{background,selected,drafting,labelRatio:.67,edit:tool==='select',
+    svg.innerHTML=drawMap(preview?.map ?? draft,{journey:getProfile().pointcrawl ?? {},background,selected,drafting,labelRatio:.67,edit:tool==='select',
       selectedVertex:preview?.vertex ?? vertexIndex,conflicted:existingConflicts.flat().map(row=>row.id)});
     host.querySelector('[data-pc-legacy-warning]').textContent=existingConflicts.length?overlapMessage(existingConflicts[0]):'';
     host.querySelector('[data-pc-dirty]').textContent=dirty ? 'Есть несохранённые изменения' : 'Схема сохранена';
@@ -146,7 +146,7 @@ export function setupEditor({entry, files, changeMap, render, catalog, readBackg
     const base=defaults();
     const fields = kind==='node' ? {...base,title:'Новый узел',...shape,regionId:regionFor(draft.regions,shape),showName:true} :
       kind==='region' ? {...base,title:'Новый регион',terrain:'forest',...shape,adjacent:[],tables:[]} :
-      kind==='route' ? {id:base.id,title:'',...shape,seconds:null,miles:null} : {id:base.id,text:'Новая заметка',...shape};
+      kind==='route' ? {...base,title:'',...shape,seconds:null,miles:null} : {id:base.id,text:'Новая заметка',...shape};
     setTool('select');
     editor(kind,fields,true);
   }
@@ -279,6 +279,7 @@ export function setupEditor({entry, files, changeMap, render, catalog, readBackg
     draw();
   }
 
+  const fold=(title,body,open=false)=>`<details class="pc-fold" ${open?'open':''}><summary>${title}</summary><div>${body}</div></details>`;
   function editor(kind,row,isNew=false) {
     const terrain=terrains[row.terrain] ?? terrains.forest;
     const targetKind=kind==='node'||kind==='region';
@@ -296,23 +297,23 @@ export function setupEditor({entry, files, changeMap, render, catalog, readBackg
           </div><p class="caption">Подпись может описывать путь. Для путешествия задайте время вручную.</p>
           <div class="pc-columns">${check('Одно направление','oneWay',row.oneWay)}${check('Есть дорога','road',row.road)}
           ${check('Можно потеряться','risk',row.risk)}${check('Скрыть маршрут','hidden',row.hidden)}</div>
-          ${area('Заметка мастера о пути','notes',row.notes)}${attachFields('pc-assets','Материалы пути','Название, тег или категория')}`: '')+
+          ${fold('Заметки мастера',area('Заметка мастера о пути','notes',row.notes))}${fold('Материалы · '+row.assets.length,attachFields('pc-assets','Материалы пути','Название, тег или категория'))}`: '')+
         (kind==='node'||kind==='note'?`<div class="pc-columns">${lon('X',row.x)}${field('Y','y',row.y,'type="number" step="any" min="0" required')}</div>`:'')+
         (kind==='node'?`<div class="pc-columns">${check('Центр региона','center',row.center)}${check('Подпись на карте','showName',row.showName!==false)}
           ${field('Своя Сл. поиска','search',row.search,'type="number" min="0" max="100"')}</div>
           <p class="caption" data-pc-node-region role="status"></p>`: '')+
-        (kind==='region'?`<div class="pc-columns">
+        (kind==='region'?`<details class="pc-fold" open><summary>Местность и проверки</summary><div class="pc-columns">
           <label class="monster-field">Местность<select name="terrain">${names(Object.fromEntries(Object.entries(terrains).map(([k,v])=>[k,v.name])),row.terrain)}</select></label>
           <label class="monster-field">Максимальный темп<select name="maxPace">${names(paceNames,row.maxPace ?? terrain.maxPace)}</select></label>
           ${check('Арктическое снаряжение','equipped',row.equipped)}</div>
           <div class="pc-columns">${['navigation','search','forage'].map((key,i)=>field(['Сл. навигации','Сл. поиска','Сл. пропитания'][i],key,row[key] ?? terrain[key],'type="number" min="0" max="100" required')).join('')}</div>
-          <details ${row.parentId?'open':''}><summary>Подрегион · наследовать туман</summary>
+          </details><details class="pc-fold" ${row.parentId?'open':''}><summary>Подрегион · наследовать туман</summary>
           ${attachFields('pc-parent','Родительский регион','Найти регион')}</details>
-          ${attachFields('pc-related','Явно связанные регионы','Название региона')}
+          ${fold('Связи регионов · '+row.adjacent.length,attachFields('pc-related','Явно связанные регионы','Название региона'))}
           <details><summary>Таблицы событий</summary>${area('Таблица или массив таблиц JSON, версия 1','tables',row.tables?.length?JSON.stringify(row.tables,null,2):'',300000)}</details>`: '')+
-        (targetKind?`<div class="pc-columns">${area('Описание для игроков','description',row.description)}${area('Заметки мастера','notes',row.notes)}</div>
+        (targetKind?`${fold('Описание и заметки',area('Описание для игроков','description',row.description)+area('Заметки мастера','notes',row.notes))}
           <div class="pc-columns">${check('Скрыть от игроков','hidden',row.hidden)}${field('Цвет маркера','color',row.color,'type="color"')}</div>
-          ${attachFields('pc-assets','Материалы','Название, тег или категория')}`: ''),
+          ${fold('Материалы · '+row.assets.length,attachFields('pc-assets','Поиск по материалам','Название, тег или категория'))}`: ''),
       leadingAction:isNew?'':'<button class="button danger" type="button" data-pc-delete>Удалить…</button>',
       submit(values) {
         const str=key=>values.get(key);
@@ -351,7 +352,7 @@ export function setupEditor({entry, files, changeMap, render, catalog, readBackg
         } catch(error) {entry.reportError(ipcMessage(error));}
       }
     });
-    if(targetKind||kind==='route') pins=materialPicker('pc-assets',row.assets);
+    if(targetKind||kind==='route') pins=materialPicker('pc-assets',row);
     if(kind==='region') {
       const choices=draft.regions.filter(region=>region.id!==row.id).map(region=>({id:region.id,title:region.title,category:'Регион'}));
       parentPicker=setupAttachments('pc-parent',choices,row.parentId?[row.parentId]:[],1);
@@ -386,7 +387,12 @@ export function setupEditor({entry, files, changeMap, render, catalog, readBackg
       fields:kind==='node'?'<p>Связанные маршруты тоже исчезнут после сохранения схемы.</p>':'',
       submit() {
         const candidate={...draft,[groups[kind]]:draft[groups[kind]].filter(item=>item.id!==row.id)};
-        if(kind==='node') candidate.routes=draft.routes.filter(edge=>edge.from!==row.id&&edge.to!==row.id);
+        if(kind==='node') {
+          candidate.routes=draft.routes.filter(edge=>edge.from!==row.id&&edge.to!==row.id);
+          for(const key of ['nodes','routes','regions']) candidate[key]=candidate[key].map(item=>({...item}));
+          for(const item of [candidate,...candidate.nodes,...candidate.routes,...candidate.regions])
+            item.assets=item.assets.filter(ref=>ref.kind!=='location'||ref.id!==row.id);
+        }
         if(kind==='region') {
           if(candidate.regions.some(region=>region.parentId===row.id)) {entry.reportError('Сначала отвяжите подрегионы.');return;}
           candidate.regions=candidate.regions.map(region=>({...region,adjacent:region.adjacent.filter(id=>id!==row.id)}));
@@ -413,9 +419,11 @@ export function setupEditor({entry, files, changeMap, render, catalog, readBackg
       }
     });
   }
-  function materialPicker(id,assets=[]) {
-    const picker=setupAttachments(id,[],assets.map(assetKey));
-    catalog().then(items=>picker.catalog(items.map(asset=>({...asset,id:assetKey(asset)})))).catch(()=>{});
+  function materialPicker(id,target) {
+    const picker=setupAttachments(id,[],(target.assets??[]).map(assetKey));
+    const local=locationLinks(draft).filter(node=>node.id!==target.id);
+    catalog().then(items=>picker.catalog([...items,...local].map(asset=>({...asset,id:assetKey(asset)}))))
+      .catch(error=>entry.reportError(ipcMessage(error)));
     return picker;
   }
   function sceneNote() {
@@ -430,7 +438,7 @@ export function setupEditor({entry, files, changeMap, render, catalog, readBackg
     entry.open({title:target===draft?'Материалы сцены':'Материалы объекта',context:target.title || 'Путь',caption:'Применить к схеме',
       fields:attachFields('pc-quick-assets','Найти в Мастерской','Карта, раздатка, NPC, трек или плейлист'),
       submit(){target.assets=refs(picker);dirty=true;entry.close();draw();}});
-    picker=materialPicker('pc-quick-assets',target.assets);
+    picker=materialPicker('pc-quick-assets',target);
   }
   function openArt() {
     let picker;

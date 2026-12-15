@@ -1,8 +1,9 @@
+import {setupRecords} from './record-ui.mjs';
 import { selection } from '../campaigns/context.mjs';
 import { renderPrep } from './view.mjs';
 
-export function setupWorkshop({ view, getState, render, artwork, isBusy, chronicle }) {
-  let section = 'scenes';
+export function setupWorkshop({ view, getState, getCampaign, getProfile, entry, change, render, artwork, isBusy, chronicle }) {
+  let section = 'overview';
   let selectedItem;
 
   view.addEventListener('click', event => {
@@ -19,9 +20,10 @@ export function setupWorkshop({ view, getState, render, artwork, isBusy, chronic
   });
 
   return {
+    mount:setupRecords({view,getProfile,getCampaign,entry,change,render}),
     page: (campaign, profile) => renderPrep(campaign, profile, selection(getState()).setting, artwork, section, selectedItem, chronicle),
     reset() {
-      section = 'scenes';
+      section = 'overview';
       selectedItem = undefined;
     }
   };

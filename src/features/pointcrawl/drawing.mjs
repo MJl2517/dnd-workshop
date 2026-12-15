@@ -1,5 +1,6 @@
 import { encode } from '../../renderer/ui/markup.mjs';
 import {edges,midpoint,sharedBorders} from './geometry.mjs';
+import {closedRegions} from './graph.mjs';
 import {routeEstimate} from './journey.mjs';
 
 const pointString = list => list.map(p=>p.x+','+p.y).join(' ');
@@ -51,14 +52,16 @@ function routeLabel(points,estimate,marker,offset) {
     text-anchor="middle" aria-label="${encode(hint+': '+label)}">${encode(label)}<title>${hint}</title></text>`;
 }
 
-export function drawMap(map,{background,current,selected,drafting,brief=false,labelRatio=1,partyMinimum=0,routeOffset=-11,edit=false,selectedVertex,conflicted=[]}={}) {
+export function drawMap(map,{background,current,selected,journey,drafting,brief=false,labelRatio=1,partyMinimum=0,routeOffset=-11,edit=false,selectedVertex,conflicted=[]}={}) {
   const scale=Math.max(map.width,map.height)/1000;
   const marker=scale*labelRatio;
   const nodes=new Map(map.nodes.map((node,index)=>[nodeKey(node,index),node]));
   const raster=publicRaster(background);
+  const fog=journey?closedRegions(map,new Set(journey.revealed?.[map.id]),new Set(journey.concealed?.[map.id])):[];
   const geometry = brief ? '' : map.regions.map(region=>
     `<polygon class="pc-region${selected&&selected.id===region.id?' pc-selected':''}" data-pc-object="region" data-pc-id="${encode(region.id ?? '')}"
-       fill="${region.color}" points="${pointString(region.points)}"/>`).join('') +
+       fill="${region.color}" points="${pointString(region.points)}"/>
+    ${fog.includes(region)?`<polygon points="${pointString(region.points)}" class="pc-gm-fog" fill="url(#pc-shroud)" pointer-events="none"/>`:''}`).join('') +
     borders(map.regions).map(({a,b,owners})=>{
       const owner=owners.find(region=>selected?.id!=null&&region.id===selected.id) ?? owners[0];
       return `<line class="pc-border${owners.length>1?' pc-border-shared':''}${selected?.id!=null&&selected.id===owner.id?' pc-selected':''}
@@ -88,7 +91,9 @@ export function drawMap(map,{background,current,selected,drafting,brief=false,la
     return `<g class="pc-insert" data-pc-insert="${index}" tabindex="0" role="button" aria-label="Вставить вершину на ребре ${index+1}"
       transform="translate(${x} ${y}) scale(${scale})"><circle r="9" vector-effect="non-scaling-stroke"/><path d="M-4 0h8M0-4v8" vector-effect="non-scaling-stroke"/></g>`;
   }).join('');
-  return `<defs><marker id="pc-arrow" markerWidth="12" markerHeight="12" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+  return `<defs>${fog.length?`<pattern id="pc-shroud" width="${20*scale}" height="${20*scale}" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+        <rect width="100%" height="100%" fill="#080b15" opacity=".49"/><rect width="${3*scale}" height="100%" fill="#ffe2aa" opacity=".43"/>
+      </pattern>`:''}<marker id="pc-arrow" markerWidth="12" markerHeight="12" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
       <path d="M1 1L8 4L1 7" fill="none" stroke="#dac69d"/></marker></defs>
     <rect width="${map.width}" height="${map.height}" class="pc-paper"/>
     ${raster&&!brief?`<image href="${raster}" width="${map.width}" height="${map.height}" preserveAspectRatio="none"/>`:''}

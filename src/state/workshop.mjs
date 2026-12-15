@@ -1,3 +1,5 @@
+import {activeCampaign} from '../features/campaigns/content.mjs';
+import {updateRecord} from '../features/workshop/records.mjs';
 import demo from '../demo/campaigns.mjs';
 import { selection } from '../features/campaigns/context.mjs';
 import { createContext, selectContext, toggleFavorite } from '../features/campaigns/model.mjs';
@@ -72,6 +74,7 @@ export function handleAction(state, action, sheetExists = () => false) {
   const { campaign } = selection(state);
   if (!campaign || action.campaignId !== campaign.id) throw new Error('Выберите кампанию');
   const profile = state.profiles[campaign.id];
+  if(action.type==='workshop-record') return updateRecord(activeCampaign(state,demo),profile,action);
   if (action.type === 'visit' && ['scene', 'battle', 'journal'].includes(action.page)) {
     profile.page = action.page;
     return;

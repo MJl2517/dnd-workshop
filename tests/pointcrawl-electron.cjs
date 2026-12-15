@@ -82,6 +82,7 @@ async function polygon(title,coords,neighbor,terrain) {
     await find('#pc-parent').locator('..').locator('summary').click();
     await find('#pc-parent [data-pc-add]').filter({hasText:'Пепельные высоты'}).click();
   }
+  if(neighbor) await find('#pc-related').locator('..').locator('..').locator('summary').click();
   if(neighbor) await find('#pc-related [data-pc-add]').filter({hasText:neighbor}).click();
   if(terrain) await form('terrain').selectOption(terrain);
   await click('Добавить');
@@ -91,9 +92,18 @@ async function node(title,x,y,region,{secret=false,assets=[]}={}) {
   await point(x,y);
   await form('title').fill(title);
   await expect(find('[data-pc-node-region]')).toHaveText('Регион · '+region);
+  await find('.pc-fold summary').filter({hasText:'Описание и заметки'}).click();
   await form('notes').fill('GM_PRIVATE');
   if(secret) await form('hidden').check();
   else await form('center').check();
+  if(assets.length) await find('.pc-fold summary').filter({hasText:'Материалы'}).click();
+  if(assets.length) {
+    await find('#pc-assets [data-type="NPC"]').click();
+    await expect(find('#pc-assets [data-pc-add]')).toHaveCount(1);
+    await find('#pc-assets [data-type=""]').click();
+    await find('.pc-fold summary').filter({hasText:'Описание и заметки'}).click();
+    await shot('Материалы локации.png');
+  }
   for(const title of assets) {
     await find('#pc-assets [data-pc-filter]').fill(title);
     await find('#pc-assets [data-pc-add]').filter({hasText:title}).click();
@@ -326,6 +336,45 @@ async function inspectCanvas(width,height,zoom) {
   const sound=await page.evaluate(()=>window.workshop.audio({type:'import-local'}));
   assert.equal(sound.tracks.at(-1).kind,'local');
   await click('Мастерская');
+  await shot('Обзор мастерской.png');
+  for(const [section,add,title] of [['Сцены','Новая сцена','Зал зимней стражи'],['Предметы','Новый предмет','Ключ от башни']]) {
+    await click(section);
+    await click(add);
+    await form('title').fill(title);
+    await form('text').fill('Серебро мерцает в полумраке.');
+    await form('notes').fill('Тайник за старым зеркалом.');
+    if(section==='Предметы') {await form('count').fill('3');await form('owner').fill('Ари');}
+    await find('#record-tags').fill('Стража');
+    await find('#record-tags').press('Enter');
+    await button('Сохранить',find('#entry-dialog')).click();
+    const card=find('[data-record]').filter({hasText:title});
+    await expect(card).toContainText('Стража');
+    if(section==='Сцены') {
+      await card.locator('[data-op=use]').click();
+      await expect(card).toContainText('На игре');
+      await shot('Сцены кампании.png');
+      await find('.record-filters input[type=search]').fill('зимней');
+      await expect(find('[data-record]')).toHaveCount(1);
+    } else {
+      await card.locator('[data-op=edit]').click();
+      await form('count').fill('2');
+      await button('Сохранить',find('#entry-dialog')).click();
+      await expect(card).toContainText('× 2');
+      await shot('Предметы кампании.png');
+      await find('#search-open').click();
+      await find('#query').fill('Ключ от башни');
+      await expect(find('#results')).toContainText('Ключ от башни');
+      await click('Закрыть поиск');
+      await click('Новый предмет');
+      await form('title').fill('Временная запись');
+      await button('Сохранить',find('#entry-dialog')).click();
+      const spare=find('[data-record]').filter({hasText:'Временная запись'});
+      await spare.locator('[data-op=delete]').click();
+      await form('word').fill('УДАЛИТЬ');
+      await button('Удалить',find('#entry-dialog')).click();
+      await expect(spare).toHaveCount(0);
+    }
+  }
   await click('Игровой календарь');
   await expect(find('.game-calendar-reading strong')).toHaveText('Не задано');
   await setGameDate('2024-02-28','23:55');
@@ -401,6 +450,7 @@ async function inspectCanvas(width,height,zoom) {
   await form('title').fill('Путь через перевал');
   await form('hours').fill('6');
   await form('minutes').fill('20');
+  await find('.pc-fold summary').filter({hasText:'Заметки мастера'}).click();
   await form('notes').fill('Секрет пути: под мостом тайник.');
   await click('Добавить');
   await click('Путь');
@@ -416,10 +466,14 @@ async function inspectCanvas(width,height,zoom) {
   await click('Применить к схеме');
   await click('Материалы');
   await find('#pc-quick-assets [data-pc-add]').filter({hasText:'Карта переправы'}).click();
+  await find('#pc-quick-assets [data-type="Локация"]').click();
+  await find('#pc-quick-assets [data-pc-add]').filter({hasText:'Каменная застава'}).click();
+  await shot('Типы материалов.png');
   await click('Применить к схеме');
   await waitSaved();
   let state=await read();
   const baseline=freshMap(state);
+  assert.ok([baseline,...baseline.routes].some(row=>row.assets.some(ref=>ref.kind==='location')));
   assert.equal(baseline.context,'Секрет сцены: у стражи двойной агент.');
   assert.equal(baseline.routes[0].notes,'Секрет пути: под мостом тайник.');
   assert.ok(baseline.routes.some(row=>row.assets.length)||baseline.assets.length);
@@ -546,7 +600,9 @@ async function inspectCanvas(width,height,zoom) {
   assert.ok(deskBox.x+deskBox.width<=audioBox.x||deskBox.y+deskBox.height<=audioBox.y||
     deskBox.y>=audioBox.y+audioBox.height||deskBox.x>=audioBox.x+audioBox.width);
   await expect(find('[data-hub-console-items]')).toBeHidden();
+  const height=await find('#app-surface').evaluate(el=>el.clientHeight);
   await find('[data-hub-console-toggle]').click();
+  assert.equal(await find('#app-surface').evaluate(el=>el.clientHeight),height);
   await expect(find('[data-hub-console-items]')).toBeVisible();
   await expect(player.locator('#public-game-time')).toHaveText('23:55');
   const localClock=player.locator('#public-local-time');
@@ -594,6 +650,10 @@ async function inspectCanvas(width,height,zoom) {
   const original=await imageURL();
   await point(1240,520);
   await click('Скрыть туманом');
+  await expect(find('.pc-canvas .pc-gm-fog')).toHaveCount(2);
+  await find('[data-hub-console-toggle]').click();
+  await shot('Штриховка мастера.png');
+  await find('[data-hub-console-toggle]').click();
   await expect(player.locator('.pc-region')).toHaveCount(1);
   await expect(player.locator('.pc-node')).toHaveCount(1);
   await expect(player.locator('[data-travel-offer]')).toHaveCount(0);
@@ -793,9 +853,15 @@ async function inspectCanvas(width,height,zoom) {
     await app.close();app=null;
   }
   await open();
-  await live();
+  await click('На игре');
+  await expect(find('.banner h1')).toHaveText('Зал зимней стражи');
+  await click('Путешествие');
   await expect(button('Долгий отдых в пути')).toBeVisible();
   assert.deepEqual((await journey()).active,camp.active);
+  const savedProfile=(await read()).profiles[campaign];
+  assert.equal(savedProfile.items[0].count,2);
+  assert.equal(savedProfile.scenes.find(row=>row.id===savedProfile.currentScene).title,'Зал зимней стражи');
+  assert.equal((await read()).profiles[sibling].items,undefined);
   if(previous) assert.equal((await read()).profiles[campaign].notes.journal,'Записано прежней версией на временной базе.');
   const reopening=app.waitForEvent('window');
   await click('Показать карту игрокам');

@@ -20,7 +20,7 @@ export function setupHubConsole({api,getCampaign,showError}) {
     const here=dock.getBoundingClientRect();
     const player=audio.getBoundingClientRect();
     if(here.right<=player.left||here.left>=player.right||here.bottom<=player.top||here.top>=player.bottom) return;
-    if(player.left>=here.width+32) dock.style.setProperty('--hub-console-right',`${here.right-player.left+12}px`);
+    if(player.left>=here.width+32 && (player.left-here.width>340||!document.body.classList.contains('has-work-timer'))) dock.style.setProperty('--hub-console-right',`${here.right-player.left+12}px`);
     else dock.style.setProperty('--hub-console-bottom',`${here.bottom-player.top+12}px`);
   }
   const watch=new ResizeObserver(place);

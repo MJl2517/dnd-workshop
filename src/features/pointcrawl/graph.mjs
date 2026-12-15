@@ -16,7 +16,7 @@ const axis = (value,max) => bounded(value,0,max,'Координата выход
 const coordinate = (point,canvas) => ({x:axis(point?.x,canvas.width),y:axis(point?.y,canvas.height)});
 const tint = value => typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value) ? value : '#8db7a1';
 const dataIds = entries => new Set(entries.map(row=>row.id));
-const assetKinds = ['stock','npc','track','playlist'];
+const assetKinds = ['stock','npc','track','playlist','location'];
 const links = value => list(value ?? [],30).map(link=>{
   need(assetKinds.includes(link?.kind),'Неизвестный тип материала.');
   return {kind:link.kind,id:id(link.id)};

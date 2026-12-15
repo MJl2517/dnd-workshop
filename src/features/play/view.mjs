@@ -1,13 +1,15 @@
+import { currentScene } from '../workshop/records.mjs';
 import { btn, encode, icon } from '../../renderer/ui/markup.mjs';
 import { banner, noteForm } from '../../renderer/ui/interior.mjs';
 
 export function renderScene(campaign, profile, artwork) {
-  const [, title, text, secretTitle, secret] = campaign.materials.find(material => material[0] === 'scenes');
+  const {title='Текущая сцена',text='',notes:secret}=currentScene(campaign,profile)??{};
+  const secretTitle='Заметки мастера';
   const battle = profile.battle;
   return banner(campaign.name, title, 'live', 'Текущая сцена', 'scene', artwork) +
     `<div class="layout warm">
       <article class="panel"><p class="eyebrow">${campaign.preset ? 'Прочитать игрокам' : 'На игре'}</p><h2>${encode(title)}</h2>
-        <p class="scene-text">${encode(campaign.preset ? text : profile.notes.scenes[0] || 'Подготовьте текст сцены в Мастерской.')}</p>
+        <p class="scene-text">${encode(text || 'Подготовьте текст сцены в Мастерской.')}</p>
         ${secret ? `<div class="side-note"><h3>${encode(secretTitle)}</h3><p class="muted">${encode(secret)}</p></div>` : ''}
       </article>
       <aside class="panel"><p class="eyebrow accent">Столкновение</p><h2>${encode(campaign.encounter)}</h2>

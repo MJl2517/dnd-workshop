@@ -1,3 +1,4 @@
+import {records} from '../workshop/records.mjs';
 import { $, encode, ipcMessage } from '../../renderer/ui/markup.mjs';
 import { selection, systemLabel } from '../campaigns/context.mjs';
 import { materialLabels } from '../campaigns/content.mjs';
@@ -42,7 +43,12 @@ export function setupSearch(getState, getCampaign, reference, openReferenceEntry
     const { setting, system } = selection(getState());
     const query = normalize(queryInput.value.trim());
     const scope = [];
-    if (campaign) scope.push(...[...campaign.quick, ...campaign.materials].map(material => ({ material, scope: campaign.name })));
+    if (campaign) {
+      const profile=getState().profiles[campaign.id];
+      const cards=['scenes','items'].flatMap(kind=>records(campaign,profile,kind).map(row=>
+        [kind,row.title,[row.text,row.owner,row.count!=null?'Количество · '+row.count:'',row.tags.join(' · ')].filter(Boolean).join(' · '),'Заметки мастера',row.notes]));
+      scope.push(...[...campaign.quick,...campaign.materials.filter(([kind])=>kind!=='scenes'),...cards].map(material=>({material,scope:campaign.name})));
+    }
     if (query) scope.push(...npcCatalog(getState()).map(npc => ({
       material: ['npc', npc.name, npcText(npc)], scope: npc.origin, npcId: npc.id
     })));

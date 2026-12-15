@@ -41,6 +41,7 @@ export function updatePointcrawl(state,action,database) {
       return current && !map.nodes.some(node=>node.id===current);
     })) throw new Error('В удаляемом узле находится партия одной из кампаний.');
     const permitted=new Set([
+      ...map.nodes.map(row=>'location:'+row.id),
       ...(known?assetRefs(known).map(attachKey):[]),
       ...(setting.npcs ?? []).map(row=>'npc:'+row.id),
       ...(state.profiles[campaign.id].npcs ?? []).map(row=>'npc:'+row.id),
@@ -159,6 +160,7 @@ export function pointcrawlMain(window,database,getState,display) {
         const imported=importMap(await readJson(result.filePaths[0]));
         check(campaign.id);
         const allowed = new Set([
+          ...imported.nodes.map(row=>'location:'+row.id),
           ...(setting.npcs ?? []).map(row=>'npc:'+row.id),...(getState().profiles[campaign.id].npcs ?? []).map(row=>'npc:'+row.id),
           ...database.stockItems(setting.id,campaign.id).map(row=>'stock:'+row.id),
           ...(database.readAudio()?.tracks ?? []).map(row=>'track:'+row.id),

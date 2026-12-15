@@ -1,22 +1,38 @@
 import { encode, icon } from '../../renderer/ui/markup.mjs';
-import { banner, noteForm } from '../../renderer/ui/interior.mjs';
+import { banner } from '../../renderer/ui/interior.mjs';
 import { materialLabels as labels } from '../campaigns/content.mjs';
 import { renderParty } from './party-view.mjs';
 import { calendarPage } from '../game-calendar/controller.mjs';
 import { questsPage } from '../quests/controller.mjs';
 
-const glyphs = { scenes: 'scene', party: 'group', encounters: 'swords', travel: 'pin', gameCalendar:'calendar', quests:'check', npc: 'npc', reputation: 'shield', chronicle: 'journal', media: 'scene' };
+const glyphs = { items:'key', scenes: 'scene', party: 'group', encounters: 'swords', travel: 'pin', gameCalendar:'calendar', quests:'check', npc: 'npc', reputation: 'shield', chronicle: 'journal', media: 'scene' };
+
+const groups=[
+  ['Приключение',['scenes','quests','travel','encounters']],
+  ['Персонажи и мир',['party','npc','reputation','items']],
+  ['Записи и материалы',['chronicle','gameCalendar','media']]
+];
+const titles={...labels,party:'Группа',encounters:'Энкаунтеры',travel:'Путешествия',gameCalendar:'Игровой календарь',quests:'Квесты',media:'Склад',reputation:'Репутация'};
+function navigation(section) {
+  const overview=section==='overview';
+  return `<nav class="prep-rail ${overview?'prep-groups':'panel'}" aria-label="Разделы мастерской">
+    ${overview?'':'<button class="button" data-section="overview">'+icon('book')+'Обзор</button>'}
+    ${groups.map(([name,keys])=>`<section><h3>${name}</h3>${keys.map(key=>
+      `<button class="button" data-section="${key}" ${key===section?'aria-current="true"':''}>${icon(glyphs[key])}${titles[key]}${overview?icon('arrow'):''}</button>`).join('')}</section>`).join('')}
+  </nav>`;
+}
 
 export function renderPrep(campaign, profile, setting, artwork, prepSection, prepItem, chronicle) {
   const items = campaign.materials.map((material, index) => ({ material, index }))
     .filter(({ material }) => material[0] === prepSection);
   const selected = items.find(item => item.index === prepItem) ?? items[0];
+  if(prepSection==='overview') return `<div class="prep-overview cool">
+    ${banner(setting.name,'Мастерская','prep',campaign.name,'prep',artwork)}${navigation(prepSection)}</div>`;
   return banner(setting.name, 'Мастерская', 'prep', campaign.name, 'prep', artwork) +
     `<div class="layout prep-layout cool">
-      <nav class="panel prep-rail" aria-label="Разделы мастерской">
-        ${Object.entries(glyphs).map(([key, glyph]) => `<button class="button" data-section="${key}" ${key === prepSection ? 'aria-current="true"' : ''}>${icon(glyph)}${{ party: 'Группа', encounters: 'Энкаунтеры', travel:'Путешествия', gameCalendar:'Игровой календарь', quests:'Квесты', media: 'Склад', reputation: 'Репутация' }[key] ?? labels[key]}</button>`).join('')}
-      </nav>
-      ${prepSection === 'chronicle' ? chronicle() :
+      ${navigation(prepSection)}
+      ${['scenes','items'].includes(prepSection)?`<section class="panel" data-records="${prepSection}"></section>`:
+        prepSection === 'chronicle' ? chronicle() :
         prepSection === 'gameCalendar' ? calendarPage(profile) :
         prepSection === 'quests' ? questsPage(profile) :
         prepSection === 'travel' ? '<div class="pc-page" data-pc-page="prep"></div>' :
@@ -40,7 +56,6 @@ function prepCard(campaign, profile, { material, index }, items) {
     ${items.length > 1 ? `<nav class="material-list" aria-label="${labels[type]}">${items.map(item => `<button class="button" data-material="${item.index}" ${item.index === index ? 'aria-current="true"' : ''}>${encode(item.material[1])}</button>`).join('')}</nav>` : ''}
     <p class="eyebrow accent">${labels[type]}</p><h2>${encode(title)}</h2><p>${encode(text)}</p>
     ${secret ? `<div class="side-note"><h3>${encode(secretTitle)}</h3><p class="muted">${encode(secret)}</p></div>` : ''}
-    ${type === 'scenes' ? noteForm('scenes', profile.notes.scenes[index] ?? '', index) : ''}
     ${type === 'media' ? `<img class="preview-media" src="assets/${campaign.preset === 'wild' ? 'play' : 'workshop'}.png" alt="${encode(title)}">` : ''}
   </section>`;
 }
