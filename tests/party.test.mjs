@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { handleAction, initialState } from '../src/state/workshop.mjs';
+import {readyActors} from '../src/features/pointcrawl/journey.mjs';
 import { summarizeParty } from '../src/features/workshop/party-model.mjs';
 
 test('party updates are local to the campaign and preserve unknown values and the battle', () => {
@@ -23,6 +24,14 @@ test('party updates are local to the campaign and preserve unknown values and th
   assert.throws(() => save({ name: 'Неверный уровень', level: -1 }), /Уровень/);
   assert.deepEqual(profile.party, party);
   const { id } = profile.party[0];
+  const presence=present=>handleAction(state,{type:'party-presence',campaignId,id,fields:{present}});
+  assert.throws(()=>presence('false'));
+  presence(false);
+  assert.deepEqual(readyActors(profile).map(row=>row.name),['Орн','Гость']);
+  assert.deepEqual(profile.party,party);
+  assert.equal(profile.battle.round,3);
+  presence(true);
+  assert.equal(readyActors(profile)[0].name,'Эла');
   save({ name: 'Эла II', ttgLinkId: 4 }, id);
   handleAction(state, { type: 'remove-party-member', campaignId, id });
   save({ name: 'Лист снова свободен', ttgLinkId: 4 });

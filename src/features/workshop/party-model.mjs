@@ -28,6 +28,12 @@ export function applyPartyAction(profile, { type, id, fields }, sheetExists) {
   const party = profile.party ?? [];
   const index = party.findIndex(member => member.id === id);
   if (id !== null && index < 0) throw new Error('Персонаж не найден в этой кампании.');
+  if (type === 'party-presence') {
+    if (index < 0 || typeof fields?.present !== 'boolean') throw new Error('Проверьте участие персонажа.');
+    const detail = (profile.partyDetails ??= {})[id] ??= {};
+    detail.present = fields.present;
+    return;
+  }
   if (type === 'remove-party-member') {
     if (index < 0) throw new Error('Выберите персонажа.');
     party.splice(index, 1);

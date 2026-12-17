@@ -97,6 +97,7 @@ export function drawMap(map,{background,current,selected,journey,drafting,brief=
       <path d="M1 1L8 4L1 7" fill="none" stroke="#dac69d"/></marker></defs>
     <rect width="${map.width}" height="${map.height}" class="pc-paper"/>
     ${raster&&!brief?`<image href="${raster}" width="${map.width}" height="${map.height}" preserveAspectRatio="none"/>`:''}
+    ${publicRaster(map.clouds)?mistLayer(map):''}
     ${geometry}${labels}
     ${map.nodes.map((node,index)=>{
       const key=nodeKey(node,index), chosen=selected?.id===key;
@@ -148,4 +149,21 @@ export function paintPng(map,{brief=false}={}) {
     ctx.fillText(label,Math.max(3,Math.min(node.x+spacing,map.width-ctx.measureText(label).width-4)),Math.max(spacing,node.y-spacing*.6));
   }
   return canvas.toDataURL('image/png');
+}
+
+// The mask is also a bitmap. There are no secret vertices under the animation.
+function mistLayer({width,height,clouds}) {
+  const bank = phase => Array.from({length:48},(_,i)=>{
+    const x=((i*37+phase)%100)/100, y=((i*61+phase)%103)/103;
+    return `<ellipse cx="${width*x}" cy="${height*y}" rx="${width*(.08+i%6*.029)}" ry="${height*(.06+i%4*.026)}" fill="url(#pc-vapor)"/>`;
+  }).join('');
+  return `<defs>
+    <mask id="pc-cloud-cover" maskUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}">
+      <image href="${clouds}" width="${width}" height="${height}" preserveAspectRatio="none"/>
+    </mask>
+    <radialGradient id="pc-vapor"><stop stop-color="#b2c5cf" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#657899" stop-opacity="0"/></radialGradient></defs>
+    <g mask="url(#pc-cloud-cover)" pointer-events="none">
+      <g class="pc-mist">${bank(0)}</g><g class="pc-mist reverse">${bank(27)}</g>
+    </g>`;
 }

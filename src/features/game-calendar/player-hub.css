@@ -125,3 +125,19 @@ body[data-hub-motion=false] #player-hub-neutral::before,body[data-hub-motion=fal
   #public-game-date {flex-basis:100%;}
   #player-hub-clock {gap:.3rem .8rem;}
 }
+
+#player-pointcrawl .pc-svg {grid-area:2/1}
+#player-pointcrawl .travel-tray {grid-area:3/1}
+.pc-arrival {grid-area:2/1;align-self:start;justify-self:center;z-index:1;pointer-events:none;
+  margin-top:3cqh;text-align:center;padding:1.6cqh 8cqw;max-width:96%;overflow-wrap:anywhere;
+  color:#fff2cf;text-shadow:0 2px 6px #000;background:linear-gradient(90deg,transparent,#0b1318ed 16% 84%,transparent)}
+.pc-arrival small {display:block;text-transform:uppercase;letter-spacing:.14em;color:#e4bb83;font-size:clamp(.84rem,2cqw,1.4rem)}
+.pc-arrival strong {display:block;font:normal clamp(1.25rem,4.2cqw,3rem)/1.15 Georgia,serif}
+.pc-arrival::after {content:"";display:block;width:60%;height:1px;margin:.45em auto 0;background:linear-gradient(90deg,transparent,#efc489,transparent)}
+#player-pointcrawl .pc-mist ellipse {stroke:none}
+.pc-arrival small,.pc-arrival strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@keyframes pc-cloud-drift {from {translate:-8% -3%;opacity:.48} to {translate:9% 4%;opacity:1}}
+@media (prefers-reduced-motion:no-preference) {
+  body:not([data-hub-motion=false]) .pc-mist {animation:pc-cloud-drift 13s ease-in-out infinite alternate}
+  body:not([data-hub-motion=false]) .pc-mist.reverse {animation-direction:alternate-reverse;animation-duration:19s}
+}

@@ -26,6 +26,12 @@ export function setupParty({ view, getCampaign, getProfile, change, render, entr
       });
     }
 
+    if (action === 'presence') {
+      const present = getProfile().partyDetails?.[member.id]?.present === false;
+      change({type:'party-presence', campaignId:campaign.id, id:member.id, fields:{present}},
+        () => render(`[data-party-action="presence"][data-member-id="${CSS.escape(member.id)}"]`));
+      return;
+    }
     if (['add-pet', 'edit-pet'].includes(action)) {
       const pet = petsFor(getProfile(), member.id).find(item => item.id === button.dataset.petId);
       if (action === 'edit-pet' && !pet) return;

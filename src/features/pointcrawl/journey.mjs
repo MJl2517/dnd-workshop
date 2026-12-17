@@ -78,7 +78,7 @@ function arrive(journey,map,id,active) {
   // Arrival may open the destination region. A secret location still needs its own disclosure.
   if(node.regionId && ['route','teleport'].includes(active?.kind)) reveal(journey,map,node.regionId);
   journey.active=null;
-  entry(journey,map,active?.kind ?? 'position','Прибытие: '+node.title,active?{route:active.id,navigation:active.navigation}:undefined);
+  entry(journey,map,active?.kind ?? 'position','Прибытие: '+node.title,active?{route:active.id,edge:active.routeId,navigation:active.navigation}:undefined);
 }
 
 export function applyJourney(profile,map,action,randomId,die=Math.random) {
@@ -347,12 +347,19 @@ export function publicMap(map,journey,background=null,mask=()=>null) {
   const {regions,nodes,fog,visibleRoute}=visiblePlaces(map,journey);
   const picture=map.backgroundPublic?background:null;
   const indexes=new Map(nodes.map((row,index)=>[row.id,index]));
+  const routes=map.routes.filter(visibleRoute);
+  const here=nodes.find(row=>row.id===journey.positions[map.id]);
+  const region=regions.find(row=>row.id===here?.regionId);
+  const last=journey.history?.at(-1);
+  // Only indexes into the already filtered public list can cross the player boundary.
+  const arrived=here && last?.mapId===map.id && ['route','local','teleport'].includes(last.kind);
   return {
     title:map.title,width:map.width,height:map.height,background:fog.length?mask(picture,fog):picture,
     walked:journey.walked,
     regions:regions.map(({title,description,color,points})=>({title,description,color,points})),
     nodes:nodes.map(({title,description,color,x,y,showName})=>({title,description,color,x,y,showName})),
-    routes:map.routes.filter(visibleRoute)
+    arrival:arrived ? {region:region?.title ?? '',path:routes.findIndex(row=>row.id===last.edge)} : null,
+    routes:routes
       .map(row=>({from:indexes.get(row.from),to:indexes.get(row.to),bends:row.bends,road:row.road,oneWay:row.oneWay,
         estimate:routeEstimate(map,row)})),
     current:indexes.get(journey.positions[map.id]) ?? null,

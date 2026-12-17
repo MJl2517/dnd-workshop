@@ -81,7 +81,7 @@ export function handleAction(state, action, sheetExists = () => false) {
   }
   if (action.type === 'save-session') return saveSession(profile, action);
   if (['save-chronicle', 'remove-chronicle'].includes(action.type)) return applyChronicle(profile, action);
-  if (['save-party-member', 'remove-party-member'].includes(action.type)) {
+  if (['save-party-member', 'remove-party-member', 'party-presence'].includes(action.type)) {
     return applyPartyAction(profile, action, sheetExists);
   }
   if (['save-party-pet', 'remove-party-pet'].includes(action.type)) return applyPetAction(profile, action);

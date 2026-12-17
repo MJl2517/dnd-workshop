@@ -99,10 +99,11 @@ export function pointcrawlMain(window,database,getState,display) {
     const journey=getState().profiles[campaign.id].pointcrawl ?? initialJourney();
     const view=publicMap(map,journey,picture || null,(image,fog)=>{
       const key=JSON.stringify([map.width,map.height,image&&map.background,fog.map(row=>row.points)]);
-      if(key!==cached?.key) cached={key,url:fogRaster(map,image,fog)};
+      if(key!==cached?.key) cached={key,...fogRaster(map,image,fog)};
       return cached.url;
     });
     if(preview) return view;
+    if(view.background && view.background===cached?.url) view.clouds=cached.clouds;
     offers=new Map();
     const departures=publicDepartures(map,journey).map(({routeId,to,title})=>{
       const token=randomUUID();

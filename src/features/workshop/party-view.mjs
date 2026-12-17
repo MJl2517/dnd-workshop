@@ -22,7 +22,8 @@ function renderMember(member, detail = {}) {
   return `<article class="party-member" data-party-member="${encode(id)}">
     <header><div class="portrait-heading">${portraitImage(detail.portraitId)}<h3>${encode(name)}</h3></div>
       ${player || characterClass ? `<p class="caption">${[player && `Игрок: ${player}`, characterClass].filter(Boolean).map(encode).join(' · ')}</p>` : ''}
-      ${present === false ? '<p class="caption">Вне сводки пассивных показателей</p>' : ''}
+      <button type="button" class="button party-presence" role="switch" aria-checked="${present !== false}"
+        data-party-action="presence" data-member-id="${encode(id)}">Состоит в группе</button>
     </header>
     <dl class="party-numbers">${partyNumbers.map(([key, label]) =>
       `<div><dt>${label}</dt><dd>${encode(member[key] ?? '—')}</dd></div>`).join('')}</dl>
@@ -87,7 +88,8 @@ function renderPassives(party, details) {
 }
 
 export function renderParty(party, details) {
-  const totals = summarizeParty(party);
+  const active = party.filter(member => details[member.id]?.present !== false);
+  const totals = summarizeParty(active);
   const levels = totals.min === totals.max ? totals.min : `${totals.min}–${totals.max}`;
   return `<section class="panel party-panel" aria-labelledby="party-title">
     <div class="party-heading"><h2 id="party-title">Группа</h2>
@@ -100,12 +102,12 @@ export function renderParty(party, details) {
     ${party.length ? `
       <div class="party-summary" aria-label="Сводка группы">
         <dl class="party-numbers">
-          <div><dt>Персонажей</dt><dd data-party-count>${totals.count}</dd></div>
+          <div><dt>В группе из ${party.length}</dt><dd data-party-count>${totals.count}</dd></div>
           <div><dt>Уровни</dt><dd data-party-levels>${levels ?? '—'}</dd></div>
         </dl>
         ${totals.levelsKnown < totals.count ? `<p class="caption">Уровень указан у ${totals.levelsKnown} из ${totals.count}.</p>` : ''}
         <dl class="party-lists">${partyLists.map(([key, label]) => `<div><dt>${label} группы</dt><dd data-party-total="${key}">${showList(totals[key])}</dd></div>`).join('')}</dl>
-        ${renderPassives(party, details)}
+        ${renderPassives(active, details)}
       </div>
       <div class="party-grid">${party.map(member => renderMember(member, details[member.id])).join('')}</div>
     ` : '<p class="muted">В этой кампании пока нет персонажей. Добавьте карточку, чтобы увидеть сводку группы.</p>'}
@@ -156,7 +158,7 @@ export function memberFields(member, links, detail) {
     <p id="party-link-help" class="caption">Доступны свободные ссылки из «Профиль и настройки» → «Листы игроков».</p>
     <label for="party-notes">Заметки</label>
     <textarea id="party-notes" name="notes" rows="3" maxlength="4000">${encode(member?.notes ?? '')}</textarea>
-    <label class="party-attendance"><input type="checkbox" role="switch" name="present" ${detail?.present === false ? '' : 'checked'}> Учитывать в сводке пассивных показателей</label>
+    <label class="party-attendance"><input type="checkbox" role="switch" name="present" ${detail?.present === false ? '' : 'checked'}> Состоит в группе</label>
     <details class="party-character-details"><summary>Инициатива и черты</summary>
       <label class="party-form-field">Модификатор инициативы
         <input name="initiativeModifier" type="number" min="-30" max="50" value="${encode(detail?.initiative?.modifier ?? '')}"

@@ -54,7 +54,7 @@ let introTimeout;
 const cards = new Map();
 const rows = new Map();
 let mapSerial;
-let mapProjection;
+let mapProjection, departure;
 let shownKind;
 const mapSize=new ResizeObserver(([entry])=>{
   if(!mapProjection) return;
@@ -65,7 +65,49 @@ const mapSize=new ResizeObserver(([entry])=>{
   entry.target.innerHTML=drawMap(mapProjection,{background,current,
     labelRatio:Math.max(1,.66/(Math.max(mapProjection.width,mapProjection.height)/1000*scale)),
     partyMinimum:.7/scale,routeOffset:37});
+  if(departure) {
+    announceArrival(entry.target,departure,mapProjection);
+    departure=null;
+  }
 });
+function announceArrival(svg,from,{nodes,routes,current,arrival}) {
+  const to=nodes[current], route=routes[arrival.path];
+  const move=!reduced.matches && document.body.dataset.hubMotion!=='false';
+  const token=svg.querySelector('.pc-party-token');
+  let delay=0;
+  if(move && token) {
+    const reverse=route?.from===current;
+    const start=route && nodes[reverse?route.to:route.from];
+    // Never draw a guessed shortcut through fog, even for a teleport.
+    if(start?.x===from.x && start.y===from.y && (reverse||route.to===current)) {
+      const points=[start,...(reverse?[...route.bends].reverse():route.bends),to];
+      const lengths=[0];
+      points.slice(1).forEach(({x,y},i)=>lengths.push(lengths[i]+Math.hypot(x-points[i].x,y-points[i].y)));
+      const total=lengths.at(-1);
+      if(total) {
+        delay=1500;
+        token.animate(points.map(({x,y},i)=>({translate:`${x-to.x}px ${y-to.y}px`,offset:lengths[i]/total})),
+          {duration:delay,easing:'ease-in-out'});
+      }
+    }
+    token.animate([{filter:'brightness(1)'},{filter:'brightness(1.7) drop-shadow(0 0 12px #f7c373)'},{filter:'brightness(1)'}],
+      {duration:900,delay});
+  }
+  const caption=document.createElement('div');
+  caption.className='pc-arrival';
+  caption.setAttribute('role','status');
+  for(const [tag,text] of [['small',arrival.region],['strong',to.showName===false?'Прибытие':to.title]]) {
+    if(!text) continue;
+    const line=document.createElement(tag);
+    line.textContent=text;
+    caption.append(line);
+  }
+  mapScreen.append(caption);
+  if(move) caption.animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0',offset:.16},
+    {opacity:1,offset:.81},{opacity:0,translate:'0 -5px'}],{duration:4200,delay,fill:'both'}).onfinish=()=>caption.remove();
+  else setTimeout(()=>caption.remove(),4200);
+}
+
 mapScreen.addEventListener('click',async event=>{
   const choice=event.target.closest('[data-travel-offer]');
   if(!choice || choice.disabled) return;
@@ -354,6 +396,10 @@ window.addEventListener('workshop:show', event => {
   if(kind==='pointcrawl'&&map.serial!==mapSerial) {
     mapSize.disconnect();
     mapSerial=map.serial;
+    const previous=mapProjection?.nodes[mapProjection.current];
+    const destination=payload.nodes[payload.current];
+    departure=previous && destination && payload.arrival && mapProjection.title===payload.title &&
+      (previous.x!==destination.x||previous.y!==destination.y) ? previous : null;
     mapProjection=payload;
     const scroll=mapScreen.parentElement.scrollTop;
     const open=mapScreen.querySelector('details')?.open;
