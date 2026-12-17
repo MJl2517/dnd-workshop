@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import {statusIcons} from '../battle/effects.mjs';
 import QRCode from './qr/index.js';
 
-const files=new Map([['/','phone.html','text/html'],['/phone.css','phone.css','text/css'],['/phone.js','phone.js','text/javascript']].map(
+const files=new Map([['/','phone.html','text/html'],['/phone.css','phone.css','text/css'],['/phone.js','phone.js','text/javascript'],['/lookup.js','lookup.js','text/javascript']].map(
   ([url,name,mime])=>[url,[mime+'; charset=utf-8',readFileSync(new URL(name,import.meta.url))]]));
 for (const icon of new Set(Object.values(statusIcons))) {
   const path = new URL('../battle/statuses/' + icon + '.svg', import.meta.url);
@@ -74,7 +74,7 @@ export async function listen({address,domain='',port},dispatch,resolve=lookup) {
       const action=JSON.parse(Buffer.from(body,'latin1').toString('utf8'));
       if(body.length>2048&&action.type!=='write'&&action.type!=='erase')return send(413,{});
       if(action.type==='join'&&++rate.join>10) return send(429,{});
-      const result=dispatch(action,req.headers.authorization);
+      const result=await dispatch(action,req.headers.authorization);
       send(result?200:401,result||{});
     }catch{send(400,{error:'Действие недоступно. Проверьте состав группы, карту и результаты бросков.'});}
   });

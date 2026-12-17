@@ -49,6 +49,12 @@ export function openDatabase(dataDir) {
           throw error;
         }
       },
+      accounts: campaign=>db.prepare('SELECT * FROM room_accounts WHERE campaign=? ORDER BY rowid').all(campaign),
+      addAccount: (id,campaign,name)=>db.prepare('INSERT INTO room_accounts VALUES (?,?,?,1)').run(id,campaign,name),
+      enableAccount: (id,campaign,enabled)=>db.prepare('UPDATE room_accounts SET active=? WHERE id=? AND campaign=?').run(Number(enabled),id,campaign),
+      privateEntries: account=>db.prepare('SELECT id,body FROM room_private WHERE account=? ORDER BY rowid DESC').all(account),
+      savePrivate: (id,account,body)=>db.prepare('INSERT OR REPLACE INTO room_private VALUES (?,?,?)').run(id,account,body),
+      deletePrivate: (id,account)=>db.prepare('DELETE FROM room_private WHERE id=? AND account=?').run(id,account),
       roomEntries: campaign=>db.prepare('SELECT * FROM room_entries WHERE campaign=? ORDER BY rowid DESC').all(campaign),
       writeEntry: (id,campaign,hero,author,body)=>db.prepare(
         'INSERT OR REPLACE INTO room_entries VALUES (?,?,?,?,?)'

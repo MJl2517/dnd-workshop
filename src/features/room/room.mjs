@@ -1,3 +1,4 @@
+import {createReferenceService} from '../../electron/reference-api.mjs';
 import {roomExchanges} from './exchanges.mjs';
 import {initiativeModes,initiativeRoll} from '../battle/initiative.mjs';
 import {createHash} from 'node:crypto';
@@ -17,6 +18,7 @@ function integer(n,min,max){check(Number.isInteger(n)&&n>=min&&n<=max);return n;
 export function gameRoom(owner,read,db,display,portraits,commit){
   let room,opening=false;
   const swaps=roomExchanges(pair=>owner.webContents.send('workshop:room-exchange',pair));
+  const accounts=()=>db.accounts(read().context.campaign).filter(row=>row.active);
   const profile=()=>read().profiles[read().context.campaign];
   const party=()=> (profile()?.party??[]).filter(hero=>profile().partyDetails?.[hero.id]?.present!==false);
   const notify=()=>{if(!owner.isDestroyed()) owner.webContents.send('workshop:room-update');};
@@ -170,9 +172,11 @@ export function gameRoom(owner,read,db,display,portraits,commit){
       room.gallery=key();
     }
     if(battle && a.gallery===room.gallery)delete battle.portraits;
-    return {battle,gallery:room.gallery,initiative,exchange:swaps.view(user),journalKey:user.journalKey,edition:room.edition,
+    return {accountName:user.name,legacyKey:user.legacyKey,
+      privateEntries:a.edition===room.edition&&a.journalKey===user.journalKey?null:user.privateEntries,
+      battle,gallery:room.gallery,initiative,exchange:swaps.view(user),journalKey:user.journalKey,edition:room.edition,
       entries:a.edition===room.edition&&a.journalKey===user.journalKey?null:
-        room.entries.map(({id,author,hero,body})=>({id,author,body,mine:hero===user.hero})),
+        room.entries.map(({id,author,hero,body})=>({id,author,body,mine:hero===user.account})),
       approved:true,me:party().find(h=>h.id===user.hero).name,actions:allowed(user,t),
       pending:!!user.request,result:user.result,guide:room.guide===user.id,
       data:a.version===room.snapshot.version?null:room.snapshot};
@@ -182,14 +186,20 @@ export function gameRoom(owner,read,db,display,portraits,commit){
     if(!room) return;
     if(a.type==='join'){
       if(a.pin!==room.pin) return;
-      const heroes=party().map(({name,id})=>{
+      const taken=[...room.users.values()];
+      const free=accounts().filter(account=>!taken.some(u=>u.account===account.id));
+      if(!a.account)return {accounts:free.map(({id,name})=>({id,name}))};
+      const account=free.find(row=>row.id===a.account);
+      if(!account)return {unavailable:true};
+      const heroes=party().filter(hero=>!taken.some(u=>u.hero===hero.id)).map(({name,id})=>{
         if(!room.aliases.has(id))room.aliases.set(id,key());
         return {name,id:room.aliases.get(id)};
       });
-      if(!a.hero) return {heroes};
-      check(heroes.some(h=>h.id===a.hero)&&room.users.size<24&&typeof a.name==='string'&&a.name.trim()&&a.name.length<=40);
+      if(!a.hero)return {heroes};
+      if(!heroes.some(h=>h.id===a.hero)||room.users.size>=24)return {unavailable:true};
       const session=key();
-      room.users.set(session,{id:key(),name:a.name.trim(),hero:party().find(h=>room.aliases.get(h.id)===a.hero).id,seen:Date.now(),approved:false});
+      const hero=party().find(h=>room.aliases.get(h.id)===a.hero).id;
+      room.users.set(session,{id:key(),name:account.name,account:account.id,hero,seen:Date.now(),approved:false});
       notify();
       return {session};
     }
@@ -197,6 +207,20 @@ export function gameRoom(owner,read,db,display,portraits,commit){
     if(!user) return;
     user.seen=Date.now();
     if(!user.approved) return {approved:false};
+    if(a.type==='reference'){
+      // Rebuild a read-only request. Sheet and import operations are never exposed to phones.
+      let request={type:'search',query:a.query};
+      if(a.slug) request={type:'detail',category:a.category,slug:a.slug};
+      else if(a.category) request={type:'list',category:a.category,query:a.query,page:a.page,source:a.source};
+      user.reference??=createReferenceService();
+      const active=room;
+      return user.reference(request).then(result=>{
+        if(room!==active||active.users.get(token)!==user)return;
+        if(!result)return {retry:true};
+        const {creature,...publicData}=result;
+        return publicData;
+      }).catch(()=>({retry:true}));
+    }
     if(['exchange-request','exchange-accept','exchange-reject','exchange-cancel'].includes(a.type)){
       check(swaps.act(user,a));
     }else if(a.type==='roll'){
@@ -207,18 +231,22 @@ export function gameRoom(owner,read,db,display,portraits,commit){
       owner.webContents.send('workshop:room-roll',{phase:room.prep.id,id:slot.id,mode:slot.mode,roll:slot.roll});
     }else if(a.type==='write'||a.type==='erase'){
       check(a.journalKey===user.journalKey);
-      const old=room.entries.find(row=>row.id===a.id);
-      if(a.id!==undefined) check(old&&old.hero===user.hero&&old.body===a.previous);
+      const personal=a.personal===true;
+      const rows=personal?user.privateEntries:room.entries;
+      const old=rows.find(row=>row.id===a.id);
+      if(a.id!==undefined)check(old&&(personal||old.hero===user.account)&&old.body===a.previous);
       if(a.type==='erase'){
         check(old);
-        db.removeEntry(old.id,room.campaign,user.hero);
+        if(personal)db.deletePrivate(old.id,user.account);
+        else db.removeEntry(old.id,room.campaign,user.account);
       }else{
         check(typeof a.body==='string'&&a.body.trim()&&a.body.length<=1500);
-        check(old||room.entries.length<100);
-        const author=party().find(h=>h.id===user.hero).name;
-        db.writeEntry(old?.id??key(),room.campaign,user.hero,author,a.body.trim());
+        check(old||rows.length<100);
+        if(personal)db.savePrivate(old?.id??key(),user.account,a.body.trim());
+        else db.writeEntry(old?.id??key(),room.campaign,user.account,user.name,a.body.trim());
       }
-      room.entries=db.roomEntries(room.campaign);
+      if(personal)user.privateEntries=db.privateEntries(user.account);
+      else room.entries=db.roomEntries(room.campaign);
       room.edition=key();
     }else if(a.type==='request') propose(user,a);
     else if(a.type==='withdraw') {user.request=null;user.result='Отозвано';notify();}
@@ -227,8 +255,8 @@ export function gameRoom(owner,read,db,display,portraits,commit){
   }
   function status(){
     reconcile();
-    if(!room) return {interfaces:interfaces()};
-    return {running:true,ip:room.server.ip,domain:room.server.alias,pin:room.pin,show:room.show,locked:room.locked,
+    if(!room) return {interfaces:interfaces(),accounts:accounts()};
+    return {running:true,accounts:accounts(),ip:room.server.ip,domain:room.server.alias,pin:room.pin,show:room.show,locked:room.locked,
       npcs:room.npcs,npcCount:catalog().length,guide:room.guide,labels,blocked:[...room.blocked],
       materials:materials().map(r=>({name:r.title,id:r.id,shared:room.shared.has(r.id)})),
       heroes:party().map(({name,id})=>({name,id})),
@@ -248,6 +276,20 @@ export function gameRoom(owner,read,db,display,portraits,commit){
     reconcile();
     if(a.type==='status') return status();
     check(profile()&&a.campaign===read().context.campaign);
+    if(a.type==='add-account'){
+      const name=typeof a.name==='string'?a.name.trim().replace(/\s+/gu,' '):'';
+      if(!name||name.length>40)throw Error('Введите имя до 40 символов.');
+      const same=db.accounts(a.campaign).find(row=>row.name.toLowerCase()===name.toLowerCase());
+      if(same?.active)throw Error('Это имя уже есть за столом.');
+      if(same)db.enableAccount(same.id,a.campaign,true);
+      else db.addAccount('player:'+key(),a.campaign,name);
+      return status();
+    }
+    if(a.type==='disable-account'){
+      if(room&&[...room.users.values()].some(u=>u.account===a.id))throw Error('Сначала отключите игрока.');
+      db.enableAccount(a.id,a.campaign,false);
+      return status();
+    }
     if(a.type==='initiative'){
       if(!room)return false;
       if(!a.rows){
@@ -271,6 +313,7 @@ export function gameRoom(owner,read,db,display,portraits,commit){
       return true;
     }
     if(a.type==='start'){
+      if(!accounts().length)throw Error('Сначала добавьте имя игрока.');
       check(!opening&&!room&&display.status()?.kind!=='combat');
       opening=true;
       try{
@@ -297,8 +340,10 @@ export function gameRoom(owner,read,db,display,portraits,commit){
           for(const [k,v] of room.users) if(v===u) room.users.delete(k);
           if(room.guide===u.id) room.guide=null;
         }else if(a.type==='approve'){
-          check(party().some(h=>h.id===a.hero)&&!users.some(other=>other!==u&&other.approved&&other.hero===a.hero));
-          u.journalKey=createHash('sha256').update(JSON.stringify([room.campaign,a.hero])).digest('hex');
+          check(party().some(h=>h.id===a.hero)&&!users.some(other=>other!==u&&other.hero===a.hero));
+          u.journalKey=u.account;
+          u.privateEntries=db.privateEntries(u.account);
+          u.legacyKey=createHash('sha256').update(JSON.stringify([room.campaign,a.hero])).digest('hex');
           u.hero=a.hero;u.approved=true;u.request=null;u.result='';
         }else if(a.type==='guide'&&u.approved) room.guide=room.guide===u.id?null:u.id;
         else if(u.request&&u.request.id===a.request){

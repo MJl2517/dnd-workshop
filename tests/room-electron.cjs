@@ -74,6 +74,12 @@ async function shot(name,root=page) {
   await save({type:'pointcrawl-journey',mapId:id,revision:0,command:'activate',regionId:'forest'});
   await page.reload();await click('На игре');await click('Игровая комната');
   const panel=find('#room-panel');
+  for(const name of ['Лис','Луна']){
+    await panel.locator('.room-add input').fill(name);
+    await click('Добавить имя');
+    await expect(panel.locator('.room-accounts')).toContainText(name);
+  }
+  await shot('Комната — имена.png');
   await panel.locator('[name=address]').selectOption('127.0.0.1');
   await panel.locator('summary').click();
   await panel.locator('[name=port]').selectOption('8787');
@@ -108,7 +114,7 @@ async function shot(name,root=page) {
   phone.setDefaultTimeout(7500);
   await phone.setViewportSize({width:390,height:844});
   phone.on('pageerror',err=>pageErrors.push(err.message));
-  await phone.locator('#nickname').fill('Лис');
+  await button('Лис',phone).click();
   await button('Ари',phone).click();
   await expect(phone.locator('main')).toContainText('Ждём');
   await click('Разрешить вход');
@@ -118,15 +124,33 @@ async function shot(name,root=page) {
   await panel.locator('[data-section=travel]').click();
   await shot('Комната — действия.png');
   await panel.locator('[data-section=people]').click();
-  const outgoing=[];
-  phone.on('request',req=>outgoing.push(req.postData()||''));
-  const book=phone.locator('nav [data-tab="4"]');
-  await book.click();
+  const home=phone.locator('nav button');
+  const go=async i=>{
+    await home.click();
+    await expect(home).toBeHidden();
+    await phone.locator(`.tile[data-tab="${i}"]`).click();
+  };
+  await expect(home).toBeHidden();
+  await expect(phone.locator('.tile svg')).toHaveCount(7);
+  await shot('Телефон — главная.png',phone);
+  await phone.locator('.tile[data-tab="7"]').click();
+  await expect(home).toBeVisible();
+  await expect(phone.locator('nav button')).toHaveCount(1);
+  await phone.locator('#lookup input[type=search]').fill('Fireball');
+  await button('Искать в TTG Club',phone).click();
+  await expect(phone.locator('.lookup-row').first()).toBeVisible({timeout:15000});
+  await shot('Телефон — поиск.png',phone);
+  await phone.locator('.lookup-row').first().click();
+  await expect(phone.locator('#detail h2')).toBeVisible({timeout:15000});
+  await shot('Телефон — справочник.png',phone);
+  await button('← К результатам',phone).click();
+  await go(4);
   const note=phone.locator('#journal textarea');
   await note.fill('PRIVATE_ЛИС');
   await button('Сохранить себе',phone).click();
+  await expect(phone.locator('#entries')).toContainText('PRIVATE_ЛИС');
   await phone.reload();
-  await book.click();
+  await phone.locator('.tile[data-tab="4"]').click();
   await expect(phone.locator('#entries')).toContainText('PRIVATE_ЛИС');
   await phone.locator('[data-book=shared]').click();
   await note.fill('Ключ спрятан у переправы');
@@ -137,7 +161,6 @@ async function shot(name,root=page) {
   await button('Сохранить для группы',phone).click();
   await expect(phone.locator('#entries')).toContainText('Ключ от башни');
   await shot('Телефон — заметки.png',phone);
-  assert.ok(!outgoing.join('').includes('PRIVATE_ЛИС'));
   const token=await phone.evaluate(()=>sessionStorage.room);
   const sync=async()=> (await post({type:'sync'},token)).json();
   const first=await sync();
@@ -160,7 +183,7 @@ async function shot(name,root=page) {
   await expect(player.locator('#room-invite')).toBeHidden();
   await room('npcs');
   await click('Закрыть пульт');
-  await phone.locator('nav [data-tab="3"]').click();
+  await go(3);
   const mobileList=phone.locator('main article');
   await expect(mobileList).toHaveCount(0);
   await find('#quick-npcs').click();
@@ -223,7 +246,7 @@ async function shot(name,root=page) {
   const t=view.data.travel;
   assert.equal(t.options.length,1);
   assert.match(t.background?.slice(0,20)??'',/^data:image/);
-  await phone.locator('nav [data-tab="5"]').click();
+  await go(5);
   await expect(phone.locator('[data-kind=route]')).toBeVisible({timeout:7000});
   await phone.locator('[data-kind=route]').click();
   await expect.poll(()=>phone.locator('.map img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(50);
@@ -238,8 +261,12 @@ async function shot(name,root=page) {
   await room('lock');
   assert.equal((await post(action,token)).status,200);
   assert.equal((await post(action,token)).status,400);
-  const second=(await (await post({type:'join',pin})).json()).heroes[1];
-  const {session:secondToken}=await (await post({type:'join',pin,name:'Луна',hero:second.id})).json();
+  const free=(await (await post({type:'join',pin})).json()).accounts;
+  assert.deepEqual(free.map(row=>row.name),['Луна']);
+  const available=(await (await post({type:'join',pin,account:free[0].id})).json()).heroes;
+  assert.deepEqual(available.map(row=>row.name),['Эйра']);
+  const second=available[0];
+  const {session:secondToken}=await (await post({type:'join',pin,account:free[0].id,hero:second.id})).json();
   const waiting=(await room('status')).users.find(u=>!u.approved);
   await room('approve',{id:waiting.id,hero:waiting.hero});
   const otherBook=await (await post({type:'sync'},secondToken)).json();
@@ -283,7 +310,7 @@ async function shot(name,root=page) {
   await page.reload();await click('На игре');await click('Бой');
   await click('Заготовки и бои');
   await button('Начать бой',find('#encounter-dialog')).click();
-  await phone.locator('nav [data-tab="6"]').click();
+  await go(6);
   assert.equal((await sync()).initiative,null);
   await click('Разрешить броски с телефонов');
   const revoked=(await sync()).initiative.ticket;
@@ -319,7 +346,7 @@ async function shot(name,root=page) {
   const allyPhone=await secondWindow;
   await allyPhone.evaluate(token=>sessionStorage.room=token,secondToken);
   await allyPhone.reload();
-  await allyPhone.locator('nav [data-tab="6"]').click();
+  await allyPhone.locator('.tile[data-tab="6"]').click();
   const offer=phone.locator('[data-exchange-request]');
   const total=id=>find(`[data-init-row="${id}"] [data-init-total]`);
   assert.equal((await post({type:'exchange-request',target:firstUser.id},secondToken)).status,400);
@@ -383,12 +410,15 @@ async function shot(name,root=page) {
   {
   await room('start',{address:'127.0.0.1',port:8787});
   const fresh=(await room('status')).pin;
-  const hero=(await (await post({type:'join',pin:fresh})).json()).heroes[0];
-  const again=await (await post({type:'join',pin:fresh,hero:hero.id,name:'Лис'})).json();
+  const account=(await (await post({type:'join',pin:fresh})).json()).accounts[0].id;
+  const hero=(await (await post({type:'join',pin:fresh,account})).json()).heroes[1];
+  const again=await (await post({type:'join',pin:fresh,hero:hero.id,account})).json();
   const pending=(await room('status')).users[0];
   await room('approve',{id:pending.id,hero:pending.hero});
   const restored=await (await post({type:'sync'},again.session)).json();
   assert.deepEqual(restored.entries,first.entries);
+  assert.equal(restored.me,'Эйра');
+  assert.equal(restored.privateEntries[0].body,'PRIVATE_ЛИС');
   await room('stop');
   }
   assert.deepEqual(pageErrors,[]);

@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s), main=$('main'),nav=$('nav');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const tabs=['Игра','Группа','Квесты','NPC','Заметки','Путь','Бой'];
+const tabs=['Главная','Группа','Квесты','NPC','Заметки','Путешествие','Бой','Справочник'];
 const actions={route:'Переход',navigation:'Навигация',search:'Поиск',forage:'Пропитание',rest:'Долгий отдых',short:'Короткий отдых'};
 const speeds={normal:'Обычный',slow:'Медленный',fast:'Быстрый'};
 let token=sessionStorage.room, pin=location.hash.slice(1), data,user,tab=0,kind='',route=0,last='',busy=false,heroes;
@@ -14,11 +14,17 @@ function login(){
    <form id="login"><label>Код с экрана игроков<input name="pin" maxlength="6" minlength="6" autocapitalize="characters" required autocomplete="off" value="${esc(pin)}"></label>
    <button class="primary">Продолжить</button></form></section>`;
 }
+let accounts,account;
+function chooseName(){
+  account=null;
+  main.innerHTML=`<small>Игровая комната</small><h1>Ваше имя</h1>
+    <div class="actions">${accounts.map((person,i)=>`<button data-person="${i}">${esc(person.name)}</button>`).join('')||'Все имена заняты. Обратитесь к мастеру.'}</div>
+    <button data-refresh>Обновить</button> <button data-back>Другой код</button>`;
+}
 function choose(){
-  main.innerHTML=`<small>Выберите своего персонажа</small><h1>Кто вы?</h1>
-    <label>Как вас зовут за столом<input id="nickname" maxlength="40" autocomplete="off"></label>
-    <div class="actions">${heroes.map((h,i)=>`<button data-hero="${i}">${esc(h.name)}</button>`).join('')||'В группе нет активных персонажей.'}</div>
-    <button data-back>Другой код</button>`;
+  main.innerHTML=`<small>${esc(account.name)}</small><h1>Выберите героя</h1>
+    <div class="actions">${heroes.map((h,i)=>`<button data-hero="${i}">${esc(h.name)}</button>`).join('')||'Нет свободных активных персонажей.'}</div>
+    <button data-refresh>К списку имён</button>`;
 }
 function roster(list){
   return list.map(r=>`<article>${photo(r.photo)}<div><h3>${esc(r.name)}</h3><small>${esc([r.characterClass,r.level&&'Ур. '+r.level].filter(Boolean).join(' · '))}</small></div></article>`).join('')||'<p>Пока нет открытых карточек.</p>';
@@ -119,26 +125,25 @@ function travel(){
    ${map(t)}<section>Марш · ${Math.floor(t.walked/3600)} ч ${Math.floor(t.walked%3600/60)} мин<progress max="28800" value="${t.walked}"></progress>
    <small>${esc(t.status||user.result)}</small>${activity(t)}</section>`;
 }
-let personal=true, entries=[], mine=[], editing, storageError=false;
-const storageKey=()=> 'workshop.private.'+user.journalKey;
-function loadMine(){
-  mine=[]; storageError=false;
-  try {
-    const rows=JSON.parse(localStorage.getItem(storageKey())||'[]');
-    if(!Array.isArray(rows)||!rows.every(n=>typeof n?.body==='string'&&typeof n.id==='string')) throw Error();
-    mine=rows;
-  } catch { storageError=true; }
+let personal=true, entries=[], mine=[], editing;
+function legacyNotes(){
+  try{
+    const rows=JSON.parse(localStorage.getItem('workshop.private.'+user.legacyKey)||'[]');
+    if(Array.isArray(rows)&&rows.length)return `<details><summary>Старые заметки героя в этом браузере</summary>
+      <small>Скопируйте нужные записи в личные заметки своего имени.</small>
+      ${rows.map(row=>`<p>${esc(row.body)}</p>`).join('')}</details>`;
+  }catch{}
+  return '';
 }
 const rows=()=>personal?mine:entries;
 function journal(){
   return `<h1>Заметки</h1><div class="actions">
     <button data-book="private" aria-pressed="${personal}">Личные</button>
     <button data-book="shared" aria-pressed="${!personal}">Общие · ${entries.length}</button></div>
-    <small>${personal?'Только в этом браузере для этого адреса и героя.':'Видны всем в кампании. Подпись — имя героя.'}</small>
-    ${personal&&storageError?'<p>Браузер не разрешил открыть хранилище заметок.</p>':
-    `<form id="journal"><textarea required maxlength="1500" rows="4" aria-label="Текст заметки" placeholder="Что стоит запомнить?">${esc(editing?.body)}</textarea>
+    <small>${esc(user.accountName)} · ${personal?'Хранятся на ПК мастера. В комнате видны только вам.':'Видны всем в кампании.'}</small>
+    <form id="journal"><textarea required maxlength="1500" rows="4" aria-label="Текст заметки" placeholder="Что стоит запомнить?">${esc(editing?.body)}</textarea>
     <div class="actions">${editing?'<button type="button" data-cancel>Отмена</button>':''}<button class="primary">${personal?'Сохранить себе':editing?'Сохранить для группы':'Поделиться с группой'}</button></div></form>
-    <div id="entries">${cards()}</div>`}`;
+    <div id="entries">${cards()}</div>${personal?legacyNotes():''}`;
 }
 function cards(){
   return rows().map(n=>`<section><small>${personal?'Личная':esc(n.author)}</small><p>${esc(n.body)}</p>
@@ -146,34 +151,39 @@ function cards(){
       <button data-erase="${esc(n.id)}">Удалить</button></div>`:''}</section>`).join('')||'<small>Пока нет записей</small>';
 }
 function changeEntry(old,body){
-  if(!personal){
-    if(body&&!old&&entries.length>=100){$('#message').textContent='Уже 100 общих заметок. Удалите ненужные записи.';return;}
-    return send({type:body?'write':'erase',id:old?.id,previous:old?.body,body});
-  }
-  const next=mine.filter(n=>n.id!==old?.id);
-  if(body) next.unshift({body,id:old?.id??String(Date.now())});
-  try {localStorage.setItem(storageKey(),JSON.stringify(next));}
-  catch {$('#message').textContent='Не удалось сохранить. Проверьте свободное место в браузере.';return;}
-  mine=next;editing=null;draw();
+  if(body&&!old&&rows().length>=100){$('#message').textContent='Лимит 100 записей. Удалите ненужные записи.';return;}
+  return send({type:body?'write':'erase',personal,id:old?.id,previous:old?.body,body});
+}
+const glyphs=['scene','group','check','npc','journal','pin','swords','search'];
+function home(d){
+  const battle=user.exchange?.pending?.incoming?'Обмен инициативой':user.initiative?'Инициатива':user.battle?'В бою':'Вне боя';
+  const hints=['',d.group.length,d.quests.length,d.npcs.length,mine.length+entries.length,
+    d.travel?.title||'У костра',battle,'Поиск в TTG Club'];
+  const tile=i=>`<button class="tile" data-tab="${i}">
+    <svg aria-hidden="true"><use href="#i-${glyphs[i]}"/></svg>
+    <strong>${tabs[i]}</strong><span>${esc(hints[i])}</span></button>`;
+  return `<section class="hero">${photo(d.cover)}<small>${esc(user.accountName)} · ${esc(user.me)}</small><h1>${esc(d.campaign)}</h1>
+    ${d.time?esc(d.time.label+' · '+d.time.time):'Время не задано'}</section>
+    <h2 class="category">За столом</h2><div class="grid live">${tile(6)}${tile(5)}</div>
+    <h2 class="category">Кампания</h2><div class="grid">${[1,2,3,4,7].map(tile).join('')}</div>
+    ${d.arts.map(r=>`<section><h2>${esc(r.name)}</h2>${r.photos.map(photo).join('')}</section>`).join('')}`;
 }
 function draw(){
-  nav.hidden=false;
-  nav.innerHTML=tabs.map((name,i)=>`<button data-tab="${i}" ${tab===i?'aria-current="page"':''}><b>${'⌂♟✓♙✎✧⚔'[i]}</b>${name}</button>`).join('');
-  if(user.exchange?.pending?.incoming||user.initiative&&!user.initiative.roll||user.battle)nav.querySelector('[data-tab="6"]').classList.add('ready');
+  nav.hidden=tab===0;
   const d=data;
-  if(!tab) main.innerHTML=`<section class="hero">${photo(d.cover)}<small>${esc(user.me)}</small><h1>${esc(d.campaign)}</h1>
-    ${d.time?esc(d.time.label+' · '+d.time.time):'Время не задано'}</section>
-    <div class="grid">${[d.group,d.quests,d.npcs,[...mine,...entries]].map((rows,i)=>`<button class="tile" data-tab="${i+1}"><b>${rows.length}</b>${tabs[i+1]}</button>`).join('')}</div>
-    <section><small>Путешествие</small><h2>${esc(d.travel?.title||'У костра')}</h2><button class="primary" data-tab="5">Открыть пульт →</button></section>
-    ${d.arts.map(r=>`<section><h2>${esc(r.name)}</h2>${r.photos.map(photo).join('')}</section>`).join('')}`;
+  if(!tab) main.innerHTML=home(d);
   else if(tab===4) main.innerHTML=journal();
+  else if(tab===7) openLookup();
   else if(tab===6) drawCombat();
   else if(tab===5) main.innerHTML=travel();
   else main.innerHTML='<h1>'+tabs[tab]+'</h1>'+(tab===1?roster(d.group):tab===3?roster(d.npcs):
     d.quests.map(quest).join('')||'Нет открытых заданий');
+  const attention=user.exchange?.pending?.incoming||user.initiative&&!user.initiative.roll;
+  nav.classList.toggle('ready',Boolean(attention&&tab!==6));
+  $('.tile[data-tab="6"]')?.classList.toggle('ready',Boolean(attention||user.battle));
 }
 function reset(){
-  editing=null;entries=[];mine=[];personal=true;gallery=[];sessionStorage.removeItem('room');token=data=user=heroes=null;last=pin='';tab=0;login();
+  accounts=account=null;editing=null;entries=[];mine=[];personal=true;gallery=[];sessionStorage.removeItem('room');token=data=user=heroes=null;last=pin='';tab=0;login();
 }
 async function send(action){
   if(busy) {if(action.type!=='sync') $('#message').textContent='Обновление данных. Повторите действие.';return;}
@@ -189,12 +199,15 @@ async function send(action){
     const answer=await response.json();
     $('#signal').textContent='На связи';
     $('#message').textContent='';
+    if(answer.accounts){accounts=answer.accounts;chooseName();return;}
+    if(answer.unavailable){$('#message').textContent='Имя или герой уже заняты. Обновите список.';return;}
     if(answer.heroes){heroes=answer.heroes;choose();return;}
     if(answer.session){token=sessionStorage.room=answer.session;pin='';}
     if(!answer.approved){main.innerHTML='<section><small>Подключение</small><h2>Ждём подтверждения мастера</h2></section>';return;}
-    const {data:next,entries:updates,...info}=answer;
+    const {data:next,entries:updates,privateEntries,...info}=answer;
     const changed=user?.journalKey!==info.journalKey;
     if(updates) entries=updates;
+    if(privateEntries)mine=privateEntries;
     if(info.gallery!==user?.gallery)gallery=info.battle?.portraits??[];
     if(info.battle)delete info.battle.portraits;
     const signature=JSON.stringify(info);
@@ -203,10 +216,10 @@ async function send(action){
       const keep=(!next||data?.travel?.rev===next.travel?.rev)&&!user?.pending;
       if(next)data=next;
       user=info;last=signature;
-      if(changed){personal=true;editing=null;loadMine();}
+      if(changed){personal=true;editing=null;}
       if(action.type==='write'||action.type==='erase') editing=null;
       if(tab===4&&!changed&&action.type==='sync'&&$('#journal')){
-        if(updates&&!personal) $('#entries').innerHTML=cards();
+        if(updates) $('#entries').innerHTML=cards();
         $('[data-book=shared]').textContent='Общие · '+entries.length;
       }else draw();
       if(keep) for(const [name,value] of Object.entries(values)){const input=$('#request')?.elements.namedItem(name);if(input)input.value=value;}
@@ -223,7 +236,9 @@ document.addEventListener('click',e=>{
   if(!b)return;
   const d=b.dataset;
   if('back' in d) reset();
-  if(d.hero){const name=$('#nickname').value.trim();if(name)send({type:'join',pin,hero:heroes[d.hero].id,name});else $('#nickname').focus();}
+  if('refresh'in d)send({type:'join',pin});
+  if(d.person){account=accounts[d.person];send({type:'join',pin,account:account.id});}
+  if(d.hero)send({type:'join',pin,account:account.id,hero:heroes[d.hero].id});
   if(d.erase&&!confirm('Удалить заметку?'))return;
   if(d.tab||d.book||d.edit||d.erase||'cancel' in d){
     if($('#journal textarea')?.value&& !confirm('Закрыть несохранённую заметку?')) return;
@@ -243,6 +258,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{
   e.preventDefault();
+  if(e.target.id==='lookup')return;
   if(e.target.id==='journal'){
     const text=$('#journal textarea').value.trim();
     if(text)changeEntry(editing,text);

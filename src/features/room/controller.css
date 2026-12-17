@@ -28,3 +28,8 @@
 #room-panel [data-room=stop]{color:#ffb6a1}
 #room-panel [hidden]{display:none}
 @media(max-width:570px){#room-panel .room-tabs{grid-template-columns:1fr 1fr}}
+
+.room-accounts{padding:12px 0 16px}
+.room-accounts .actions{flex-wrap:wrap;margin:8px 0}
+.room-add{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:6px}
+.room-add input{min-width:0}

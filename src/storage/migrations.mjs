@@ -9,6 +9,12 @@ export function loadOrMigrate(db) {
       CREATE TABLE IF NOT EXISTS workshop_state (
         id INTEGER PRIMARY KEY CHECK(id = 1), version INTEGER NOT NULL, value TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS room_accounts (
+        id TEXT PRIMARY KEY, campaign TEXT NOT NULL, name TEXT NOT NULL, active INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS room_private (
+        id TEXT PRIMARY KEY, account TEXT NOT NULL, body TEXT NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS room_entries (
         id TEXT PRIMARY KEY, campaign TEXT NOT NULL, hero TEXT NOT NULL,
         author TEXT NOT NULL, body TEXT NOT NULL

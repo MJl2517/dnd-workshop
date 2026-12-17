@@ -8,11 +8,27 @@ button{cursor:pointer}input,form>button{width:100%;margin-top:7px}button.primary
 section,article,details,.tile{padding:15px;margin:12px 0;background:#141e1ee8;border:1px solid #374742;border-radius:14px}
 summary{cursor:pointer}article img{width:64px;height:72px;object-fit:cover;border-radius:9px}article h3{margin:0 0 5px}
 img,svg,progress{width:100%;display:block;border-radius:10px}progress{height:8px;accent-color:#e8be88;margin:10px 0}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile{margin:0;text-align:left}.tile b{display:block;font:28px Georgia;color:#f1cb94}
-nav{display:flex;position:fixed;bottom:0;left:0;right:0;margin:auto;max-width:680px;background:#101717f7;border-top:1px solid #40504a;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;padding:8px 0;border:none;border-radius:0;background:none;font-size:clamp(10px,2.9vw,14px)}
-nav b{display:block;font-size:19px}nav button[aria-current]{color:#efc899;background:#e3b47012}
-[hidden],#message:empty{display:none}#message{position:fixed;bottom:70px;max-width:90vw;background:#422920;color:#ffddbe;padding:12px;border-radius:8px}
+.symbols{position:absolute;width:0;height:0;overflow:hidden}
+.category{font:600 .76rem system-ui;letter-spacing:.13em;text-transform:uppercase;color:#a8c9bc;margin:22px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile,nav button{appearance:none;-webkit-appearance:none;display:flex;align-items:center;gap:9px}
+.tile{margin:0;text-align:left;padding:14px 12px;min-height:66px}
+.tile strong{font-size:.95rem;font-weight:600}
+.tile span{margin-left:auto;color:#b1ccbf;font-size:.88rem}
+.tile svg,nav svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;border-radius:0}
+.tile svg{color:#efc899}
+.live .tile{align-items:flex-start;flex-direction:column;gap:4px;background:linear-gradient(125deg,#243535,#142021)}
+.live .tile svg{margin-bottom:6px}
+.live span{margin:0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tile.ready{border-color:#e8be88;background:linear-gradient(125deg,#503923,#241f19)}
+.tile[data-tab="7"]{grid-column:1/-1}
+.tile:active{border-color:#efc899}
+nav{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:3}
+nav button{width:54px;height:54px;justify-content:center;border-radius:50%;background:#efc899;color:#23190e;border:1px solid #ffe6bf;box-shadow:0 4px 18px #0009}
+nav svg{width:25px;height:25px}
+nav.ready button:after{content:"";position:absolute;top:0;right:0;width:12px;height:12px;background:#d86146;border:2px solid #201917;border-radius:50%}
+@media(max-width:365px){.tile{gap:5px;padding:12px 8px}.tile strong{font-size:.85rem}.tile[data-tab="7"] span{font-size:.78rem}}
+[hidden],#message:empty{display:none}#message{position:fixed;bottom:calc(72px + env(safe-area-inset-bottom));max-width:90vw;background:#422920;color:#ffddbe;padding:12px;border-radius:8px}
 .actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.actions button{flex:auto;font-size:14px;padding:8px;min-height:44px}.actions button[name=pace]{font-size:13px;padding:7px 3px}
 .hero{position:relative;overflow:hidden;padding:32px 16px 14px;background:linear-gradient(125deg,#183329,#463324);isolation:isolate}
 .hero img{position:absolute;inset:0;height:100%;object-fit:cover;opacity:.38;z-index:-1}
@@ -26,8 +42,8 @@ nav b{display:block;font-size:19px}nav button[aria-current]{color:#efc899;backgr
 .map{position:relative;border-radius:10px;overflow:hidden}
 .map img{position:absolute;inset:0;height:100%}
 .map svg{position:relative}
-nav button.ready b,.fighter.active b{color:#ffce86}
-nav button.ready{box-shadow:inset 0 2px #e8be88}
+.fighter.active b{color:#ffce86}
+
 .fighter{margin:7px 0;padding:11px}
 .fighter b{min-width:36px;text-align:center;font:26px Georgia}
 .fighter h3{margin:0}
@@ -41,3 +57,7 @@ nav button.ready{box-shadow:inset 0 2px #e8be88}
 .fighter.active{box-shadow:inset 4px 0 #f4c278;border-color:#f4c278}
 .fighter .condition{display:inline-flex;align-items:center;gap:6px;max-width:100%;margin:5px 5px 0 0;padding:4px 6px;background:#0a1012aa;border-radius:6px;color:#ffe4b9;font-size:13px}
 .condition img{width:23px;height:23px;flex:none;filter:brightness(0) invert(1);border-radius:0}
+
+.lookup-row{display:block;width:100%;margin-top:9px;text-align:left}
+#results{margin-top:16px}
+#detail h3{color:#ebc58f}
