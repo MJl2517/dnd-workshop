@@ -54,6 +54,9 @@ async function shot(name,root=page) {
   }
   await save({type:'game-time',command:'set',date:'2028-04-03',time:'10:00'});
   await app.evaluate(({dialog},file)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});},testRaster);
+  const portrait=await page.evaluate(campaignId=>window.workshop.npcPortrait({type:'pick',id:null,campaignId}),campaign);
+  await save({type:'save-npc',id:null,portrait:portrait.previewId,fields:{name:'Ари Смотритель',scope:'setting',notes:'GM_PRIVATE',description:'GM_NPC_PRIVATE'}});
+  const sharedId=(await read()).settings.find(s=>s.id===state.context.setting).npcs[0].id;
   const imageId=await page.evaluate(async campaignId=>{
     const {previewId}=await window.workshop.stock({type:'pick',campaignId});
     const rows=await window.workshop.stock({type:'save',campaignId,id:null,previewId,fields:{scope:'campaign',name:'GM_TITLE',category:'art',tags:''}});
@@ -127,6 +130,52 @@ async function shot(name,root=page) {
   assert.equal((await sync()).data.npcs[0].name,'Дозорный');
   await click('Скрыть QR');
   await expect(player.locator('#room-invite')).toBeHidden();
+  await room('npcs');
+  await click('Закрыть пульт');
+  await phone.locator('nav [data-tab="3"]').click();
+  const mobileList=phone.locator('main article');
+  await expect(mobileList).toHaveCount(0);
+  await find('#quick-npcs').click();
+  await click('Открыть NPC Дозорный');
+  await find('[data-npc-display]').click();
+  await expect(mobileList).toHaveText(['Дозорный']);
+  await find('[data-npc-display]').click();
+  await expect(mobileList).toHaveCount(0);
+  await find('[data-npc-pinned]').click();
+  await expect(mobileList).toHaveText(['Дозорный']);
+  await click('К списку NPC');
+  await click('Открыть NPC Ари Смотритель');
+  await find('[data-npc-display]').click();
+  await expect(mobileList).toHaveCount(2);
+  await expect(mobileList.first()).toHaveText('Ари Смотритель');
+  await expect(mobileList.first().locator('img')).toHaveAttribute('src',/^data:image/);
+  await shot('Телефон — NPC.png',phone);
+  await find('[data-npc-pinned]').click();
+  await expect(find('[data-npc-pinned]')).toBeChecked();
+  await find('[data-npc-display]').click();
+  await expect(player.locator('#shared-npc')).toBeHidden();
+  await shot('Карточка NPC.png');
+  const listNpc=async()=> (await sync()).data.npcs;
+  assert.equal((await listNpc()).length,2);
+  assert.doesNotMatch(JSON.stringify(await listNpc()),/GM_|notes|description|portraitId/);
+  for(const scope of ['campaign','setting']){
+    await find('[data-npc-edit]').click();
+    await find('#entry-form [name=scope][value='+scope+']').check();
+    await expect(find('[data-npc-move-warning]')).toBeVisible();
+    if(scope==='campaign') await shot('Перенос NPC.png');
+    await click('Сохранить NPC');
+    await expect(find('#entry-dialog')).toBeHidden();
+    const st=await read();
+    const common=st.settings.find(s=>s.id===state.context.setting).npcs.filter(r=>r.id===sharedId);
+    const local=st.profiles[campaign].npcs.filter(r=>r.id===sharedId);
+    assert.equal(common.length,Number(scope==='setting'));
+    assert.equal(local.length,Number(scope==='campaign'));
+    assert.equal([...common,...local][0].notes,'GM_PRIVATE');
+    await expect(find('#npc-content img')).toHaveAttribute('src',/^data:image/);
+    await expect(mobileList).toHaveCount(2);
+  }
+  await page.keyboard.press('Escape');
+  await click('Игровая комната');
   await files({type:'show-map',id,campaignId:campaign});
   await expect(player.locator('.pc-party-token')).toBeVisible();
   const view=await sync();
@@ -178,6 +227,14 @@ async function shot(name,root=page) {
   await save({type:'select',level:'campaign',id:other.id});
   assert.ok(!(await room('status')).running);
   await assert.rejects(post({type:'sync'},token));
+  await phone.close();
+  await app.close();app=null;
+  await open();
+  await save({type:'select',level:'campaign',id:campaign});
+  const saved=await read();
+  assert.ok(saved.profiles[campaign].pinnedNpcs.includes(sharedId));
+  assert.equal(saved.profiles[other.id].pinnedNpcs,undefined);
+  assert.ok(saved.settings.find(s=>s.id===state.context.setting).npcs.find(n=>n.id===sharedId).portrait);
   assert.deepEqual(pageErrors,[]);
   console.log('Room: QR, mobile 390x844, join + approval, public projection, map, reject, lock, duplicate/stale, group hour, pending route, revoke, campaign stop OK');
 })().catch(async error=>{

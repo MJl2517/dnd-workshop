@@ -11,7 +11,7 @@ function setup(networks){
       <label class="monster-field">Локальное имя (необязательно)<input name="domain" maxlength="60" placeholder="party.home.arpa"></label>
       <p>В DNS роутера свяжите это имя с выбранным IP. Для адреса без номера порта выберите 80. Проверка имени выполняется на ПК. Для телефонов доступен отдельный QR по IP.</p>
     </details>
-    <p class="caption">После вашего разрешения игрок увидит название и обложку кампании, игровые часы, активных героев, опубликованные квесты и показанную карту. NPC и арты включаются отдельно.</p>
+    <p class="caption">После вашего разрешения игрок увидит название и обложку кампании, игровые часы, активных героев, опубликованные квесты и показанную карту. Видны также закреплённые NPC и персонаж на экране игроков.</p>
     <button class="button primary" type="submit">Открыть комнату и показать QR</button>`;
 }
 function controls(s){
@@ -35,7 +35,7 @@ function controls(s){
     <details><summary>Доступные действия</summary><div class="actions">${Object.entries(s.labels).map(([id,title])=>button('block',(s.blocked.includes(id)?'Включить · ':'Отключить · ')+title,id)).join('')}</div></details>
     <details><summary>NPC и иллюстрации для телефонов</summary>
     ${button('npcs',(s.npcs?'Скрыть':'Открыть')+' встреченных NPC · '+s.npcCount,'',s.npcs)}
-    <p class="caption">Только имена и портреты NPC. У выбранных сцен и предметов игроки увидят название и все прикреплённые иллюстрации.</p>
+    <p class="caption">Показанный сейчас и закреплённые NPC видны независимо от общей кнопки. Только имена и портреты. У выбранных сцен и предметов игроки увидят название и все прикреплённые иллюстрации.</p>
     <input type="search" placeholder="Сцена или предмет" aria-label="Поиск материала"><div class="actions room-list">${s.materials.map(r=>button('share',(r.shared?'Скрыть · ':'Открыть · ')+r.name,r.id,r.shared)).join('')||'Нет карточек с артами'}</div></details>`;
 }
 export function setupRoom(api,getCampaign){

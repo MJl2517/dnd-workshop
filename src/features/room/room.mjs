@@ -126,12 +126,18 @@ export function gameRoom(owner,read,db,display,portraits,commit){
   function snapshot(user,a){
     const t=travel(), state=read(), {campaign,setting}=selection(state);
     if(room.scene!==t?.map.id){room.scene=t?.map.id;room.sceneKey=key();}
-    const signature=[state,room.version,t?.screen.payload,t?.screen.locked];
+    // The player window can change without a database write.
+    const displayState=display.status();
+    const shown=displayState?.kind==='npc'?displayState.id:null;
+    const signature=[state,shown,room.version,t?.screen.payload,t?.screen.locked];
     if(signature.some((v,i)=>v!==room.signature?.[i])){
 
       const {background,nodes,current,width,height,routes,status,walked,title}=t?.screen.payload??{};
       const group=party().map(({id,name,level,characterClass})=>({name,level,characterClass,photo:portraits.read(profile().partyDetails?.[id]?.portraitId)}));
-      const npcs=room.npcs?catalog().map(({name,id})=>({name,photo:jpeg(db.readNpcPortrait(id,true))})):[];
+      const npcs=npcCatalog(state)
+        .filter(npc=>npc.id===shown || npc.pinned || (room.npcs && npc.encountered))
+        .sort((a,b)=>Number(b.id===shown)-Number(a.id===shown))
+        .map(({name,id})=>({name,photo:jpeg(db.readNpcPortrait(id,true))}));
       const arts=materials().filter(r=>room.shared.has(r.id)).map(r=>({name:r.title,photos:r.artIds.filter(id=>db.stockItem(id,setting.id,campaign.id)).map(id=>jpeg(db.stockImage(id,true)))}));
       const quests=publicQuests(profile()).map(({title,description,tasks,progress,timing})=>({title,description,tasks,progress,timing}));
       room.snapshot={version:key(),campaign:campaign.name,cover:jpeg(db.readCover('campaign',campaign.id,true)),time:publicGameTime(profile()),group,npcs,arts,quests,

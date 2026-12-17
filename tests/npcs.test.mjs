@@ -29,3 +29,34 @@ test('NPC records, tags and portraits follow the actual campaign and setting par
   state.context.setting = 'unknown';
   assert.throws(() => save(null, { scope: 'setting', name: 'Гость' }), /текущую кампанию/);
 });
+
+test('Moving an NPC keeps identity and local pins without republishing to sibling campaigns',()=>{
+  const state=initialState();
+  const [a,b]=state.campaigns;
+  const call=(type,id,fields,portrait)=>updateNpc(state,{type,campaignId:state.context.campaign,id,fields},portrait);
+  const fields={name:'Мира',scope:'setting',notes:'Личное',tags:'Проводник'};
+  const id=call('save-npc',null,fields,true);
+  call('favorite-npc',id);
+  for(const campaign of [b,a]){
+    state.context.campaign=campaign.id;
+    call('pin-npc',id,{pinned:true});
+  }
+  call('encountered-npc',id,{encountered:true});
+  assert.throws(()=>call('save-npc',id,{...fields,moveTo:'elsewhere'}));
+  call('save-npc',id,{...fields,moveTo:'campaign'});
+  const [local]=npcCatalog(state);
+  assert.equal(local.scope,'campaign');
+  assert.ok(local.pinned&&local.encountered&&local.portrait&&local.favorite);
+  state.context.campaign=b.id;
+  assert.equal(npcCatalog(state).length,0);
+  assert.throws(()=>call('pin-npc',id,{pinned:true}));
+  state.context.campaign=a.id;
+  call('save-npc',id,{...fields,moveTo:'setting'});
+  assert.equal(npcCatalog(state).length,1);
+  assert.equal(npcCatalog(state)[0].id,id);
+  state.context.campaign=b.id;
+  assert.equal(npcCatalog(state)[0].pinned,false);
+  assert.equal(npcCatalog(state)[0].encountered,false);
+  call('remove-npc',id);
+  assert.deepEqual(state.profiles[a.id].pinnedNpcs,[]);
+});

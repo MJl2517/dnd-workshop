@@ -43,6 +43,7 @@ export function npcTiles(list, page, pages, total, hasRecords) {
       ${portrait(npc, true)}
       <span class="npc-tile-caption"><strong>${encode(npc.name)}${npc.favorite ? ' <span class="accent" aria-label="Избранное">★</span>' : ''}</strong>
         <small>${badge(npc)}</small>
+        ${npc.pinned ? '<small class="accent">В веб-комнате</small>' : ''}
         ${npc.encountered ? '<small class="accent">Игроки встречали</small>' : ''}
         ${npc.role ? `<span>${encode(npc.role)}</span>` : ''}
         <span class="npc-tags">${chips(npc.tags)}</span>
@@ -61,6 +62,8 @@ export function npcDetails(npc, fromCatalog, factions) {
     <div>
       <p class="eyebrow accent">${badge(npc)}</p>
       <label class="combat-temp"><input type="checkbox" role="switch" data-npc-encountered ${npc.encountered ? 'checked' : ''}> Игроки встречали</label>
+      <label class="combat-temp"><input type="checkbox" role="switch" data-npc-pinned ${npc.pinned ? 'checked' : ''}> Закрепить в веб-комнате</label>
+      <p class="caption">На телефонах видны имя и портрет. Закрепление сохраняется для этой кампании.</p>
       ${npc.tags.length ? `<div class="npc-tags">${chips(npc.tags)}</div>` : ''}
       <dl class="npc-facts">${npcFields.slice(0, 5).filter(([key]) => npc[key]).map(([key, label]) =>
         `<div><dt>${label}</dt><dd>${encode(npc[key])}</dd></div>`).join('')}</dl>
@@ -93,7 +96,8 @@ export function npcForm(npc, context, scope) {
       </section>
       <div class="image-editor-fields">
         <label for="npc-name">Имя NPC</label><input id="npc-name" data-entry-initial name="name" required maxlength="90" value="${encode(npc?.name ?? '')}">
-        ${npc ? `<p class="caption">${badge(npc)}</p>` : scopeFields(context, scope)}
+        ${scopeFields(context, npc?.scope ?? scope)}
+        ${npc ? '<p class="caption" data-npc-move-warning hidden></p>' : ''}
         <div class="npc-fields">${npcFields.slice(0, 5).map(field).join('')}</div>
         ${tagPickerFields('npc-form-tags', 'Теги NPC')}
         <div class="image-editor-notes">${npcFields.slice(5).map(field).join('')}</div>

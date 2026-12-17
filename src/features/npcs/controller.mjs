@@ -27,6 +27,7 @@ export function setupNpcs({ getState, entry, change, portraitApi, onDisplay, isB
     if (!button) return;
     const active = displayed === opened;
     button.disabled = displayPending;
+    button.title = active ? 'Завершить текущий показ. Закреплённые NPC останутся в комнате.' : 'Показать на экране игроков и в веб-комнате';
     button.classList.toggle('primary', !active);
     button.innerHTML = active ? `${icon('unpresent')}Скрыть от игроков` : `${icon('present')}Показать игрокам`;
   }
@@ -182,11 +183,19 @@ export function setupNpcs({ getState, entry, change, portraitApi, onDisplay, isB
         if (!tagPicker.confirm() || picking) return;
         const portrait = remove ? 'remove' : preview?.previewId;
         change({ type: 'save-npc', campaignId: originalCampaign, id, portrait, crop: crop.value(), fields: {
-          ...Object.fromEntries(form), tags: tagPicker.tags().join(', ')
+          ...Object.fromEntries(form), moveTo: npc ? form.get('scope') : undefined, tags: tagPicker.tags().join(', ')
         } }, () => afterSave(kind, npc));
       },
       onClose: () => discard(preview?.previewId)
     });
+    if (npc) {
+      const warning = $('[data-npc-move-warning]');
+      warning.textContent = npc.scope === 'setting'
+        ? 'После сохранения NPC останется только в этой кампании. В соседних кампаниях ссылки станут недоступны, закрепления будут сняты.'
+        : 'После сохранения мастеру будут доступны карточка и заметки во всех кампаниях этого сеттинга. Закрепление останется в текущей кампании.';
+      for (const input of document.querySelectorAll('#entry-form [name=scope]'))
+        input.onchange = () => { warning.hidden = input.value === npc.scope; };
+    }
     tagPicker = setupTagPicker('npc-form-tags', knownTags(catalog()), { initial: npc?.tags, create: true });
     const portraitBox = $('.npc-form-portrait');
     crop = setupCropEditor(portraitBox, 'portrait');
@@ -239,13 +248,15 @@ export function setupNpcs({ getState, entry, change, portraitApi, onDisplay, isB
 
   dialog.addEventListener('change', event => {
     const field = event.target;
-    if (!field.matches('[data-npc-encountered]') || !opened || isBusy()) return;
+    const pin = field.matches('[data-npc-pinned]');
+    if ((!pin && !field.matches('[data-npc-encountered]')) || !opened) return;
+    if (isBusy()) {field.checked = !field.checked; return;}
     const id = opened;
-    change({ type: 'encountered-npc', id, fields: { encountered: field.checked } }, () => {
+    change({ type: pin ? 'pin-npc' : 'encountered-npc', id, fields: { [pin?'pinned':'encountered']: field.checked } }, () => {
       sync();
       if (opened === id) {
         renderDetail(id, fromCatalog);
-        content.querySelector('[data-npc-encountered]').focus();
+        content.querySelector(pin?'[data-npc-pinned]':'[data-npc-encountered]').focus();
       }
     }, message => {
       field.checked = !field.checked;
