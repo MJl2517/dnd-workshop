@@ -208,7 +208,7 @@ export function setupChronicle({ view, getState, getCampaign, getProfile, getTim
           <label class="monster-field">${isSession ? 'Произошло' : 'Текст события'}<textarea name="happened" rows="4" maxlength="12000">${encode(item?.happened ?? '')}</textarea></label>
         </div>
         <div class="chronicle-picker" data-links-picker>
-          <label class="monster-field">Ссылки на записи и материалы<input type="search" data-chronicle-find autocomplete="off" placeholder="Сессия, событие, NPC или материал Склада"></label>
+          <label class="monster-field">Ссылки на записи и материалы<input type="search" data-chronicle-find autocomplete="off" placeholder="Сессия, событие, NPC или изображение"></label>
           <div class="actions" data-chronicle-picked></div><div class="actions" data-chronicle-options></div>
           <p class="caption" data-chronicle-material-read role="status"></p>
         </div>

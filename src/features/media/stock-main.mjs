@@ -1,3 +1,4 @@
+import { chronicleRecords } from '../sessions/chronicle-records.mjs';
 import { selection } from '../campaigns/context.mjs';
 import { coverPreview, cropCover, imageDataUrl, pickCover } from '../context-cards/local-cover.mjs';
 import { knownTags, readTags } from '../../state/tags.mjs';
@@ -5,9 +6,10 @@ import { nonemptyText } from '../../state/validation.mjs';
 import { stockCategories } from './stock-categories.mjs';
 
 export function setupStockMain(owner, database, getState, display) {
+  const staged=new Map();
   let pending;
   let picking;
-  function reset() { pending = picking = undefined; }
+  function reset() { staged.clear(); pending = picking = undefined; }
   owner.on('closed', reset);
 
   function context(campaignId) {
@@ -18,18 +20,21 @@ export function setupStockMain(owner, database, getState, display) {
 
   async function handle({ type, campaignId, id, fields, previewId, thumbnail, crop } = {}) {
     if (type === 'discard') {
+      staged.delete(previewId);
       if (pending?.previewId === previewId) pending = undefined;
       return;
     }
     const { setting, campaign } = context(campaignId);
     if (type === 'list') return database.stockItems(setting.id, campaign.id);
-    if (type === 'pick') {
+    if (type === 'pick'||type==='pick-record') {
+      if(type==='pick-record'&&staged.size>=8) throw new Error('Сохраните карточку перед загрузкой следующих изображений.');
       const request = { campaignId, previewId: crypto.randomUUID() };
       picking = request;
       try {
-        const bytes = await pickCover(owner, 'Выберите изображение для склада');
+        const bytes = await pickCover(owner, 'Выберите изображение');
         if (!bytes || picking !== request || getState().context.campaign !== campaignId) return null;
-        pending = { ...request, bytes };
+        if(type==='pick-record') staged.set(request.previewId,{...request,bytes});
+        else pending = { ...request, bytes };
         return { previewId: request.previewId, ...coverPreview(bytes) };
       } finally { if (picking === request) picking = undefined; }
     }
@@ -60,11 +65,36 @@ export function setupStockMain(owner, database, getState, display) {
       return;
     }
     if (type === 'remove') {
+      const state=getState();
+      if(Object.values(state.profiles).some(profile=>[...(profile.scenes??[]),...(profile.items??[])].some(card=>card.artIds?.includes(id))||
+          chronicleRecords(profile).some(session=>session.links?.includes('stock-'+id)))||
+        state.settings.some(setting=>setting.travelScenes?.some(map=>map.background===id||
+          [map,...map.nodes,...map.regions,...map.routes].some(row=>row.assets?.some(ref=>ref.kind==='stock'&&ref.id===id)))))
+        throw new Error('Изображение используется. Сначала отвяжите его от карточек, записей или карт.');
       database.removeStock(id);
       display.close('stock',id)?.catch(()=>{});
       return database.stockItems(setting.id, campaign.id);
     }
-    throw new Error('Неизвестное действие со складом.');
+    throw new Error('Неизвестное действие с изображением.');
   }
-  return { handle, reset };
+  function prepareRecord(action,row) {
+    const {campaign,setting}=context(action.campaignId);
+    const uploads=action.fields.uploads??[];
+    if(!Array.isArray(uploads)||uploads.length>8||new Set(uploads.map(file=>file.previewId)).size!==uploads.length)
+      throw new Error('Проверьте выбранные файлы.');
+    for(const id of row.artIds) {
+      if(!database.stockItem(id,setting.id,campaign.id)) throw new Error('Арт недоступен в этой кампании.');
+    }
+    const additions=uploads.map(({previewId,crop},index)=>{
+      const file=staged.get(previewId);
+      if(!file||file.campaignId!==campaign.id) throw new Error('Выберите файл заново.');
+      return {id:crypto.randomUUID(),previewId,scope:'campaign',owner:campaign.id,
+        name:row.title.slice(0,100)+' · '+(row.artIds.length+index+1),tags:row.tags,
+        category:action.kind==='scenes'?'scene':'art',...cropCover(file.bytes,crop)};
+    });
+    row.artIds.push(...additions.map(item=>item.id));
+    if(row.artIds.length>30) throw new Error('На карточке можно разместить до 30 артов.');
+    return additions;
+  }
+  return {handle,reset,prepareRecord,committed:files=>files.forEach(file=>staged.delete(file.previewId))};
 }

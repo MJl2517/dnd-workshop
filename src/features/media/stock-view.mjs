@@ -24,7 +24,7 @@ export function setupStock({ api, onDisplay, getState, entry }) {
   let displayed = null;
   let displayPending = false;
   const campaignId = () => getState().context.campaign;
-  const root = () => $('#stock-prep');
+  const root = () => $('[data-gallery][open] #stock-prep');
   const ask = action => api({ campaignId: campaignId(), ...action });
 
   function imageInto(image, id, thumbnail) {
@@ -65,9 +65,9 @@ export function setupStock({ api, onDisplay, getState, entry }) {
 
   function mount(panel) {
     if (!panel) return;
-    if (!items) { panel.textContent = 'Загрузка склада…'; return; }
+    if (!items) { panel.textContent = 'Загрузка изображений…'; return; }
     panel.innerHTML = `<div class="npc-toolbar stock-toolbar">
-      <label>Поиск на складе<input type="search" data-stock-query maxlength="120" value="${encode(query)}"></label>
+      <label>Поиск изображений<input type="search" data-stock-query maxlength="120" value="${encode(query)}"></label>
       <label>Категория<select data-stock-category><option value="">Все категории</option>${options(category)}</select></label>
       <button type="button" class="button primary" data-stock-import>${icon('upload')}Импортировать изображение</button>
     </div>${tagPickerFields('stock-filter-tags', 'Фильтр по тегам')}<div data-stock-results></div>`;
@@ -96,11 +96,11 @@ export function setupStock({ api, onDisplay, getState, entry }) {
             <small>${categories[item.category]} · ${item.scope === 'setting' ? 'Сеттинг' : 'Кампания'}</small>
             ${item.tags.length ? `<small>${encode(item.tags.join(' · '))}</small>` : ''}</span>
         </button>`).join('')}</div>
-        ${pages > 1 ? `<nav class="npc-page" aria-label="Страницы склада">
+        ${pages > 1 ? `<nav class="npc-page" aria-label="Страницы изображений">
           <button type="button" class="button" data-stock-page="-1" ${page === 0 ? 'disabled' : ''}>Назад</button>
           <span class="caption" role="status">${page + 1} / ${pages}</span>
           <button type="button" class="button" data-stock-page="1" ${page + 1 === pages ? 'disabled' : ''}>Дальше</button>
-        </nav>` : ''}` : `<p class="muted">${items.length ? 'Совпадений нет.' : 'Склад пуст. Импортируйте карту, арт или раздатку.'}</p>`;
+        </nav>` : ''}` : `<p class="muted">${items.length ? 'Совпадений нет.' : 'Галерея пуста. Импортируйте карту, арт или раздатку.'}</p>`;
       results.querySelectorAll('[data-stock-img]').forEach(image => imageInto(image, image.dataset.stockImg, true));
     }
 
@@ -166,7 +166,7 @@ export function setupStock({ api, onDisplay, getState, entry }) {
     let crop;
     function discard(token) { if (token) ask({ type: 'discard', previewId: token }).catch(() => {}); }
     entry.open({
-      title: item ? 'Изменить изображение' : 'Импорт на склад', context: context.campaign.name, caption: item ? 'Сохранить' : 'Импортировать',
+      title: item ? 'Изменить изображение' : 'Импорт изображения', context: context.campaign.name, caption: item ? 'Сохранить' : 'Импортировать',
       imageLayout: true,
       fields: `<div class="image-editor">
         <section class="image-editor-side" aria-label="Изображение">
@@ -231,7 +231,8 @@ export function setupStock({ api, onDisplay, getState, entry }) {
     }
   });
   return {
-    sync,
+    sync,ask,imageInto,
+    invalidate() {items=request=undefined;},
     async openLinked(id, trigger) {
       const campaignIdAtOpen = campaignId();
       const catalog = await ask({ type: 'list' });

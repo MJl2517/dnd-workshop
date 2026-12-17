@@ -445,7 +445,7 @@ export function setupEditor({entry, getProfile, files, changeMap, render, catalo
     entry.open({title:'Подложка сцены',context:draft.title,caption:'Применить к схеме',
       fields:`<div class="actions"><button type="button" class="button" data-pc-upload>${icon('upload')}Выбрать файл…</button></div>
         <img class="pc-background-preview" data-pc-background-preview alt="Предпросмотр карты" hidden>
-        ${attachFields('pc-base','Изображение со Склада','Название, тег или категория')}
+        ${attachFields('pc-base','Изображение из галереи','Название, тег или категория')}
         ${check('Подложка проверена для экрана игроков','public',draft.backgroundPublic)}
         <p class="caption">Холст и координаты сохраняются. Подложка заполняет размеры холста.</p>`,
       submit(values) {

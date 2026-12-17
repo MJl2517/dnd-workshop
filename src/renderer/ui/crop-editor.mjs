@@ -67,13 +67,15 @@ export function setupCropEditor(root, defaultFormat = 'original') {
     draw();
   });
   return {
-    show(preview) {
+    show(preview, placement) {
       size = preview.size;
       image.src = preview.url;
-      format.value = defaultFormat;
-      zoom.value = '1';
+      format.value = placement?.format ?? defaultFormat;
+      zoom.value = placement?.zoom ?? 1;
+      x = placement?.x ?? .5;
+      y = placement?.y ?? .5;
       panel.setAttribute('data-active', '');
-      center();
+      draw();
     },
     clear() {
       size = origin = undefined;

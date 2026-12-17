@@ -2,7 +2,7 @@ import {setupRecords} from './record-ui.mjs';
 import { selection } from '../campaigns/context.mjs';
 import { renderPrep } from './view.mjs';
 
-export function setupWorkshop({ view, getState, getCampaign, getProfile, entry, change, render, artwork, isBusy, chronicle }) {
+export function setupWorkshop({ view, stock, getState, getCampaign, getProfile, entry, change, render, artwork, isBusy, chronicle }) {
   let section = 'overview';
   let selectedItem;
 
@@ -20,7 +20,7 @@ export function setupWorkshop({ view, getState, getCampaign, getProfile, entry, 
   });
 
   return {
-    mount:setupRecords({view,getProfile,getCampaign,entry,change,render}),
+    mount:setupRecords({view,stock,getProfile,getCampaign,entry,change,render}),
     page: (campaign, profile) => renderPrep(campaign, profile, selection(getState()).setting, artwork, section, selectedItem, chronicle),
     reset() {
       section = 'overview';

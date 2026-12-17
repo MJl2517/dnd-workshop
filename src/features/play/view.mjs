@@ -1,14 +1,15 @@
+import {recordImages} from '../workshop/record-art.mjs';
 import { currentScene } from '../workshop/records.mjs';
 import { btn, encode, icon } from '../../renderer/ui/markup.mjs';
-import { banner, noteForm } from '../../renderer/ui/interior.mjs';
+import { noteForm } from '../../renderer/ui/interior.mjs';
 
 export function renderScene(campaign, profile, artwork) {
-  const {title='Текущая сцена',text='',notes:secret}=currentScene(campaign,profile)??{};
+  const {title='Текущая сцена',text='',artIds,notes:secret}=currentScene(campaign,profile)??{};
   const secretTitle='Заметки мастера';
   const battle = profile.battle;
-  return banner(campaign.name, title, 'live', 'Текущая сцена', 'scene', artwork) +
-    `<div class="layout warm">
+  return `<div class="layout warm">
       <article class="panel"><p class="eyebrow">${campaign.preset ? 'Прочитать игрокам' : 'На игре'}</p><h2>${encode(title)}</h2>
+        ${recordImages(artIds)}
         <p class="scene-text">${encode(text || 'Подготовьте текст сцены в Мастерской.')}</p>
         ${secret ? `<div class="side-note"><h3>${encode(secretTitle)}</h3><p class="muted">${encode(secret)}</p></div>` : ''}
       </article>
@@ -23,8 +24,7 @@ export function renderScene(campaign, profile, artwork) {
 
 export function renderJournal(campaign, profile, artwork) {
   const entries = profile.battle?.log ?? [];
-  return banner(campaign.name, 'Журнал встречи', 'live', campaign.scene, 'journal', artwork) +
-    `<div class="layout warm">
+  return `<div class="layout warm">
       <section class="panel"><h2>Записи мастера</h2>${noteForm('journal', profile.notes.journal)}
         <button class="button" type="button" data-journal-new-faction-link>${icon('link')}Ссылка на фракцию</button>
         <div id="journal-faction-references" hidden></div></section>

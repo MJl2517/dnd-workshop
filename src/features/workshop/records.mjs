@@ -28,7 +28,10 @@ export function updateRecord(campaign,profile,{kind,id,op,fields}) {
     return;
   }
   if(op!=='save') throw new Error('Неизвестное действие.');
-  const row={id:old?.id??crypto.randomUUID(),title:nonemptyText(fields.title,180,true),
+  const ids=fields.artIds??old?.artIds??[];
+  if(!Array.isArray(ids)||ids.length>30||ids.some(id=>typeof id!=='string'||!id||id.length>100))
+    throw new Error('Проверьте список изображений.');
+  const row={artIds:[...new Set(ids)],id:old?.id??crypto.randomUUID(),title:nonemptyText(fields.title,180,true),
     text:nonemptyText(fields.text,24000),notes:nonemptyText(fields.notes,24000),
     tags:readTags(fields.tags,knownTags(rows))};
   if(kind==='items') {

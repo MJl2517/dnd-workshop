@@ -16,6 +16,12 @@ test('Сцены и предметы сохраняют старую замет�
   assert.deepEqual(list('items')[0].tags,['Арт']);
   assert.throws(()=>apply('items','save',item,{...fields,count:-1}));
   assert.equal(list('items')[0].count,0);
+  apply('items','save',item,{...fields,artIds:['a','a','b']});
+  apply('items','save',item,fields);
+  assert.deepEqual(list('items')[0].artIds,['a','b']);
+  for(const artIds of [[null],Array(31).fill('a'),'bad'])
+    assert.throws(()=>apply('items','save',item,{...fields,artIds}));
+
   const scene=apply('scenes','save',null,{...fields,title:'Северная башня'});
   assert.ok(list('scenes').some(row=>row.notes.includes('Записка')));
   apply('scenes','use',scene);

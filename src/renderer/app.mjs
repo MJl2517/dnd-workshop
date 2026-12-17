@@ -19,6 +19,7 @@ import { bindNotes } from '../features/play/notes.mjs';
 import { setupBattle } from '../features/battle/controller.mjs';
 import { bestiaryScrollRoot, setupBestiary } from '../features/bestiary/controller.mjs';
 import { setupEncounters } from '../features/battle/encounter-controller.mjs';
+import {playPage} from '../features/workshop/view.mjs';
 import { setupWorkshop } from '../features/workshop/controller.mjs';
 import { setupParty } from '../features/workshop/party-controller.mjs';
 import { setupReputation } from '../features/reputation/controller.mjs';
@@ -71,7 +72,7 @@ const chronicle = setupChronicle({ view, getState, getCampaign, getProfile, getT
     return row.kind === 'npc' ? npcs.open(row.id, trigger) : stock.openLinked(row.id, trigger);
   }
 });
-const workshop = setupWorkshop({ view, getState, getCampaign, getProfile, change, entry, render, artwork, isBusy, chronicle: chronicle.fields });
+const workshop = setupWorkshop({ view, stock, getState, getCampaign, getProfile, change, entry, render, artwork, isBusy, chronicle: chronicle.fields });
 const gameCalendar=setupGameCalendar({view,entry,getCampaign,getProfile,api,change,render,showError});
 const hubConsole=setupHubConsole({api,getCampaign,showError});
 setupQuests({view,entry,getCampaign,getProfile,change,render,isBusy});
@@ -143,7 +144,8 @@ function render(focus) {
   workTimer.show(page, campaign?.id);
   view.classList.toggle('entering', renderedPage !== page);
   renderedPage = page;
-  view.innerHTML = pages[page](campaign, getProfile());
+  const body=pages[page]?.(campaign,getProfile());
+  view.innerHTML=['home','prep','battle','travel'].includes(page)?body:playPage(page,campaign,getProfile(),artwork,body);
   workshop.mount();
   npcs.sync();
   reputation.sync();
@@ -163,8 +165,8 @@ function render(focus) {
 
 function updateNavigation() {
   const campaign = state && getCampaign();
-  const mode = libraryReturn ? 'bestiary' : audio.isOpen() ? 'audio' : ['home', 'prep'].includes(page) ? page : 'continue';
-  gameCalendar.sync(Boolean(campaign&&mode==='continue'));
+  const mode = libraryReturn ? 'bestiary' : audio.isOpen() ? 'audio' : ['home', 'prep'].includes(page) ? page : 'play';
+  gameCalendar.sync(Boolean(campaign&&mode==='play'));
   for (const button of $('#modes').querySelectorAll('[data-go]')) {
     button.disabled = !campaign && button.dataset.go !== 'home';
     if (button.dataset.go === mode) button.setAttribute('aria-current', 'page');
@@ -274,7 +276,7 @@ function go(target) {
     if (target === 'battle') battle.selectCurrent();
     change({ type: 'visit', page: target==='travel'?'scene':target }, switchPage);
   } else {
-    change({ type: 'open-mode', mode: target }, switchPage);
+    change({ type: 'open-mode', mode: ['home','prep'].includes(target)?target:'play' }, switchPage);
   }
 }
 

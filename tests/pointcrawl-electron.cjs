@@ -192,10 +192,10 @@ async function moveHubPanels(player,campaign) {
   await player.setViewportSize({width:1366,height:768});
   await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.title==='Экран игроков').webContents.setZoomFactor(1.25));
   await expect.poll(()=>player.evaluate(()=>devicePixelRatio)).toBe(1.25);
-  assert.ok(await player.evaluate(()=>[...document.querySelectorAll('.hub-float')].every(el=>{
+  await expect.poll(()=>player.evaluate(()=>[...document.querySelectorAll('.hub-float')].every(el=>{
     const r=el.getBoundingClientRect();
     return r.left>=0&&r.top>=0&&r.bottom<=innerHeight+.5&&r.right<=innerWidth+.5;
-  })));
+  }))).toBe(true);
   assert.ok(await player.evaluate(()=>document.querySelector('.hub-stage').clientWidth===document.querySelector('.hub-frame').clientWidth));
   assert.ok((await map.boundingBox()).x+(await map.boundingBox()).width<=(await quests.boundingBox()).x+.5);
   assert.ok(await player.locator('.pc-route-label').evaluate(label=>{
@@ -337,18 +337,29 @@ async function inspectCanvas(width,height,zoom) {
   assert.equal(sound.tracks.at(-1).kind,'local');
   await click('Мастерская');
   await shot('Обзор мастерской.png');
+  await click('На игре');
+  await shot('Обзор на игре.png');
+  await click('Мастерская');
   for(const [section,add,title] of [['Сцены','Новая сцена','Зал зимней стражи'],['Предметы','Новый предмет','Ключ от башни']]) {
     await click(section);
     await click(add);
     await form('title').fill(title);
+    await chooseFile(path.join(release,'src','renderer','assets','workshop.png'));
+    await find('[data-art-pick]').click();
+    await expect(find('[data-art-chosen] img')).toHaveCount(1);
+    await find('[data-art-library] summary').click();
+    await find('[data-art-catalog] button[title="Карта переправы"]').click();
+    await expect(find('[data-art-chosen] img')).toHaveCount(2);
     await form('text').fill('Серебро мерцает в полумраке.');
     await form('notes').fill('Тайник за старым зеркалом.');
     if(section==='Предметы') {await form('count').fill('3');await form('owner').fill('Ари');}
     await find('#record-tags').fill('Стража');
     await find('#record-tags').press('Enter');
+    if(section==='Предметы') await shot('Арты предмета.png');
     await button('Сохранить',find('#entry-dialog')).click();
     const card=find('[data-record]').filter({hasText:title});
     await expect(card).toContainText('Стража');
+    await expect(card.locator('[data-record-image]')).toHaveCount(2);
     if(section==='Сцены') {
       await card.locator('[data-op=use]').click();
       await expect(card).toContainText('На игре');
@@ -854,7 +865,24 @@ async function inspectCanvas(width,height,zoom) {
   }
   await open();
   await click('На игре');
+  await click('Сцена');
   await expect(find('.banner h1')).toHaveText('Зал зимней стражи');
+  await expect(find('[data-record-image]')).toHaveCount(2);
+  await find('[data-record-image]').last().click();
+  await expect(find('#stock-dialog img')).toHaveAttribute('src',/^data:image/);
+  const showArt=app.waitForEvent('window');
+  await find('#stock-dialog [data-stock-action=toggle-display]').click();
+  const artWindow=await showArt;
+  await expect(artWindow.locator('#shared-art')).toHaveAttribute('src',/^data:image/);
+  await expect(artWindow.locator('body')).not.toContainText('Тайник за старым зеркалом');
+  await artWindow.close();
+  await page.keyboard.press('Escape');
+  await click('Предметы');
+  await expect(find('[data-record-image]')).toHaveCount(2);
+  await find('[data-gallery] summary').click();
+  await expect(find('#stock-prep [data-stock-img]')).toHaveCount(4); // handout, two uploads and map background
+  for(const name of ['Зал зимней стражи','Ключ от башни','Карта переправы'])
+    await expect(find('[data-stock-open]').filter({hasText:name})).toHaveCount(1);
   await click('Путешествие');
   await expect(button('Долгий отдых в пути')).toBeVisible();
   assert.deepEqual((await journey()).active,camp.active);

@@ -19,8 +19,8 @@ export function openDatabase(dataDir) {
     `);
     return {
       state,
-      saveState(state, importedSheet, portrait, combatPortraits = []) {
-        if (!importedSheet && !portrait && !combatPortraits.length) return writeState.run(JSON.stringify(state));
+      saveState(state, importedSheet, portrait, combatPortraits = [], images=[]) {
+        if (!importedSheet && !portrait && !combatPortraits.length && !images.length) return writeState.run(JSON.stringify(state));
         // The portrait and its card, or the TTG link and its character, commit together.
         db.exec('BEGIN IMMEDIATE');
         try {
@@ -40,6 +40,8 @@ export function openDatabase(dataDir) {
             const insert = db.prepare('INSERT OR IGNORE INTO combat_portraits VALUES (?, ?)');
             for (const { id, bytes } of combatPortraits) insert.run(id, bytes);
           }
+          // The card and its imported art must either both persist or both roll back.
+          for(const image of images) this.addStock(image);
           writeState.run(JSON.stringify(state));
           db.exec('COMMIT');
         } catch (error) {

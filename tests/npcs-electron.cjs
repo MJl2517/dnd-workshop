@@ -150,8 +150,9 @@ async function addImage(name, category, shared) {
 }
 
 async function exerciseStock(campaignId) {
-  await node('.prep-rail').getByRole('button', { name: 'Склад', exact: true }).click();
-  await expect(node('#stock-prep')).toContainText('Склад пуст');
+  await node('.prep-rail').getByRole('button', { name: 'Сцены', exact: true }).click();
+  await node('[data-gallery] summary').click();
+  await expect(node('#stock-prep')).toContainText('Галерея пуста');
   await addImage('Северные ворота', 'map', true);
   await addImage('Записка проводника', 'handout', false);
   const items = await page.evaluate(campaignId => window.workshop.stock({ type: 'list', campaignId }), campaignId);
@@ -373,7 +374,8 @@ async function run() {
   }
   await open();
   await button('Открыть мастерскую').click();
-  await node('.prep-rail').getByRole('button', { name: 'Склад', exact: true }).click();
+  await node('.prep-rail').getByRole('button', { name: 'Сцены', exact: true }).click();
+  await node('[data-gallery] summary').click();
   await imageTile('Карта северных ворот').click();
   await expect(node('#stock-dialog img')).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
   await button('Закрыть изображение').click();

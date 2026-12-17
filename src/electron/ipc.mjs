@@ -69,8 +69,8 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
   ipcMain.handle('workshop:act', fromWindow(action => {
     if (action?.type === 'open-mode') {
       if (action.mode === 'home') timer.setContext('home', null);
-      else if (action.mode === 'prep' && action.campaignId && action.campaignId === state.context.campaign) {
-        timer.setContext('prep', state.context.campaign);
+      else if (['prep','play'].includes(action.mode) && action.campaignId && action.campaignId === state.context.campaign) {
+        timer.setContext(action.mode, state.context.campaign);
       } else {
         throw new Error('Выберите кампанию');
       }
@@ -144,7 +144,10 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
     }
     const combatPictures = combatArt.prepare(action);
     if (importedAvatar) combatPictures.push(importedAvatar);
-    database.saveState(next, importedSheet, updatedPortrait, combatPictures);
+    const images=action.type==='workshop-record'&&action.op==='save'
+      ?stock.prepareRecord(action,next.profiles[action.campaignId][action.kind].find(row=>row.id===outcome)):[];
+    database.saveState(next, importedSheet, updatedPortrait, combatPictures,images);
+    stock.committed(images);
     combatArt.committed(combatPictures);
     if (updatedPortrait) display.close('npc',updatedPortrait.id)?.catch(()=>{});
     if (updatedPortrait?.previewId) portraits.discard(updatedPortrait.previewId);

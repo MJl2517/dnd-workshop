@@ -6,7 +6,7 @@ export function banner(eyebrow, title, mode, description, page, artwork) {
     ${artwork(mode === 'live' ? 'play' : 'workshop')}
     <div><div class="eyebrow">${encode(eyebrow)}</div>
       <h1 tabindex="-1">${encode(title)}</h1><p>${encode(description)}</p></div>
-    ${mode === 'live' ? `<nav class="mode-links" aria-label="Разделы встречи">${nav.map(([target, label, glyph]) =>
+    ${mode === 'live' && ['battle','travel'].includes(page) ? `<nav class="mode-links" aria-label="Разделы встречи">${nav.map(([target, label, glyph]) =>
       `<button class="button" data-go="${target}" ${page === target ? 'aria-current="page"' : ''}>${icon(glyph)}${label}</button>`).join('')}<button class="button" type="button" data-reputation-open>${icon('shield')}Репутация</button></nav>` : ''}
   </section>`;
 }

@@ -87,3 +87,19 @@
 .record-list .pc-text,.scene-text {white-space:pre-wrap;overflow-wrap:anywhere;}
 @media(prefers-reduced-motion:reduce){.prep-overview .banner .art {animation:none;}}
 
+.live-body {min-width:0;container-type:inline-size}
+@container(max-width:750px){.live-body .layout{grid-template-columns:1fr}}
+[data-gallery]>summary,.record-art summary {color:var(--gold);cursor:pointer;padding:10px 0}
+.record-images,.art-strip {display:flex;gap:7px;overflow-x:auto;padding:3px;scrollbar-width:thin}
+.art-strip:empty {display:none}
+.record-images button,.art-strip button[data-index] {flex:none;border:1px solid var(--line);border-radius:7px;overflow:hidden;padding:0;cursor:pointer;background:#101414}
+.record-images button {width:min(80%,300px);aspect-ratio:2}
+.record-images button:has(~button),.record-images button+button {width:calc(50% - 4px);aspect-ratio:1.35}
+.record-images button:only-child {width:100%;max-height:230px}
+.art-strip button[data-index] {width:64px;height:56px}
+.record-images img,.art-strip img {display:block;width:100%;height:100%;object-fit:cover}
+.art-strip [data-index]:is(:hover,[aria-pressed=true]),.record-images button:hover {border-color:var(--gold)}
+.record-art {min-width:0}
+.record-art details {min-width:0}
+.record-art [data-art-catalog] {flex-wrap:wrap;max-height:170px;overflow:auto}
+.record-art .stock-preview {max-height:200px;object-fit:contain}
