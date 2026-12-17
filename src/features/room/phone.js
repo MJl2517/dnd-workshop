@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s), main=$('main'),nav=$('nav');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const tabs=['Игра','Группа','Квесты','NPC','Заметки','Путь'];
+const tabs=['Игра','Группа','Квесты','NPC','Заметки','Путь','Бой'];
 const actions={route:'Переход',navigation:'Навигация',search:'Поиск',forage:'Пропитание',rest:'Долгий отдых',short:'Короткий отдых'};
 const speeds={normal:'Обычный',slow:'Медленный',fast:'Быстрый'};
 let token=sessionStorage.room, pin=location.hash.slice(1), data,user,tab=0,kind='',route=0,last='',busy=false,heroes;
@@ -31,11 +31,10 @@ function quest(q){
 }
 function map(t){
   const n=t.nodes[t.current], size=t.width/45;
-  return `<svg class="map" viewBox="0 0 ${t.width} ${t.height}" aria-label="Открытые пути">
-    ${t.background?`<image href="${esc(t.background)}" width="100%" height="100%" preserveAspectRatio="none"/>`:''}
+  return `<div class="map">${photo(t.background)}<svg viewBox="0 0 ${t.width} ${t.height}" aria-label="Открытые пути">
     ${t.routes.map(r=>`<polyline fill="none" stroke="#efd39e" stroke-width="${size/7}" points="${[t.nodes[r.from],...r.bends,t.nodes[r.to]].map(p=>p.x+','+p.y).join(' ')}"/>`).join('')}
     ${t.nodes.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="${p===n?size*.73:size*.4}" fill="${p===n?'#ffcd72':'#a2dbcb'}" stroke="#102029" stroke-width="4"/>
-      <text x="${p.x}" y="${p.y-size}" font-size="${size*1.35}" text-anchor="middle">${esc(p.title)}</text>`).join('')}</svg>`;
+      <text x="${p.x}" y="${p.y-size}" font-size="${size*1.35}" text-anchor="middle">${esc(p.title)}</text>`).join('')}</svg></div>`;
 }
 const number=(name,label,min=-100,max=200)=>`<label>${label}<input type="number" min="${min}" max="${max}" required name="${name}"></label>`;
 function activity(t){
@@ -54,6 +53,23 @@ function activity(t){
   }else fields='<p>Общий отдых · '+(kind==='rest'?'8 ч':'1 ч')+'</p>';
   return `<div class="actions">${user.actions.map(a=>`<button data-kind="${a}" ${attr(kind===a)}>${actions[a]}</button>`).join('')}</div>
     <form id="request">${fields}${kind==='route'?'':'<button class="primary">Отправить мастеру</button>'}</form>`;
+}
+function combat(){
+  const {battle,initiative}=user;
+  const roll=initiative?.roll;
+  const prompt=initiative?`<section><small>${esc(user.me)} · ${esc(initiative.mode)}</small>
+    ${roll?`<h2>Инициатива · ${roll.total}</h2>к20　${roll.dice.join(' и ')}
+    ${roll.repeated==null?'':' · переброс '+roll.repeated}
+    <small>Применён ${roll.applied} ${initiative.bonus<0?'−':'+'} ${Math.abs(initiative.bonus)} = ${roll.total}</small>`:
+    '<button class="primary" data-roll>Бросить инициативу</button>'}</section>`:'';
+  if(!battle)return '<h1>Инициатива</h1>'+ (prompt||'<section>Мастер ещё не открыл бой или броски инициативы.</section>');
+  return prompt+`<h1>Бой · раунд ${battle.round}</h1>`+battle.fighters.map(row=>{
+    const status=row.current?'Сейчас ходит':row.key===battle.next?'Следующий':row.key===battle.previous?'Уже ходил':'';
+    const stats=[row.condition,row.armor!=null&&'КД '+row.armor,row.hp!=null&&'ОЗ '+row.hp+'/'+row.max+(row.temp?' +'+row.temp:''),row.speeds].filter(Boolean);
+    return `<article class="fighter ${row.current?'active':''}"><b>${esc(row.initiative)}</b><div>
+      <small>${status}</small><h3>${esc(row.name)}</h3><small>${esc(stats.join(' · '))}</small>
+      ${row.effects.map(effect=>`<small>${esc(effect.label)} ${esc(effect.end)}</small>`).join('')}</div></article>`;
+  }).join('');
 }
 function travel(){
   const t=data.travel;
@@ -101,7 +117,8 @@ function changeEntry(old,body){
 }
 function draw(){
   nav.hidden=false;
-  nav.innerHTML=tabs.map((name,i)=>`<button data-tab="${i}" ${tab===i?'aria-current="page"':''}><b>${'⌂♟✓♙✎✧'[i]}</b>${name}</button>`).join('');
+  nav.innerHTML=tabs.map((name,i)=>`<button data-tab="${i}" ${tab===i?'aria-current="page"':''}><b>${'⌂♟✓♙✎✧⚔'[i]}</b>${name}</button>`).join('');
+  if(user.initiative&&!user.initiative.roll||user.battle)nav.querySelector('[data-tab="6"]').classList.add('ready');
   const d=data;
   if(!tab) main.innerHTML=`<section class="hero">${photo(d.cover)}<small>${esc(user.me)}</small><h1>${esc(d.campaign)}</h1>
     ${d.time?esc(d.time.label+' · '+d.time.time):'Время не задано'}</section>
@@ -109,6 +126,7 @@ function draw(){
     <section><small>Путешествие</small><h2>${esc(d.travel?.title||'У костра')}</h2><button class="primary" data-tab="5">Открыть пульт →</button></section>
     ${d.arts.map(r=>`<section><h2>${esc(r.name)}</h2>${r.photos.map(photo).join('')}</section>`).join('')}`;
   else if(tab===4) main.innerHTML=journal();
+  else if(tab===6) main.innerHTML=combat();
   else if(tab===5) main.innerHTML=travel();
   else main.innerHTML='<h1>'+tabs[tab]+'</h1>'+(tab===1?roster(d.group):tab===3?roster(d.npcs):
     d.quests.map(quest).join('')||'Нет открытых заданий');
@@ -124,6 +142,7 @@ async function send(action){
     const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:token||''},
       body:JSON.stringify({...action,version:data?.version,edition:user?.edition,journalKey:user?.journalKey}),signal:controller.signal});
     if(response.status===401){reset();throw Error('Введите действующий код комнаты.');}
+    if(!response.ok&&action.type==='roll')throw Error('Бросок уже сделан или мастер закрыл приём.');
     if(!response.ok) throw Error(response.status===429?'Слишком часто. Подождите минуту.':'Заявка недоступна. Проверьте ввод или обратитесь к мастеру.');
     const answer=await response.json();
     $('#signal').textContent='На связи';
@@ -171,6 +190,7 @@ document.addEventListener('click',e=>{
   if(d.erase)changeEntry(rows().find(n=>n.id===d.erase));
   if(d.tab){tab=Number(d.tab);draw();scrollTo(0,0);}
   if(d.kind||d.route){if(d.kind)kind=d.kind;else route=Number(d.route);draw();}
+  if('roll'in d&&user.initiative)send({type:'roll',ticket:user.initiative.ticket});
   if('withdraw'in d)send({type:'withdraw'});
 });
 document.addEventListener('submit',e=>{

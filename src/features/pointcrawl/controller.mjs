@@ -33,7 +33,7 @@ export function setupPointcrawl({view,getState,getProfile,api,entry,change,rende
   }
   const editor=setupEditor({entry,files,getProfile,render,catalog,readBackground,showError,getSaved,changeMap,onBlur:api.onBlur,
     close() {const id=editorId;editorId=undefined;render(`[data-pc-card="${id}"]`);}});
-  const game=setupTravel({entry,getProfile,files,readBackground,showError,onDisplay:api.onPlayerDisplay,
+  const game=setupTravel({entry,getProfile,files,changeMap,render,readBackground,showError,onDisplay:api.onPlayerDisplay,
     commit(action,onSuccess) {
       change({type:'pointcrawl-journey',...action},()=>{onSuccess();render();});
     },

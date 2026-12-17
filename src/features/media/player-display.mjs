@@ -226,6 +226,11 @@ export function playerDisplay(owner) {
       await ready;
       if(target===player&&!target.isDestroyed()) await deliver(target,'workshop:hub',hubSnapshot());
     },
+    roomBattle(){
+      if(active?.kind!=='combat'||!presentingBattle())return null;
+      const {round,fighters,previous,current,next}=combat.payload;
+      return {round,previous,current,next,fighters:fighters.map(({portrait,impact,...publicRow})=>publicRow)};
+    },
     roomMap(){
       if(active?.kind!=='pointcrawl'||!map||!on('map')||hub.layout.panels.map.hidden) return;
       return {...map,locked:locked('map')||hub.layout.panels.map.collapsed};

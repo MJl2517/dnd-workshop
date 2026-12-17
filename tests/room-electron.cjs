@@ -64,7 +64,7 @@ async function shot(name,root=page) {
   },campaign);
   await save({type:'workshop-record',op:'save',id:null,kind:'scenes',fields:{title:'Замок',text:'GM_SCENE',notes:'GM_SECRET',tags:'',artIds:[imageId]}});
   const square=x=>[{x,y:50},{x:x+650,y:50},{x:x+650,y:700},{x,y:700}];
-  const {outcome:id}=await save({type:'pointcrawl-save',id:null,map:{title:'Северный тракт',width:1600,height:1000,north:'up',
+  const {outcome:id}=await save({type:'pointcrawl-save',id:null,map:{title:'Северный тракт',background:imageId,backgroundPublic:false,width:1600,height:1000,north:'up',
     regions:[{id:'forest',title:'Лес',terrain:'forest',points:square(50),adjacent:['mountains']},
       {id:'mountains',title:'Горы',terrain:'mountains',points:square(800)}],
     nodes:[{id:'a',title:'Пристань',x:320,y:370,regionId:'forest',center:true,notes:'GM_PRIVATE'},
@@ -202,16 +202,30 @@ async function shot(name,root=page) {
     await expect(mobileList).toHaveCount(2);
   }
   await page.keyboard.press('Escape');
+  await click('На игре');
+  await click('Путешествие');
+  await click('Показать карту игрокам');
+  assert.equal((await sync()).data.travel.background,null);
+  await click('Открыть подложку игрокам');
+  await click('Разрешить показ');
+  await expect.poll(async()=>!!(await sync()).data.travel?.background).toBe(true);
+  const publicPicture=(await sync()).data.travel.background;
+  const scene=(await read()).settings.find(s=>s.id===state.context.setting).travelScenes.find(m=>m.id===id);
+  scene.regions.push({id:'cave',title:'GM_CAVE',hidden:true,terrain:'forest',
+    points:[{x:100,y:780},{x:590,y:780},{x:590,y:980},{x:100,y:980}]});
+  await save({type:'pointcrawl-save',id,map:scene});
+  await expect.poll(async()=>(await sync()).data.travel?.background!==publicPicture).toBe(true);
   await click('Игровая комната');
-  await files({type:'show-map',id,campaignId:campaign});
   await expect(player.locator('.pc-party-token')).toBeVisible();
   const view=await sync();
   assert.doesNotMatch(JSON.stringify(view),/GM_|notes|secret|routeId|portraitId|ttgLinkId/);
   const t=view.data.travel;
   assert.equal(t.options.length,1);
+  assert.match(t.background?.slice(0,20)??'',/^data:image/);
   await phone.locator('nav [data-tab="5"]').click();
   await expect(phone.locator('[data-kind=route]')).toBeVisible({timeout:7000});
   await phone.locator('[data-kind=route]').click();
+  await expect.poll(()=>phone.locator('.map img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(50);
   await shot('Телефон — путешествие.png',phone);
   await phone.locator('[value=normal]').click();
   await expect(panel.locator('.room-request')).toContainText('Дозор');
@@ -257,6 +271,51 @@ async function shot(name,root=page) {
   await click('В пульт путешествия');
   await expect.poll(async()=> (await read()).profiles[campaign].pointcrawl.pending?.to).toBe('b');
   assert.equal((await read()).profiles[campaign].pointcrawl.world,39600);
+  await click('Закрыть пульт');
+  const party=(await read()).profiles[campaign].party;
+  await save({type:'save-encounter',id:null,fields:{name:'Брод',levels:[5,5],groups:[
+    {side:'player',memberId:party[0].id,advantage:'advantage',quantity:1,block:{name:'Ари',armor:15,hp:30,initiativeMod:3}},
+    {side:'enemy',quantity:1,block:{name:'Страж',armor:13,hp:15}},
+    {side:'enemy',quantity:1,hidden:true,block:{name:'GM_HIDDEN',armor:11,hp:12}}]}});
+  await page.reload();await click('На игре');await click('Бой');
+  await click('Заготовки и бои');
+  await button('Начать бой',find('#encounter-dialog')).click();
+  await phone.locator('nav [data-tab="6"]').click();
+  assert.equal((await sync()).initiative,null);
+  await click('Разрешить броски с телефонов');
+  const revoked=(await sync()).initiative.ticket;
+  await click('Остановить броски с телефонов');
+  assert.equal((await post({type:'roll',ticket:revoked},token)).status,400);
+  await click('Разрешить броски с телефонов');
+  const ticket=(await sync()).initiative.ticket;
+  await expect.poll(()=>phone.evaluate(()=>user?.initiative?.ticket)).toBe(ticket);
+  assert.equal((await post({type:'roll',ticket},secondToken)).status,400);
+  await button('Бросить инициативу',phone).click();
+  await expect(phone.locator('main')).toContainText('Применён');
+  const roll=(await sync()).initiative.roll;
+  assert.equal(roll.dice.length,2);
+  assert.equal(roll.total,Math.max(...roll.dice)+3);
+  assert.equal((await post({type:'roll',ticket},token)).status,400);
+  await expect(find('[data-init-row="0"]')).toContainText('Бросок игрока');
+  await click('Остановить броски с телефонов');
+  await click('Разрешить броски с телефонов');
+  const once=(await sync()).initiative;
+  assert.equal((await post({type:'roll',ticket:once.ticket},token)).status,400);
+  await click('Бросить всем');
+  await expect(find('[data-init-row="0"] [data-init-total]')).toHaveValue(String(roll.total));
+  await shot('Телефон — инициатива.png',phone);
+  await button('Начать бой',find('#entry-dialog')).click();
+  await expect(phone.locator('.fighter')).toHaveCount(2);
+  const started=await sync();
+  assert.equal(started.initiative,null);
+  assert.doesNotMatch(JSON.stringify(started),/GM_|memberId|portraitId|block"|alwaysReady/);
+  assert.equal(started.battle.fighters.find(f=>f.name==='Ари').initiative,roll.total);
+  assert.equal((await post({type:'roll',ticket},token)).status,400);
+  await shot('Телефон — бой.png',phone);
+  await click('Следующий ход');
+  await expect.poll(async()=>(await sync()).battle.current).not.toBe(started.battle.current);
+  await find('[data-battle-display]').first().click();
+  await expect.poll(async()=>(await sync()).battle).toBeNull();
   await room('rotate');
   assert.equal((await post({type:'sync'},token)).status,401);
   const other=state.campaigns.find(row=>row.settingId===state.context.setting&&row.id!==campaign);

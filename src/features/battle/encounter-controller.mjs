@@ -341,7 +341,7 @@ export function setupEncounters({ getProfile, getCampaign, change, render, entry
       return;
     }
     openInitiative(entry, template.name, listing, (entries, exchanges, rollMonsters) =>
-      guardLaunch({ type: 'launch-encounter', id: template.id, entries, exchanges, rollMonsters }), { monsterHp: true });
+      guardLaunch({ type: 'launch-encounter', id: template.id, entries, exchanges, rollMonsters }), { monsterHp: true, campaign:getCampaign().id });
   }
   function replaceCombat() {
     if (!replacement || !entry.isOpen() || !dialog.open || isBusy()) return;

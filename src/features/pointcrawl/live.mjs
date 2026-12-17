@@ -16,7 +16,7 @@ const seconds=values=>((num(values,'hours')??0)*60+(num(values,'minutes')??0))*6
 const button=(label,name,id='',style='')=>`<button class="button ${style}" type="button" data-pc-live="${name}" data-pc-id="${encode(id)}">${label}</button>`;
 const fieldRoll=(label,key,extra='')=>field(label,key,'',`type="number" min="-100" max="200" ${extra}`);
 
-export function setupTravel({entry,getProfile,files,commit,readBackground,materialActions,onDisplay,showError}) {
+export function setupTravel({entry,getProfile,files,changeMap,render,commit,readBackground,materialActions,onDisplay,showError}) {
   let preview=false,publicView;
   let target;
   let targetType='node';
@@ -278,6 +278,16 @@ export function setupTravel({entry,getProfile,files,commit,readBackground,materi
         submit:values=>send('activate',{regionId:values.get('region')},true)});
       break;
     }
+    case 'background': {
+      const publish=!map.backgroundPublic;
+      const save=()=>changeMap({...map,backgroundPublic:publish},()=>{entry.close();render();});
+      if(!publish){save();break;}
+      entry.open({title:'Открыть подложку игрокам?',context:map.title,caption:'Разрешить показ',
+        fields:`<p>Для этой сцены во всём сеттинге. На экране игроков и телефонах сохранится туман войны. Проверьте надписи на самом изображении.</p>
+          ${art?`<img class="pc-background-preview" alt="Подложка мастера" src="${encode(art)}">`:''}`,
+        submit:save});
+      break;
+    }
     case 'show': files({type:'show-map',id:map.id}).catch(error=>showError(ipcMessage(error)));break;
     case 'teleport':
       entry.open({title:'Подтвердить телепортацию',context:nodeAt(map,id).title,caption:'Подтвердить прибытие',
@@ -332,7 +342,7 @@ export function setupTravel({entry,getProfile,files,commit,readBackground,materi
       <header class="pc-head"><div><h2>${encode(map.title)}</h2>
         <p class="caption">Партия: ${encode(here?.title ?? 'позиция не выбрана')} · В мире ${reading?encode(reading.time)+' · '+encode(reading.label):'не задано'}
           · В пути ${clockText(journey.walked)} / 8 ч</p></div>
-        <div class="actions">${button('Вид игроков','preview')}${selectedScene?button('Показать карту игрокам','show'):
+        <div class="actions">${button('Вид игроков','preview')}${map.background?button(map.backgroundPublic?'Скрыть подложку':'Открыть подложку игрокам','background'):''}${selectedScene?button('Показать карту игрокам','show'):
           !active&&!journey.pending?button('Активировать сцену','activate','','primary'):''}${!active?button('Партия и время','settings'):''}</div></header>
       ${request?`<section class="pc-camp" data-pc-request><p class="eyebrow">${request.source==='players'?'Заявка игроков':'Заявка со слов игроков'}</p>
         <h3>${encode(nodeAt(map,request.from)?.title)} → ${encode(nodeAt(map,request.to)?.title)}</h3>

@@ -22,3 +22,14 @@ nav b{display:block;font-size:19px}nav button[aria-current]{color:#efc899;backgr
 #journal textarea{display:block;width:100%;margin-top:14px;resize:vertical;font:inherit;color:inherit;background:#101818;border:1px solid #516961;border-radius:10px;padding:12px}
 #entries p{white-space:pre-wrap;margin:8px 0}
 #entries .actions{margin-bottom:0}
+
+.map{position:relative;border-radius:10px;overflow:hidden}
+.map img{position:absolute;inset:0;height:100%}
+.map svg{position:relative}
+nav button.ready b,.fighter.active b{color:#ffce86}
+nav button.ready{box-shadow:inset 0 2px #e8be88}
+.fighter{margin:7px 0;padding:11px}
+.fighter b{min-width:36px;text-align:center;font:26px Georgia}
+.fighter h3{margin:0}
+.fighter.active{border-color:#e8be88;background:linear-gradient(110deg,#493821,#252619)}
+[data-roll]{width:100%;margin-top:12px}

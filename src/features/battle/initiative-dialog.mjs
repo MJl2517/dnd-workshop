@@ -11,7 +11,7 @@ export function initiativeDiceMarkup(roll, bonus) {
   </span>`;
 }
 
-export function openInitiative(entry, name, lineup, launch, { monsterHp = false } = {}) {
+export function openInitiative(entry, name, lineup, launch, { monsterHp = false, campaign } = {}) {
   const rows = lineup.filter(row => row.ownerId == null).map(row => ({
     ...row, value: String(row.initiative), mode: row.initiativeMode ?? 'normal', rolled: row.lastInitiativeRoll
   }));
@@ -30,10 +30,31 @@ export function openInitiative(entry, name, lineup, launch, { monsterHp = false 
       (b.bonus ?? 0) - (a.bonus ?? 0) || a.id - b.id);
   };
 
+  const eligible=row=>row.side==='player'&&row.memberId&&!row.hidden&&!row.initiativeFixed&&
+    rows.filter(other=>other.memberId===row.memberId).length===1;
+  const phase=crypto.randomUUID();
+  let unlisten, enabled=false;
+  function broadcast(){
+    if(!enabled)return;
+    const available=rows.filter(row=>eligible(row)&&!affected(row.id)&&!row.manual&&!row.byMaster);
+    window.workshop.room({type:'initiative',campaign,phase,rows:available.map(row=>({
+      memberId:row.memberId,id:row.id,bonus:row.bonus??0,mode:row.mode,alwaysReady:!!row.alwaysReady,roll:row.fromPhone?row.rolled:null
+    }))}).then(ok=>{if(!ok) stopRolls();}).catch(stopRolls);
+  }
+  function stopRolls(){
+    if(!enabled)return;
+    enabled=false;
+    unlisten?.();
+    toggle.setAttribute('aria-pressed','false');
+    toggle.textContent='Разрешить броски с телефонов';
+    window.workshop.room({type:'initiative',campaign,phase}).catch(()=>{});
+  }
   entry.open({
+    onClose:stopRolls,
     title: 'Порядок инициативы', context: name, caption: 'Начать бой', wideLayout: true,
     fields: `<div class="initiative-prep">
       <div class="actions initiative-prep-tools"><button class="button" type="button" data-init-all>${icon('swords')}Бросить всем</button>
+        <button class="button" type="button" hidden data-init-phone aria-pressed="false">Разрешить броски с телефонов</button>
         <button class="button" type="button" data-init-undo hidden>Отменить обмены</button></div>
       <p class="caption">Итог можно ввести вручную. Enter перестраивает порядок. Общий бросок сохраняет фиксированные и ручные значения.</p>
       ${monsterHp ? '<label class="combat-temp"><input type="checkbox" name="rollMonsters" role="switch"> Бросить хиты монстров, у которых выбраны средние</label>' : ''}
@@ -48,6 +69,7 @@ export function openInitiative(entry, name, lineup, launch, { monsterHp = false 
       if (choosing !== null) { entry.reportError('Завершите или отмените выбор союзника.'); return; }
       if (rows.some(row => row.needsRoll)) { entry.reportError('Бросьте инициативу после смены режима или введите итог вручную.'); return; }
       if (!rows.every(valid)) { entry.reportError('Укажите инициативу от −99 до 99 у каждого участника.'); return; }
+      stopRolls();
       launch(rows.map(row => ({ id: row.id, initiative: total(row), mode: row.mode,
         ...(row.rolled ? { roll: row.rolled } : {}) })),
         exchanges, values.has('rollMonsters'));
@@ -58,6 +80,26 @@ export function openInitiative(entry, name, lineup, launch, { monsterHp = false 
   const choices = form.querySelector('[data-init-exchange]');
   const query = form.querySelector('[data-init-ally-search]');
 
+  const toggle=form.querySelector('[data-init-phone]');
+  if(campaign&&rows.some(eligible)&&$('#room-live')?.hidden===false){
+    toggle.hidden=false;
+    toggle.onclick=()=>{
+      if(enabled)return stopRolls();
+      enabled=true;
+      toggle.textContent='Остановить броски с телефонов';
+      toggle.setAttribute('aria-pressed','true');
+      unlisten=window.workshop.onRoomRoll(event=>{
+        const row=rowFor(event.id);
+        if(!enabled||event.phase!==phase||!row||row.mode!==event.mode||row.manual||row.byMaster||affected(row.id))return;
+        row.value=String(event.roll.total);
+        row.rolled=event.roll;
+        row.fromPhone=true;
+        row.needsRoll=false;
+        draw();
+      });
+      broadcast();
+    };
+  }
   function drawChoices() {
     choices.hidden = choosing === null;
     if (choices.hidden) return;
@@ -83,7 +125,7 @@ export function openInitiative(entry, name, lineup, launch, { monsterHp = false 
         <strong class="initiative-rank">${index + 1}</strong>
         <div class="initiative-participant"><strong>${encode(row.name)}</strong>
           <p class="caption">${encode(row.role)}${lair ? '' : ` · мод. ${row.bonus >= 0 ? '+' : ''}${row.bonus ?? 0}`}
-          ${row.alwaysReady ? ' · Всегда начеку' : ''}${locked ? ' · Обмен' : ''}</p>
+          ${row.alwaysReady ? ' · Всегда начеку' : ''}${locked ? ' · Обмен' : ''}${row.fromPhone?' · Бросок игрока':''}</p>
           ${row.rolled ? initiativeDiceMarkup(row.rolled, row.bonus ?? 0) :
             row.needsRoll ? '<span class="initiative-dice">Бросьте в новом режиме.</span>' : ''}
         </div>
@@ -100,12 +142,14 @@ export function openInitiative(entry, name, lineup, launch, { monsterHp = false 
     }).join('');
     form.querySelector('[data-init-undo]').hidden = !exchanges.length;
     drawChoices();
+    broadcast();
     if (focus) box.querySelector(focus)?.focus({ preventScroll: true });
   }
 
   function throwFor(row, shared) {
     const rolled = shared ?? initiativeRoll(row.bonus ?? 0, row.mode, row.alwaysReady);
     row.value = String(rolled.total);
+    row.fromPhone=false;row.byMaster=true;
     row.rolled = rolled;
     row.manual = false;
     row.needsRoll = false;
@@ -117,12 +161,13 @@ export function openInitiative(entry, name, lineup, launch, { monsterHp = false 
     const row = rowFor(target.closest('[data-init-row]').dataset.initRow);
     if (target.matches('[data-init-total]')) {
       row.value = target.value;
-      row.manual = true;
+      row.manual = true;row.fromPhone=false;
+      broadcast();
       row.needsRoll = false;
       delete row.rolled;
       target.closest('[data-init-row]').querySelector('.initiative-dice')?.remove();
     } else if (target.matches('[data-init-mode]') && row.mode !== target.value) {
-      row.mode = target.value;
+      row.mode = target.value;row.fromPhone=false;row.byMaster=false;
       row.needsRoll = !row.initiativeFixed && !row.manual;
       if (row.needsRoll) {
         delete row.rolled;
@@ -152,8 +197,9 @@ export function openInitiative(entry, name, lineup, launch, { monsterHp = false 
   });
   form.querySelector('[data-init-all]').addEventListener('click', () => {
     const shared = new Map();
-    for (const row of rows) {
-      if (row.side === 'lair' || row.initiativeFixed || row.manual || affected(row.id)) continue;
+    // Roll in template order, independently of the random preview ranking.
+    for (const row of [...rows].sort((a,b)=>a.id-b.id)) {
+      if (row.side === 'lair' || row.initiativeFixed || row.manual || row.fromPhone || affected(row.id)) continue;
       const key = row.initiativeGroup && row.initiativeGroup + ':' + row.mode;
       const result = throwFor(row, shared.get(key));
       if (key) shared.set(key, result);
