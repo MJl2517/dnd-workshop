@@ -75,6 +75,7 @@ async function shot(name,root=page) {
   await page.reload();await click('На игре');await click('Игровая комната');
   const panel=find('#room-panel');
   await panel.locator('[name=address]').selectOption('127.0.0.1');
+  await panel.locator('summary').click();
   await panel.locator('[name=port]').selectOption('8787');
   const opened=app.waitForEvent('window',{timeout:8000});
   await click('Открыть комнату и показать QR');
@@ -112,9 +113,35 @@ async function shot(name,root=page) {
   await click('Разрешить вход');
   await expect(phone.locator('.hero')).toBeVisible({timeout:8000});
   await shot('Телефон — кампания.png',phone);
+  await shot('Комната — участники.png');
+  await panel.locator('[data-section=travel]').click();
+  await shot('Комната — действия.png');
+  await panel.locator('[data-section=people]').click();
+  const outgoing=[];
+  phone.on('request',req=>outgoing.push(req.postData()||''));
+  const book=phone.locator('nav [data-tab="4"]');
+  await book.click();
+  const note=phone.locator('#journal textarea');
+  await note.fill('PRIVATE_ЛИС');
+  await button('Сохранить себе',phone).click();
+  await phone.reload();
+  await book.click();
+  await expect(phone.locator('#entries')).toContainText('PRIVATE_ЛИС');
+  await phone.locator('[data-book=shared]').click();
+  await note.fill('Ключ спрятан у переправы');
+  await button('Поделиться с группой',phone).click();
+  await expect(phone.locator('#entries')).toContainText('Ключ спрятан');
+  await phone.locator('[data-edit]').click();
+  await note.fill('Ключ от башни у смотрителя переправы.');
+  await button('Сохранить для группы',phone).click();
+  await expect(phone.locator('#entries')).toContainText('Ключ от башни');
+  await shot('Телефон — заметки.png',phone);
+  assert.ok(!outgoing.join('').includes('PRIVATE_ЛИС'));
   const token=await phone.evaluate(()=>sessionStorage.room);
   const sync=async()=> (await post({type:'sync'},token)).json();
   const first=await sync();
+  assert.equal(first.entries.length,1);
+  assert.equal(first.entries[0].mine,true);
   assert.equal(first.data.group.length,2);
   assert.equal(first.data.quests.length,1);
   assert.equal(first.data.npcs.length,0);
@@ -200,6 +227,15 @@ async function shot(name,root=page) {
   const {session:secondToken}=await (await post({type:'join',pin,name:'Луна',hero:second.id})).json();
   const waiting=(await room('status')).users.find(u=>!u.approved);
   await room('approve',{id:waiting.id,hero:waiting.hero});
+  const otherBook=await (await post({type:'sync'},secondToken)).json();
+  assert.equal(otherBook.entries[0].mine,false);
+  assert.equal(otherBook.entries[0].body,'Ключ от башни у смотрителя переправы.');
+  assert.doesNotMatch(JSON.stringify(otherBook),/PRIVATE_ЛИС/);
+  const erase={type:'erase',journalKey:otherBook.journalKey,id:otherBook.entries[0].id,previous:otherBook.entries[0].body};
+  assert.equal((await post(erase,secondToken)).status,400);
+  const added=await (await post({type:'write',journalKey:otherBook.journalKey,body:'Луна'},secondToken)).json();
+  assert.equal((await sync()).entries.length,2);
+  assert.equal((await post({...erase,id:added.entries[0].id,previous:'Луна'},secondToken)).status,200);
   assert.equal((await post({...action,total:14},secondToken)).status,200);
   await panel.locator('[data-room=accept]').first().click();
   await expect.poll(async()=> (await read()).profiles[campaign].pointcrawl.world).toBe(3600);
@@ -235,6 +271,17 @@ async function shot(name,root=page) {
   assert.ok(saved.profiles[campaign].pinnedNpcs.includes(sharedId));
   assert.equal(saved.profiles[other.id].pinnedNpcs,undefined);
   assert.ok(saved.settings.find(s=>s.id===state.context.setting).npcs.find(n=>n.id===sharedId).portrait);
+  {
+  await room('start',{address:'127.0.0.1',port:8787});
+  const fresh=(await room('status')).pin;
+  const hero=(await (await post({type:'join',pin:fresh})).json()).heroes[0];
+  const again=await (await post({type:'join',pin:fresh,hero:hero.id,name:'Лис'})).json();
+  const pending=(await room('status')).users[0];
+  await room('approve',{id:pending.id,hero:pending.hero});
+  const restored=await (await post({type:'sync'},again.session)).json();
+  assert.deepEqual(restored.entries,first.entries);
+  await room('stop');
+  }
   assert.deepEqual(pageErrors,[]);
   console.log('Room: QR, mobile 390x844, join + approval, public projection, map, reject, lock, duplicate/stale, group hour, pending route, revoke, campaign stop OK');
 })().catch(async error=>{

@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {listen,code,key,invite,interfaces} from './server.mjs';
 import {selection} from '../campaigns/context.mjs';
 import {publicGameTime} from '../game-calendar/model.mjs';
@@ -147,7 +148,11 @@ export function gameRoom(owner,read,db,display,portraits,commit){
           options:t.options.map(({title,paces})=>({title,paces}))}:null};
       room.signature=signature;
     }
-    return {approved:true,me:party().find(h=>h.id===user.hero).name,actions:allowed(user,t),
+    // Never put owner-specific permissions in the shared map snapshot.
+    return {journalKey:user.journalKey,edition:room.edition,
+      entries:a.edition===room.edition&&a.journalKey===user.journalKey?null:
+        room.entries.map(({id,author,hero,body})=>({id,author,body,mine:hero===user.hero})),
+      approved:true,me:party().find(h=>h.id===user.hero).name,actions:allowed(user,t),
       pending:!!user.request,result:user.result,guide:room.guide===user.id,
       data:a.version===room.snapshot.version?null:room.snapshot};
   }
@@ -171,7 +176,22 @@ export function gameRoom(owner,read,db,display,portraits,commit){
     if(!user) return;
     user.seen=Date.now();
     if(!user.approved) return {approved:false};
-    if(a.type==='request') propose(user,a);
+    if(a.type==='write'||a.type==='erase'){
+      check(a.journalKey===user.journalKey);
+      const old=room.entries.find(row=>row.id===a.id);
+      if(a.id!==undefined) check(old&&old.hero===user.hero&&old.body===a.previous);
+      if(a.type==='erase'){
+        check(old);
+        db.removeEntry(old.id,room.campaign,user.hero);
+      }else{
+        check(typeof a.body==='string'&&a.body.trim()&&a.body.length<=1500);
+        check(old||room.entries.length<100);
+        const author=party().find(h=>h.id===user.hero).name;
+        db.writeEntry(old?.id??key(),room.campaign,user.hero,author,a.body.trim());
+      }
+      room.entries=db.roomEntries(room.campaign);
+      room.edition=key();
+    }else if(a.type==='request') propose(user,a);
     else if(a.type==='withdraw') {user.request=null;user.result='Отозвано';notify();}
     else check(a.type==='sync');
     return snapshot(user,a);
@@ -205,7 +225,7 @@ export function gameRoom(owner,read,db,display,portraits,commit){
       try{
         const server=await listen(a,dispatch);
         if(owner.isDestroyed()||a.campaign!==read().context.campaign){server.close();throw Error('Кампания изменилась.');}
-        room={server,campaign:a.campaign,pin:code(),aliases:new Map(),users:new Map(),blocked:new Set(),shared:new Set(),version:0};
+        room={server,campaign:a.campaign,entries:db.roomEntries(a.campaign),edition:key(),pin:code(),aliases:new Map(),users:new Map(),blocked:new Set(),shared:new Set(),version:0};
         await invitation(server.alias?'domain':'ip');
       }catch(error){stop();throw error;}finally{opening=false;}
     }else{
@@ -227,6 +247,7 @@ export function gameRoom(owner,read,db,display,portraits,commit){
           if(room.guide===u.id) room.guide=null;
         }else if(a.type==='approve'){
           check(party().some(h=>h.id===a.hero)&&!users.some(other=>other!==u&&other.approved&&other.hero===a.hero));
+          u.journalKey=createHash('sha256').update(JSON.stringify([room.campaign,a.hero])).digest('hex');
           u.hero=a.hero;u.approved=true;u.request=null;u.result='';
         }else if(a.type==='guide'&&u.approved) room.guide=room.guide===u.id?null:u.id;
         else if(u.request&&u.request.id===a.request){

@@ -62,11 +62,12 @@ export async function listen({address,domain='',port},dispatch,resolve=lookup) {
       res.writeHead(200,{'Content-Type':type});res.end(data);return;
     }
     if(req.method!=='POST'||req.url!=='/api'||req.headers.origin!==host||
-       req.headers['content-type']!=='application/json'||!(Number(req.headers['content-length'])<=2048)) return send(403,{});
+       req.headers['content-type']!=='application/json'||!(Number(req.headers['content-length'])<=12288)) return send(403,{});
     try{
       let body='';
       for await(const part of req) body+=part.toString('latin1');
       const action=JSON.parse(Buffer.from(body,'latin1').toString('utf8'));
+      if(body.length>2048&&action.type!=='write'&&action.type!=='erase')return send(413,{});
       if(action.type==='join'&&++rate.join>10) return send(429,{});
       const result=dispatch(action,req.headers.authorization);
       send(result?200:401,result||{});

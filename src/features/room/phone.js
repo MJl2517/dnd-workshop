@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s), main=$('main'),nav=$('nav');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const tabs=['Игра','Группа','Квесты','NPC','Арты','Путь'];
+const tabs=['Игра','Группа','Квесты','NPC','Заметки','Путь'];
 const actions={route:'Переход',navigation:'Навигация',search:'Поиск',forage:'Пропитание',rest:'Долгий отдых',short:'Короткий отдых'};
 const speeds={normal:'Обычный',slow:'Медленный',fast:'Быстрый'};
 let token=sessionStorage.room, pin=location.hash.slice(1), data,user,tab=0,kind='',route=0,last='',busy=false,heroes;
@@ -62,20 +62,59 @@ function travel(){
    ${map(t)}<section>Марш · ${Math.floor(t.walked/3600)} ч ${Math.floor(t.walked%3600/60)} мин<progress max="28800" value="${t.walked}"></progress>
    <small>${esc(t.status||user.result)}</small>${activity(t)}</section>`;
 }
+let personal=true, entries=[], mine=[], editing, storageError=false;
+const storageKey=()=> 'workshop.private.'+user.journalKey;
+function loadMine(){
+  mine=[]; storageError=false;
+  try {
+    const rows=JSON.parse(localStorage.getItem(storageKey())||'[]');
+    if(!Array.isArray(rows)||!rows.every(n=>typeof n?.body==='string'&&typeof n.id==='string')) throw Error();
+    mine=rows;
+  } catch { storageError=true; }
+}
+const rows=()=>personal?mine:entries;
+function journal(){
+  return `<h1>Заметки</h1><div class="actions">
+    <button data-book="private" aria-pressed="${personal}">Личные</button>
+    <button data-book="shared" aria-pressed="${!personal}">Общие · ${entries.length}</button></div>
+    <small>${personal?'Только в этом браузере для этого адреса и героя.':'Видны всем в кампании. Подпись — имя героя.'}</small>
+    ${personal&&storageError?'<p>Браузер не разрешил открыть хранилище заметок.</p>':
+    `<form id="journal"><textarea required maxlength="1500" rows="4" aria-label="Текст заметки" placeholder="Что стоит запомнить?">${esc(editing?.body)}</textarea>
+    <div class="actions">${editing?'<button type="button" data-cancel>Отмена</button>':''}<button class="primary">${personal?'Сохранить себе':editing?'Сохранить для группы':'Поделиться с группой'}</button></div></form>
+    <div id="entries">${cards()}</div>`}`;
+}
+function cards(){
+  return rows().map(n=>`<section><small>${personal?'Личная':esc(n.author)}</small><p>${esc(n.body)}</p>
+    ${personal||n.mine?`<div class="actions"><button data-edit="${esc(n.id)}">Изменить</button>
+      <button data-erase="${esc(n.id)}">Удалить</button></div>`:''}</section>`).join('')||'<small>Пока нет записей</small>';
+}
+function changeEntry(old,body){
+  if(!personal){
+    if(body&&!old&&entries.length>=100){$('#message').textContent='Уже 100 общих заметок. Удалите ненужные записи.';return;}
+    return send({type:body?'write':'erase',id:old?.id,previous:old?.body,body});
+  }
+  const next=mine.filter(n=>n.id!==old?.id);
+  if(body) next.unshift({body,id:old?.id??String(Date.now())});
+  try {localStorage.setItem(storageKey(),JSON.stringify(next));}
+  catch {$('#message').textContent='Не удалось сохранить. Проверьте свободное место в браузере.';return;}
+  mine=next;editing=null;draw();
+}
 function draw(){
   nav.hidden=false;
-  nav.innerHTML=tabs.map((name,i)=>`<button data-tab="${i}" ${tab===i?'aria-current="page"':''}><b>${'⌂♟✓♙▧✧'[i]}</b>${name}</button>`).join('');
+  nav.innerHTML=tabs.map((name,i)=>`<button data-tab="${i}" ${tab===i?'aria-current="page"':''}><b>${'⌂♟✓♙✎✧'[i]}</b>${name}</button>`).join('');
   const d=data;
   if(!tab) main.innerHTML=`<section class="hero">${photo(d.cover)}<small>${esc(user.me)}</small><h1>${esc(d.campaign)}</h1>
     ${d.time?esc(d.time.label+' · '+d.time.time):'Время не задано'}</section>
-    <div class="grid">${[d.group,d.quests,d.npcs,d.arts].map((rows,i)=>`<button class="tile" data-tab="${i+1}"><b>${rows.length}</b>${tabs[i+1]}</button>`).join('')}</div>
-    <section><small>Путешествие</small><h2>${esc(d.travel?.title||'У костра')}</h2><button class="primary" data-tab="5">Открыть пульт →</button></section>`;
+    <div class="grid">${[d.group,d.quests,d.npcs,[...mine,...entries]].map((rows,i)=>`<button class="tile" data-tab="${i+1}"><b>${rows.length}</b>${tabs[i+1]}</button>`).join('')}</div>
+    <section><small>Путешествие</small><h2>${esc(d.travel?.title||'У костра')}</h2><button class="primary" data-tab="5">Открыть пульт →</button></section>
+    ${d.arts.map(r=>`<section><h2>${esc(r.name)}</h2>${r.photos.map(photo).join('')}</section>`).join('')}`;
+  else if(tab===4) main.innerHTML=journal();
   else if(tab===5) main.innerHTML=travel();
   else main.innerHTML='<h1>'+tabs[tab]+'</h1>'+(tab===1?roster(d.group):tab===3?roster(d.npcs):
-    tab===2?d.quests.map(quest).join('')||'Нет открытых заданий':d.arts.map(r=>`<section><h2>${esc(r.name)}</h2>${r.photos.map(photo).join('')}</section>`).join('')||'Мастер пока не открыл материалы.');
+    d.quests.map(quest).join('')||'Нет открытых заданий');
 }
 function reset(){
-  sessionStorage.removeItem('room');token=data=user=heroes=null;last=pin='';tab=0;login();
+  editing=null;entries=[];mine=[];personal=true;sessionStorage.removeItem('room');token=data=user=heroes=null;last=pin='';tab=0;login();
 }
 async function send(action){
   if(busy) {if(action.type!=='sync') $('#message').textContent='Обновление данных. Повторите действие.';return;}
@@ -83,7 +122,7 @@ async function send(action){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
   try{
     const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:token||''},
-      body:JSON.stringify({...action,version:data?.version}),signal:controller.signal});
+      body:JSON.stringify({...action,version:data?.version,edition:user?.edition,journalKey:user?.journalKey}),signal:controller.signal});
     if(response.status===401){reset();throw Error('Введите действующий код комнаты.');}
     if(!response.ok) throw Error(response.status===429?'Слишком часто. Подождите минуту.':'Заявка недоступна. Проверьте ввод или обратитесь к мастеру.');
     const answer=await response.json();
@@ -92,19 +131,27 @@ async function send(action){
     if(answer.heroes){heroes=answer.heroes;choose();return;}
     if(answer.session){token=sessionStorage.room=answer.session;pin='';}
     if(!answer.approved){main.innerHTML='<section><small>Подключение</small><h2>Ждём подтверждения мастера</h2></section>';return;}
-    const {data:next,...info}=answer;
+    const {data:next,entries:updates,...info}=answer;
+    const changed=user?.journalKey!==info.journalKey;
+    if(updates) entries=updates;
     const signature=JSON.stringify(info);
     if(next||last!==signature){
       const values=$('#request')?Object.fromEntries(new FormData($('#request'))):{};
-      const keep=data?.travel?.rev===next?.travel?.rev&&!user?.pending;
+      const keep=(!next||data?.travel?.rev===next.travel?.rev)&&!user?.pending;
       if(next)data=next;
-      user=info;last=signature;draw();
+      user=info;last=signature;
+      if(changed){personal=true;editing=null;loadMine();}
+      if(action.type==='write'||action.type==='erase') editing=null;
+      if(tab===4&&!changed&&action.type==='sync'&&$('#journal')){
+        if(updates&&!personal) $('#entries').innerHTML=cards();
+        $('[data-book=shared]').textContent='Общие · '+entries.length;
+      }else draw();
       if(keep) for(const [name,value] of Object.entries(values)){const input=$('#request')?.elements.namedItem(name);if(input)input.value=value;}
     }
   }catch(error){
     if(error.name==='AbortError'||error instanceof TypeError){
       $('#signal').textContent='Нет связи';
-      if(token){main.innerHTML='<section>Комната недоступна. Переподключение… <button data-back>Ввести код</button></section>';nav.hidden=true;last='';data=null;}
+      if(token&&tab!==4){main.innerHTML='<section>Комната недоступна. Переподключение… <button data-back>Ввести код</button></section>';nav.hidden=true;last='';data=null;}
     }else $('#message').textContent=error.message;
   }finally{busy=false;clearTimeout(timer);}
 }
@@ -114,12 +161,25 @@ document.addEventListener('click',e=>{
   const d=b.dataset;
   if('back' in d) reset();
   if(d.hero){const name=$('#nickname').value.trim();if(name)send({type:'join',pin,hero:heroes[d.hero].id,name});else $('#nickname').focus();}
+  if(d.erase&&!confirm('Удалить заметку?'))return;
+  if(d.tab||d.book||d.edit||d.erase||'cancel' in d){
+    if($('#journal textarea')?.value&& !confirm('Закрыть несохранённую заметку?')) return;
+    if(!d.erase)editing=null;
+  }
+  if(d.book||'cancel' in d){if(d.book)personal=d.book==='private';draw();}
+  if(d.edit){editing=rows().find(n=>n.id===d.edit);draw();$('#journal textarea').focus();}
+  if(d.erase)changeEntry(rows().find(n=>n.id===d.erase));
   if(d.tab){tab=Number(d.tab);draw();scrollTo(0,0);}
   if(d.kind||d.route){if(d.kind)kind=d.kind;else route=Number(d.route);draw();}
   if('withdraw'in d)send({type:'withdraw'});
 });
 document.addEventListener('submit',e=>{
   e.preventDefault();
+  if(e.target.id==='journal'){
+    const text=$('#journal textarea').value.trim();
+    if(text)changeEntry(editing,text);
+    return;
+  }
   const values=Object.fromEntries(new FormData(e.target));
   if(e.target.id==='login'){pin=values.pin.trim().toUpperCase();send({type:'join',pin});return;}
   const a={type:'request',kind,index:route,rev:data.travel.rev,scene:data.travel.scene,pace:e.submitter?.value};

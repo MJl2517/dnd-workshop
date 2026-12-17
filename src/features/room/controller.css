@@ -8,3 +8,23 @@
 #room-panel [role=alert]{color:#ffb6a1}#room-panel [role=alert]:empty{display:none}
 .room-list{max-height:170px;overflow:auto}.room-request{padding:10px;border-left:2px solid var(--gold);background:#272722}
 #room-live{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:50;min-height:30px;font-size:13px;padding:4px 10px}
+
+#room-panel{width:min(690px,95vw)}
+#room-panel:has([name=address]){width:min(510px,95vw)}
+#room-panel [type=submit]{width:100%;margin-top:12px;min-height:44px}
+#room-panel header [data-room=close]{font-size:23px;border:none;background:none}
+#room-panel .room-top{margin:0 0 16px;background:linear-gradient(115deg,#203631,#182020)}
+#room-panel .room-top strong{font:21px Georgia;color:var(--gold)}
+#room-panel .room-top small{margin-top:6px;letter-spacing:.04em}
+#room-panel .room-tabs,.room-options{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+#room-panel .room-tabs{grid-template-columns:repeat(4,1fr);margin-bottom:16px}
+#room-panel .room-tabs button{font-size:14px;padding:8px 4px}
+#room-panel [aria-pressed=true]{color:var(--gold);border-color:#b9905e;background:#342c22}
+#room-panel .room-person{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#room-panel article details{padding:8px 0 0;font-size:14px}
+#room-panel details:not([open]) summary{margin:0}
+#room-panel [type=search]{margin:10px 0;width:100%}
+#room-panel .room-request{margin-top:10px}
+#room-panel [data-room=stop]{color:#ffb6a1}
+#room-panel [hidden]{display:none}
+@media(max-width:570px){#room-panel .room-tabs{grid-template-columns:1fr 1fr}}

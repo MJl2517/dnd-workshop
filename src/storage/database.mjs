@@ -49,6 +49,13 @@ export function openDatabase(dataDir) {
           throw error;
         }
       },
+      roomEntries: campaign=>db.prepare('SELECT * FROM room_entries WHERE campaign=? ORDER BY rowid DESC').all(campaign),
+      writeEntry: (id,campaign,hero,author,body)=>db.prepare(
+        'INSERT OR REPLACE INTO room_entries VALUES (?,?,?,?,?)'
+      ).run(id,campaign,hero,author,body),
+      removeEntry: (id,campaign,hero)=>db.prepare(
+        'DELETE FROM room_entries WHERE id=? AND campaign=? AND hero=?'
+      ).run(id,campaign,hero),
       combatPortrait: id => db.prepare('SELECT image FROM combat_portraits WHERE id = ?').get(id)?.image,
       readNpcPortrait: (id, thumbnail) => db.prepare(
         thumbnail ? 'SELECT thumbnail AS bytes FROM npc_portraits WHERE npc_id = ?' :

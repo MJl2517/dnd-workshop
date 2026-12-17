@@ -9,6 +9,10 @@ export function loadOrMigrate(db) {
       CREATE TABLE IF NOT EXISTS workshop_state (
         id INTEGER PRIMARY KEY CHECK(id = 1), version INTEGER NOT NULL, value TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS room_entries (
+        id TEXT PRIMARY KEY, campaign TEXT NOT NULL, hero TEXT NOT NULL,
+        author TEXT NOT NULL, body TEXT NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS art (slot TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS audio_library (
         id INTEGER PRIMARY KEY CHECK(id = 1), value TEXT NOT NULL

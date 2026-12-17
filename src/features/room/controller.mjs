@@ -4,50 +4,71 @@ const button=(type,label,id='',on=false)=>`<button type="button" class="button $
 const option=(id,title,selected)=>`<option value="${e(id)}" ${selected?'selected':''}>${e(title)}</option>`;
 
 function setup(networks){
-  return `<p>Телефоны должны быть в той же доверенной сети Wi-Fi. Соединение HTTP без шифрования. Закройте комнату после игры.</p>
-    <div class="pc-columns"><label class="monster-field">Сеть компьютера<select name="address">${networks.map(i=>option(i.address,i.name+' · '+i.address)).join('')}</select></label>
-    <label class="monster-field">Порт<select name="port">${[8080,8787,8888,80].map(p=>option(p,p)).join('')}</select></label></div>
-    <details><summary>Адрес по имени в локальной сети</summary>
-      <label class="monster-field">Локальное имя (необязательно)<input name="domain" maxlength="60" placeholder="party.home.arpa"></label>
-      <p>В DNS роутера свяжите это имя с выбранным IP. Для адреса без номера порта выберите 80. Проверка имени выполняется на ПК. Для телефонов доступен отдельный QR по IP.</p>
+  return `<p>Подключите телефоны и компьютер к одной доверенной сети Wi-Fi.</p>
+    <label class="monster-field">Сеть компьютера<select name="address">${networks.map(i=>option(i.address,i.name+' · '+i.address)).join('')}</select></label>
+    <details><summary>Порт и локальное имя</summary>
+      <div class="pc-columns"><label class="monster-field">Порт<select name="port">${[8080,8787,8888,80].map(p=>option(p,p)).join('')}</select></label>
+      <label class="monster-field">Имя в DNS роутера<input name="domain" maxlength="60" placeholder="party.home.arpa"></label></div>
+      <p class="caption">Свяжите имя с выбранным IP в роутере. Порт 80 позволяет вводить адрес без номера порта.</p>
     </details>
-    <p class="caption">После вашего разрешения игрок увидит название и обложку кампании, игровые часы, активных героев, опубликованные квесты и показанную карту. Видны также закреплённые NPC и персонаж на экране игроков.</p>
+    <div class="room-top"><div>Каждый вход подтверждаете вы.<small>HTTP без шифрования. Закройте комнату после игры.</small></div></div>
     <button class="button primary" type="submit">Открыть комнату и показать QR</button>`;
 }
 function controls(s){
   const hero=id=>s.heroes.find(h=>h.id===id)?.name;
-  return `<div class="room-top"><div><strong>${e(s.domain||s.ip)}</strong><small>Код　${s.pin}</small></div>
-    <div class="actions">${s.show?button('hideQR','Скрыть QR'):''}${s.domain?button('domain','QR по имени'):''}${button('ip','QR по IP')}</div></div>
-    <p class="caption">${s.domain?e(s.ip)+' · ':''}Для подключения подтвердите игрока. Смена кампании закроет комнату.</p>
-    <div class="actions">${button('lock',s.locked?'Разрешить заявки':'Приостановить заявки','',s.locked)}
-    ${button('rotate','Сменить код и отключить всех')}${button('stop','Закрыть комнату')}</div>
-    <h3>За столом · ${s.users.length}</h3>
-    ${s.users.map(u=>`<article data-client="${u.id}">
-      <strong>${e(u.name)}　·　${e(hero(u.hero))}</strong> <small>${!u.online?'Нет связи':u.approved?'В игре':'Ожидает входа'}</small>
-      <div class="actions">${u.approved?button('guide',s.guide===u.id?'Снять проводника':'Назначить проводником',u.id,s.guide===u.id):button('approve','Разрешить вход',u.id,true)}
-      ${button('kick','Отключить',u.id)}</div>
-      <details><summary>Назначить другого героя</summary><input type="search" placeholder="Поиск по имени" aria-label="Поиск героя">
-      <div class="actions room-list">${s.heroes.map(h=>`<button type="button" class="button" data-room="approve" data-id="${u.id}" data-hero="${e(h.id)}">${e(h.name)}</button>`).join('')}</div></details>
+  const waiting=s.users.filter(u=>!u.approved||u.request).length;
+  const sections=[['people',waiting?'Заявки · '+waiting:'За столом · '+s.users.length],['travel','Действия'],['media','Материалы'],['access','Доступ']];
+  return `<div class="room-top"><div><strong>${e(s.show==='ip'?s.ip:s.domain||s.ip)}</strong><small>Код　${s.pin}</small></div>
+    <div class="actions">${s.show?button('hideQR','Скрыть QR'):button(s.domain?'domain':'ip','Показать QR','',true)}</div></div>
+    <div class="room-tabs">${sections.map(([key,title])=>`<button type="button" class="button" data-section="${key}">${title}</button>`).join('')}</div>
+    <section data-pane="people">
+    ${[...s.users].sort((a,b)=>Number(!b.approved||!!b.request)-Number(!a.approved||!!a.request)).map(u=>`<article data-client="${u.id}">
+      <div class="room-person"><div><strong>${e(u.name)}　·　${e(hero(u.hero))}</strong><small>${!u.online?'Нет связи':!u.approved?'Ожидает входа':s.guide===u.id?'Проводник':'В игре'}</small></div>
+      ${u.approved?'':button('approve','Разрешить вход',u.id,true)}</div>
       ${u.request?`<div class="room-request"><strong>${e(u.request.label)}</strong><div class="actions">
       ${button('accept',({route:'В пульт путешествия',search:'Принять весь поиск · +1 ч',forage:'Принять всё пропитание · +1 ч',rest:'Отдых всей группы · +8 ч',short:'Отдых всей группы · +1 ч'})[u.request.kind]||'Принять',u.id,true)}
-      ${button('reject','Отклонить',u.id)}</div></div>`:''}</article>`).join('')||'<p class="caption">Подключений пока нет.</p>'}
-    <p class="caption">Переход окончательно подтверждается в «Путешествии». Поиск и пропитание принимаются сразу для всех подавших этот вид заявки. Действия со временем отменяют остальные ожидающие заявки.</p>
-    <details><summary>Доступные действия</summary><div class="actions">${Object.entries(s.labels).map(([id,title])=>button('block',(s.blocked.includes(id)?'Включить · ':'Отключить · ')+title,id)).join('')}</div></details>
-    <details><summary>NPC и иллюстрации для телефонов</summary>
-    ${button('npcs',(s.npcs?'Скрыть':'Открыть')+' встреченных NPC · '+s.npcCount,'',s.npcs)}
-    <p class="caption">Показанный сейчас и закреплённые NPC видны независимо от общей кнопки. Только имена и портреты. У выбранных сцен и предметов игроки увидят название и все прикреплённые иллюстрации.</p>
-    <input type="search" placeholder="Сцена или предмет" aria-label="Поиск материала"><div class="actions room-list">${s.materials.map(r=>button('share',(r.shared?'Скрыть · ':'Открыть · ')+r.name,r.id,r.shared)).join('')||'Нет карточек с артами'}</div></details>`;
+      ${button('reject','Отклонить',u.id)}</div></div>`:''}
+      <details><summary>Управление игроком</summary>
+      <div class="actions">${u.approved?button('guide',s.guide===u.id?'Снять проводника':'Назначить проводником',u.id):''}
+      ${button('kick','Отключить',u.id)}</div>
+      <label>Назначить другого героя<input type="search" placeholder="Поиск по имени" aria-label="Поиск героя">
+      <span class="actions room-list">${s.heroes.map(h=>`<button type="button" class="button" data-room="approve" data-id="${u.id}" data-hero="${e(h.id)}">${e(h.name)}</button>`).join('')}</span></label></details>
+    </article>`).join('')||'<p class="caption">Ждём игроков. После сканирования QR здесь появятся заявки на вход.</p>'}
+    </section>
+    <section data-pane="travel">
+      <div class="room-person"><strong>${s.locked?'Заявки приостановлены':'Действия в путешествии'}</strong>${button('lock',s.locked?'Разрешить заявки':'Приостановить заявки','',s.locked)}</div>
+      <p class="caption">Покажите карту и скройте QR. Нажмите на действие, чтобы разрешить или запретить его.</p>
+      <div class="room-options">${Object.entries(s.labels).map(([id,title])=>`<button type="button" class="button" data-room="block" data-id="${id}" aria-pressed="${!s.blocked.includes(id)}">${s.blocked.includes(id)?'−':'✓'}　${e(title)}</button>`).join('')}</div>
+      <p class="caption">Переход подтверждается в «Путешествии». Поиск и пропитание принимаются сразу для всех подавших такую заявку. Действия со временем отменяют остальные заявки.</p>
+    </section>
+    <section data-pane="media">
+      ${button('npcs',(s.npcs?'Скрыть':'Открыть')+' встреченных NPC · '+s.npcCount,'',s.npcs)}
+      <p class="caption">Закреплённые NPC и текущий показ видны всегда. Только имена и портреты.</p>
+      <strong>Иллюстрации на вкладке «Игра»</strong>
+      <input type="search" placeholder="Сцена или предмет" aria-label="Поиск материала"><div class="actions room-list">${s.materials.map(r=>button('share',(r.shared?'Скрыть · ':'Открыть · ')+r.name,r.id,r.shared)).join('')||'Нет карточек с артами'}</div>
+    </section>
+    <section data-pane="access">
+      <strong>Подключение по Wi-Fi</strong><p class="caption">${e(s.ip)} · HTTP без шифрования. Смена кампании закроет комнату.</p>
+      ${s.domain?`<div class="actions">${button('domain','QR по имени')}${button('ip','QR по IP')}</div>`:''}
+      <p>Оба действия отключат всех игроков. Общие заметки сохранятся.</p>
+      <div class="actions">${button('rotate','Сменить код и отключить всех')}${button('stop','Закрыть комнату')}</div>
+    </section>`;
 }
 export function setupRoom(api,getCampaign){
   const dialog=document.createElement('dialog');
   dialog.id='room-panel';
-  dialog.innerHTML=`<header><h2>Игровая комната</h2>${button('close','Закрыть пульт')}</header><p role="alert"></p><form></form>`;
+  dialog.innerHTML=`<header><h2>Игровая комната</h2><button class="button" type="button" data-room="close" aria-label="Закрыть пульт" title="Закрыть пульт">×</button></header><p role="alert"></p><form></form>`;
   document.body.append(dialog);
   const form=dialog.querySelector('form'),error=dialog.querySelector('[role=alert]');
   const badge=document.createElement('button');
   badge.className='button';badge.id='room-live';badge.hidden=true;badge.dataset.roomOpen='';
   document.body.append(badge);
-  let state,busy=false;
+  let state,busy=false,section='people';
+  function select(key){
+    section=key;
+    for(const b of form.querySelectorAll('[data-section]')) b.setAttribute('aria-pressed',String(b.dataset.section===key));
+    for(const pane of form.querySelectorAll('[data-pane]')) pane.hidden=pane.dataset.pane!==key;
+  }
   async function run(type='status',extra={}){
     if(busy)return;
     busy=true;
@@ -59,10 +80,12 @@ export function setupRoom(api,getCampaign){
       badge.classList.toggle('primary',!!waiting);
       if(!dialog.open)return;
       if(type==='status'&&JSON.stringify(state)===JSON.stringify(data))return;
-      const expanded=[...form.querySelectorAll('details')].map(d=>d.open);
+      const expanded=new Set([...form.querySelectorAll('article:has(details[open])')].map(el=>el.dataset.client));
+      if(!state?.running||!data.running)section='people';
       state=data;
       form.innerHTML=data.running?controls(data):setup(data.interfaces);
-      form.querySelectorAll('details').forEach((d,i)=>d.open=!!expanded[i]);
+      for(const row of form.querySelectorAll('article'))row.querySelector('details').open=expanded.has(row.dataset.client);
+      select(section);
       if(type!=='status')error.textContent='';
     }catch(err){error.textContent=ipcMessage(err);}
     finally{busy=false;}
@@ -82,6 +105,8 @@ export function setupRoom(api,getCampaign){
     for(const b of event.target.nextElementSibling.children)b.hidden=!b.textContent.toLowerCase().includes(event.target.value.toLowerCase());
   };
   dialog.onclick=event=>{
+    const tab=event.target.closest('[data-section]');
+    if(tab)return select(tab.dataset.section);
     const b=event.target.closest('[data-room]');
     if(!b)return;
     const {room:type,id,hero}=b.dataset;
