@@ -54,6 +54,24 @@ function activity(t){
   return `<div class="actions">${user.actions.map(a=>`<button data-kind="${a}" ${attr(kind===a)}>${actions[a]}</button>`).join('')}</div>
     <form id="request">${fields}${kind==='route'?'':'<button class="primary">Отправить мастеру</button>'}</form>`;
 }
+function exchangePanel(exchange){
+  if(!exchange)return '';
+  const {pending,targets,message}=exchange;
+  let content='';
+  if(pending){
+    const id=esc(pending.id), name=esc(pending.name);
+    content=pending.incoming?`<p>${name} предлагает поменяться инициативой. Ваш итог ${pending.to} → ${pending.from}.</p>
+      <div class="actions"><button class="primary" data-exchange-accept="${id}">Подтвердить обмен</button>
+      <button data-exchange-reject="${id}">Отклонить</button></div>`:
+      `<p>Запрос для ${name}. Ваш итог ${pending.from} → ${pending.to}.</p>
+        <button data-exchange-cancel="${id}">Отозвать запрос</button>`;
+  }else if(targets.length){
+    content='<small>Выберите союзника. Обмен вступит в силу после его согласия.</small><div class="actions">'+
+      targets.map(target=>`<button data-exchange-request="${esc(target.id)}">${esc(target.name)} · ${target.total}</button>`).join('')+'</div>';
+  }
+  return content||message?`<section class="initiative-exchange"><h2>Обмен инициативой</h2>
+    ${message?`<p role="status">${esc(message)}</p>`:''}${content}</section>`:'';
+}
 function combat(){
   const {battle,initiative}=user;
   const roll=initiative?.roll;
@@ -62,8 +80,9 @@ function combat(){
     ${roll.repeated==null?'':' · переброс '+roll.repeated}
     <small>Применён ${roll.applied} ${initiative.bonus<0?'−':'+'} ${Math.abs(initiative.bonus)} = ${roll.total}</small>`:
     '<button class="primary" data-roll>Бросить инициативу</button>'}</section>`:'';
-  if(!battle)return '<h1>Инициатива</h1>'+ (prompt||'<section>Мастер ещё не открыл бой или броски инициативы.</section>');
-  return prompt+`<h1>Бой · раунд ${battle.round}</h1>`+battle.fighters.map(row=>{
+  const setup=prompt+exchangePanel(user.exchange);
+  if(!battle)return '<h1>Инициатива</h1>'+ (setup||'<section>Мастер ещё не открыл бой или броски инициативы.</section>');
+  return setup+`<h1>Бой · раунд ${battle.round}</h1>`+battle.fighters.map(row=>{
     const status=row.current?'Сейчас ходит':row.key===battle.next?'Следующий':row.key===battle.previous?'Уже ходил':'';
     const stats=[row.condition,row.armor!=null&&'КД '+row.armor,row.hp!=null&&'ОЗ '+row.hp+'/'+row.max+(row.temp?' +'+row.temp:''),row.speeds].filter(Boolean);
     return `<article class="fighter ${row.current?'active':''}"><b>${esc(row.initiative)}</b><div>
@@ -118,7 +137,7 @@ function changeEntry(old,body){
 function draw(){
   nav.hidden=false;
   nav.innerHTML=tabs.map((name,i)=>`<button data-tab="${i}" ${tab===i?'aria-current="page"':''}><b>${'⌂♟✓♙✎✧⚔'[i]}</b>${name}</button>`).join('');
-  if(user.initiative&&!user.initiative.roll||user.battle)nav.querySelector('[data-tab="6"]').classList.add('ready');
+  if(user.exchange?.pending?.incoming||user.initiative&&!user.initiative.roll||user.battle)nav.querySelector('[data-tab="6"]').classList.add('ready');
   const d=data;
   if(!tab) main.innerHTML=`<section class="hero">${photo(d.cover)}<small>${esc(user.me)}</small><h1>${esc(d.campaign)}</h1>
     ${d.time?esc(d.time.label+' · '+d.time.time):'Время не задано'}</section>
@@ -142,6 +161,7 @@ async function send(action){
     const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:token||''},
       body:JSON.stringify({...action,version:data?.version,edition:user?.edition,journalKey:user?.journalKey}),signal:controller.signal});
     if(response.status===401){reset();throw Error('Введите действующий код комнаты.');}
+    if(!response.ok&&action.type.startsWith('exchange-'))throw Error('Запрос больше недоступен. Проверьте инициативу.');
     if(!response.ok&&action.type==='roll')throw Error('Бросок уже сделан или мастер закрыл приём.');
     if(!response.ok) throw Error(response.status===429?'Слишком часто. Подождите минуту.':'Заявка недоступна. Проверьте ввод или обратитесь к мастеру.');
     const answer=await response.json();
@@ -190,6 +210,10 @@ document.addEventListener('click',e=>{
   if(d.erase)changeEntry(rows().find(n=>n.id===d.erase));
   if(d.tab){tab=Number(d.tab);draw();scrollTo(0,0);}
   if(d.kind||d.route){if(d.kind)kind=d.kind;else route=Number(d.route);draw();}
+  if(d.exchangeRequest)send({type:'exchange-request',target:d.exchangeRequest});
+  for(const [key,type] of [['exchangeAccept','exchange-accept'],['exchangeReject','exchange-reject'],['exchangeCancel','exchange-cancel']]){
+    if(d[key])send({type,request:d[key]});
+  }
   if('roll'in d&&user.initiative)send({type:'roll',ticket:user.initiative.ticket});
   if('withdraw'in d)send({type:'withdraw'});
 });

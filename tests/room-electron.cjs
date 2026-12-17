@@ -274,7 +274,8 @@ async function shot(name,root=page) {
   await click('Закрыть пульт');
   const party=(await read()).profiles[campaign].party;
   await save({type:'save-encounter',id:null,fields:{name:'Брод',levels:[5,5],groups:[
-    {side:'player',memberId:party[0].id,advantage:'advantage',quantity:1,block:{name:'Ари',armor:15,hp:30,initiativeMod:3}},
+    {side:'player',memberId:party[0].id,alert:true,advantage:'advantage',quantity:1,block:{name:'Ари',armor:15,hp:30,initiativeMod:3}},
+    {side:'player',memberId:party[1].id,initiative:25,quantity:1,block:{name:'Эйра',armor:15,hp:30}},
     {side:'enemy',quantity:1,block:{name:'Страж',armor:13,hp:15}},
     {side:'enemy',quantity:1,hidden:true,block:{name:'GM_HIDDEN',armor:11,hp:12}}]}});
   await page.reload();await click('На игре');await click('Бой');
@@ -304,12 +305,47 @@ async function shot(name,root=page) {
   await click('Бросить всем');
   await expect(find('[data-init-row="0"] [data-init-total]')).toHaveValue(String(roll.total));
   await shot('Телефон — инициатива.png',phone);
+  await click('Остановить броски с телефонов');
+  const secondWindow=app.waitForEvent('window',{timeout:6000});
+  await app.evaluate(({BrowserWindow},url)=>{
+    globalThis.allyPhone=new BrowserWindow({show:false,width:360,height:740,webPreferences:{
+      partition:'temp-room-ally',sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
+    return allyPhone.loadURL(url);
+  },ip);
+  const allyPhone=await secondWindow;
+  await allyPhone.evaluate(token=>sessionStorage.room=token,secondToken);
+  await allyPhone.reload();
+  await allyPhone.locator('nav [data-tab="6"]').click();
+  const offer=phone.locator('[data-exchange-request]');
+  const total=id=>find(`[data-init-row="${id}"] [data-init-total]`);
+  assert.equal((await post({type:'exchange-request',target:firstUser.id},secondToken)).status,400);
+  await offer.click();
+  const reject=button('Отклонить',allyPhone);
+  await expect(reject).toBeVisible();
+  const pending=(await sync()).exchange.pending.id;
+  assert.equal((await post({type:'exchange-accept',request:pending},token)).status,400);
+  await expect(total(0)).toHaveValue(String(roll.total));
+  await reject.click();
+  await expect(phone.locator('.initiative-exchange')).toContainText('Союзник отклонил запрос');
+  await expect(total(0)).toHaveValue(String(roll.total));
+  await offer.click();
+  await expect(button('Подтвердить обмен',allyPhone)).toBeVisible();
+  await shot('Телефон — запрос обмена.png',allyPhone);
+  const accepted=(await sync()).exchange.pending.id;
+  await button('Подтвердить обмен',allyPhone).click();
+  await expect(total(0)).toHaveValue('25');
+  await expect(total(1)).toHaveValue(String(roll.total));
+  assert.equal((await post({type:'exchange-accept',request:accepted},secondToken)).status,400);
+  await shot('Подготовка — обмен инициативой.png');
   await button('Начать бой',find('#entry-dialog')).click();
-  await expect(phone.locator('.fighter')).toHaveCount(2);
+  await expect(phone.locator('.fighter')).toHaveCount(3);
+  assert.equal((await sync()).exchange,null);
+  await allyPhone.close();
   const started=await sync();
   assert.equal(started.initiative,null);
   assert.doesNotMatch(JSON.stringify(started),/GM_|memberId|portraitId|block"|alwaysReady/);
-  assert.equal(started.battle.fighters.find(f=>f.name==='Ари').initiative,roll.total);
+  assert.equal(started.battle.fighters.find(f=>f.name==='Ари').initiative,25);
+  assert.equal(started.battle.fighters.find(f=>f.name==='Эйра').initiative,roll.total);
   assert.equal((await post({type:'roll',ticket},token)).status,400);
   await shot('Телефон — бой.png',phone);
   await click('Следующий ход');

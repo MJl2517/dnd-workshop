@@ -30,27 +30,48 @@ export function openInitiative(entry, name, lineup, launch, { monsterHp = false,
       (b.bonus ?? 0) - (a.bonus ?? 0) || a.id - b.id);
   };
 
-  const eligible=row=>row.side==='player'&&row.memberId&&!row.hidden&&!row.initiativeFixed&&
+  const eligible=row=>row.side==='player'&&row.memberId&&!row.hidden&&
     rows.filter(other=>other.memberId===row.memberId).length===1;
   const phase=crypto.randomUUID();
-  let unlisten, enabled=false;
+  const connected=campaign&&rows.some(eligible)&&$('#room-live')?.hidden===false;
+  const handled=new Set();
+  let unlistenExchange,unlistenRoll,enabled=false,closing=false,published=false;
+  function applyPhoneExchange(pair){
+    if(pair.phase!==phase||handled.has(pair.id))return;
+    handled.add(pair.id);
+    const from=rowFor(pair.source),to=rowFor(pair.target);
+    if(!from||!to||affected(from.id)||affected(to.id)||!canExchange(from,to)||
+       total(from)!==pair.sourceTotal||total(to)!==pair.targetTotal||!valid(from)||!valid(to))return;
+    exchanges.push({source:from.id,target:to.id});
+    choosing=null;
+  }
   function broadcast(){
-    if(!enabled)return;
-    const available=rows.filter(row=>eligible(row)&&!affected(row.id)&&!row.manual&&!row.byMaster);
-    window.workshop.room({type:'initiative',campaign,phase,rows:available.map(row=>({
+    if(!connected||closing)return;
+    published=true;
+    const available=enabled?rows.filter(row=>eligible(row)&&!row.initiativeFixed&&!affected(row.id)&&!row.manual&&!row.byMaster):[];
+    const candidates=rows.filter(row=>eligible(row)&&!affected(row.id)&&valid(row))
+      .map(row=>({id:row.id,memberId:row.memberId,name:row.name,side:row.side,alert:row.alert,
+        hp:row.hp,escaped:row.escaped,effects:row.effects,initiative:total(row)}));
+    window.workshop.room({type:'initiative',campaign,phase,candidates,handled:[...handled],rows:available.map(row=>({
       memberId:row.memberId,id:row.id,bonus:row.bonus??0,mode:row.mode,alwaysReady:!!row.alwaysReady,roll:row.fromPhone?row.rolled:null
     }))}).then(ok=>{if(!ok) stopRolls();}).catch(stopRolls);
   }
   function stopRolls(){
     if(!enabled)return;
     enabled=false;
-    unlisten?.();
+    unlistenRoll?.();
     toggle.setAttribute('aria-pressed','false');
     toggle.textContent='Разрешить броски с телефонов';
-    window.workshop.room({type:'initiative',campaign,phase}).catch(()=>{});
+  }
+  function closePhase(){
+    if(!published)return Promise.resolve([]);
+    published=false;
+    unlistenRoll?.();
+    unlistenExchange?.();
+    return window.workshop.room({type:'initiative',campaign,phase}).catch(()=>[]);
   }
   entry.open({
-    onClose:stopRolls,
+    onClose:()=>{closing=true;closePhase();},
     title: 'Порядок инициативы', context: name, caption: 'Начать бой', wideLayout: true,
     fields: `<div class="initiative-prep">
       <div class="actions initiative-prep-tools"><button class="button" type="button" data-init-all>${icon('swords')}Бросить всем</button>
@@ -65,11 +86,15 @@ export function openInitiative(entry, name, lineup, launch, { monsterHp = false,
       </section>
       <div data-init-rows class="initiative-prep-list" aria-label="Участники"></div>
     </div>`,
-    submit(values) {
+    async submit(values) {
+      if(closing)return;
       if (choosing !== null) { entry.reportError('Завершите или отмените выбор союзника.'); return; }
       if (rows.some(row => row.needsRoll)) { entry.reportError('Бросьте инициативу после смены режима или введите итог вручную.'); return; }
       if (!rows.every(valid)) { entry.reportError('Укажите инициативу от −99 до 99 у каждого участника.'); return; }
-      stopRolls();
+      closing=true;
+      const confirmed=await closePhase();
+      if(Array.isArray(confirmed))confirmed.forEach(applyPhoneExchange);
+      if(!entry.isOpen()||!form.contains(box))return;
       launch(rows.map(row => ({ id: row.id, initiative: total(row), mode: row.mode,
         ...(row.rolled ? { roll: row.rolled } : {}) })),
         exchanges, values.has('rollMonsters'));
@@ -81,14 +106,20 @@ export function openInitiative(entry, name, lineup, launch, { monsterHp = false,
   const query = form.querySelector('[data-init-ally-search]');
 
   const toggle=form.querySelector('[data-init-phone]');
-  if(campaign&&rows.some(eligible)&&$('#room-live')?.hidden===false){
+  if(connected){
+    unlistenExchange=window.workshop.onRoomExchange(pair=>{
+      applyPhoneExchange(pair);
+      draw();
+    });
+  }
+  if(connected&&rows.some(row=>eligible(row)&&!row.initiativeFixed)){
     toggle.hidden=false;
     toggle.onclick=()=>{
-      if(enabled)return stopRolls();
+      if(enabled){stopRolls();broadcast();return;}
       enabled=true;
       toggle.textContent='Остановить броски с телефонов';
       toggle.setAttribute('aria-pressed','true');
-      unlisten=window.workshop.onRoomRoll(event=>{
+      unlistenRoll=window.workshop.onRoomRoll(event=>{
         const row=rowFor(event.id);
         if(!enabled||event.phase!==phase||!row||row.mode!==event.mode||row.manual||row.byMaster||affected(row.id))return;
         row.value=String(event.roll.total);

@@ -1,3 +1,4 @@
+import {roomExchanges} from './exchanges.mjs';
 import {initiativeModes,initiativeRoll} from '../battle/initiative.mjs';
 import {createHash} from 'node:crypto';
 import {listen,code,key,invite,interfaces} from './server.mjs';
@@ -15,17 +16,24 @@ function integer(n,min,max){check(Number.isInteger(n)&&n>=min&&n<=max);return n;
 
 export function gameRoom(owner,read,db,display,portraits,commit){
   let room,opening=false;
+  const swaps=roomExchanges(pair=>owner.webContents.send('workshop:room-exchange',pair));
   const profile=()=>read().profiles[read().context.campaign];
   const party=()=> (profile()?.party??[]).filter(hero=>profile().partyDetails?.[hero.id]?.present!==false);
   const notify=()=>{if(!owner.isDestroyed()) owner.webContents.send('workshop:room-update');};
   function stop(){
     const old=room;
+    swaps.close(old?.prep?.id);
     room=null;
     old?.server.close();
     if(old&&!owner.isDestroyed()) display.invitation(null).catch(()=>{});
     notify();
   }
   owner.on('closed',stop);
+  owner.webContents.on('did-start-loading',()=>{
+    if(!room?.prep)return;
+    swaps.close(room.prep.id);
+    room.prep=null;
+  });
   function clean(){
     if(!room) return;
     if(room.campaign!==read().context.campaign) return stop();
@@ -120,6 +128,7 @@ export function gameRoom(owner,read,db,display,portraits,commit){
   function reconcile(){
     clean();
     if(!room) return;
+    if(room.prep) swaps.update(room.prep.id,room.prep.candidates,[...room.users.values()]);
     for(const u of room.users.values()) if(u.request){
       try{validate(u,u.request);}catch{u.request=null;u.result='Условия изменились. Подайте заявку заново.';notify();}
     }
@@ -152,7 +161,7 @@ export function gameRoom(owner,read,db,display,portraits,commit){
     // Never put owner-specific permissions in the shared map snapshot.
     const slot=room.prep?.slots.get(user.hero);
     const initiative=slot?{ticket:slot.ticket,mode:initiativeModes[slot.mode],bonus:slot.bonus,roll:slot.roll}:null;
-    return {battle:display.roomBattle(),initiative,journalKey:user.journalKey,edition:room.edition,
+    return {battle:display.roomBattle(),initiative,exchange:swaps.view(user),journalKey:user.journalKey,edition:room.edition,
       entries:a.edition===room.edition&&a.journalKey===user.journalKey?null:
         room.entries.map(({id,author,hero,body})=>({id,author,body,mine:hero===user.hero})),
       approved:true,me:party().find(h=>h.id===user.hero).name,actions:allowed(user,t),
@@ -179,7 +188,9 @@ export function gameRoom(owner,read,db,display,portraits,commit){
     if(!user) return;
     user.seen=Date.now();
     if(!user.approved) return {approved:false};
-    if(a.type==='roll'){
+    if(['exchange-request','exchange-accept','exchange-reject','exchange-cancel'].includes(a.type)){
+      check(swaps.act(user,a));
+    }else if(a.type==='roll'){
       // The phone supplies only its one-use ticket. All dice and modifiers come from the GM.
       const slot=room.prep?.slots.get(user.hero);
       check(slot&&a.ticket===slot.ticket&&!slot.roll);
@@ -231,10 +242,12 @@ export function gameRoom(owner,read,db,display,portraits,commit){
     if(a.type==='initiative'){
       if(!room)return false;
       if(!a.rows){
-        if(room.prep?.id===a.phase)room.prep=null;
-        return true;
+        if(room.prep?.id!==a.phase)return [];
+        room.prep=null;
+        return swaps.close(a.phase);
       }
-      check(typeof a.phase==='string'&&Array.isArray(a.rows)&&a.rows.length<=200);
+      check(typeof a.phase==='string'&&Array.isArray(a.rows)&&a.rows.length<=200&&
+        Array.isArray(a.candidates)&&a.candidates.length<=200);
       const old=room.prep?.id===a.phase?room.prep.slots:new Map();
       const slots=new Map();
       for(const row of a.rows){
@@ -243,7 +256,9 @@ export function gameRoom(owner,read,db,display,portraits,commit){
         const prior=old.get(row.memberId);
         slots.set(row.memberId,prior?.mode===row.mode&&prior.id===row.id?prior:{...row,ticket:key()});
       }
-      room.prep={id:a.phase,slots};
+      const candidates=a.candidates.filter(row=>party().some(hero=>hero.id===row.memberId));
+      room.prep={id:a.phase,slots,candidates};
+      swaps.update(a.phase,candidates,[...room.users.values()],a.handled);
       return true;
     }
     if(a.type==='start'){
@@ -260,7 +275,7 @@ export function gameRoom(owner,read,db,display,portraits,commit){
       const users=[...room.users.values()], u=users.find(user=>user.id===a.id);
       if(a.type==='stop') {stop();return status();}
       if(a.type==='invite') {check([null,'ip','domain'].includes(a.mode));await invitation(a.mode);}
-      else if(a.type==='rotate'){check(display.status()?.kind!=='combat');room.prep=null;room.aliases.clear();room.pin=code();room.users.clear();room.guide=null;await invitation(room.server.alias?'domain':'ip');}
+      else if(a.type==='rotate'){check(display.status()?.kind!=='combat');swaps.close(room.prep?.id);room.prep=null;room.aliases.clear();room.pin=code();room.users.clear();room.guide=null;await invitation(room.server.alias?'domain':'ip');}
       else if(a.type==='lock') room.locked=!room.locked;
       else if(a.type==='npcs') room.npcs=!room.npcs;
       else if(a.type==='block'||a.type==='share'){

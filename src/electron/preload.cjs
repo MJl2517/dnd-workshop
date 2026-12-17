@@ -13,6 +13,11 @@ contextBridge.exposeInMainWorld('workshop', {
   stock: action => ipcRenderer.invoke('workshop:stock', action),
   pointcrawl: action => ipcRenderer.invoke('workshop:pointcrawl', action),
   room: action=>ipcRenderer.invoke('workshop:room',action),
+  onRoomExchange:callback=>{
+    const receive=(_,pair)=>callback(pair);
+    ipcRenderer.on('workshop:room-exchange',receive);
+    return ()=>ipcRenderer.removeListener('workshop:room-exchange',receive);
+  },
   onRoomRoll: callback=>{
     const receive=(_,roll)=>callback(roll);
     ipcRenderer.on('workshop:room-roll',receive);
