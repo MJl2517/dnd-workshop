@@ -69,6 +69,11 @@ function areasOverlap(a,b) {
   return a.some(p=>relation(b,p)===1)||b.some(p=>relation(a,p)===1)||enters(a,b)||enters(b,a);
 }
 
+export function overlappingNeighbors(points,regions) {
+  const box=bounds({points});
+  return regions.filter(row=>near(box,bounds(row))&&areasOverlap(points,row.points));
+}
+
 export function conflicts(regions,changed=null) {
   const boxes=regions.map(bounds);
   return regions.flatMap((a,i)=>regions.slice(i+1).flatMap((b,j)=>

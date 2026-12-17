@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {fitRegion} from '../src/features/pointcrawl/fit.mjs';
 import {blankMap,readMap} from '../src/features/pointcrawl/graph.mjs';
 import {conflicts,insertVertex,linkBorders,moveVertex,regionFor,relation,removeVertex,sharedBorders,snapContour} from '../src/features/pointcrawl/geometry.mjs';
 import {initialJourney,publicMap,routeEstimate} from '../src/features/pointcrawl/journey.mjs';
@@ -101,4 +102,30 @@ test('route labels honor directions, actual local minutes and public visibility'
   assert.match(svg,/≈ 17 мин/);
   assert.doesNotMatch(svg,/7320|hidden|≈ 2 ч 2 мин/);
   assert.match(svg,/pc-party-token.*Партия здесь/);
+});
+
+test('drawing across a jagged edge and a second neighbor preserves their shape',()=>{
+  const ridge=region('ridge',[p(100,100),p(500,100),p(615,190),p(465,260),p(510,500),p(100,500)]);
+  const north=region('north',box(700,100,100,100));
+  const map={...template,regions:[ridge,north]};
+  const snapshot=structuredClone(map);
+  const clicks=box(400,150,500,250).reverse();
+  const fitted=fitRegion(clicks,map);
+  assert.deepEqual(map,snapshot);
+  assert.equal(clicks.length,4);
+  assert.ok(fitted.some(v=>v.x===615&&v.y===190));
+  assert.ok(fitted.some(v=>v.x===465&&v.y===260));
+  const saved=readMap({...map,regions:[...map.regions,region('new',fitted)]},{before:map});
+  assert.deepEqual(conflicts(saved.regions),[]);
+  assert.equal(relation(fitted,p(750,175)),-1);
+  assert.equal(relation(fitted,p(750,275)),1);
+  assert.ok(sharedBorders(saved.regions).filter(b=>b.owners.length===2).length>=6);
+});
+test('fit keeps touching outlines and rejects empty, split, holed or crossed drawings',()=>{
+  const map={...template,regions:[west]};
+  assert.equal(fitRegion(east.points,map),east.points);
+  assert.throws(()=>fitRegion(box(120,120,100,100),map),/занят/);
+  assert.throws(()=>fitRegion(box(20,150,600,100),map),/несколько/);
+  assert.throws(()=>fitRegion(box(20,20,600,600),map),/целый регион/);
+  assert.throws(()=>fitRegion([p(0,0),p(600,600),p(0,600),p(600,0)],map),/сам себя/);
 });

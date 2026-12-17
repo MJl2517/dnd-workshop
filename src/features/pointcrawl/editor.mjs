@@ -1,5 +1,6 @@
 import { $, encode, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
 import { illustrationBrief, readMap } from './graph.mjs';
+import { fitRegion } from './fit.mjs';
 import { drawMap, paintPng } from './drawing.mjs';
 import { paceNames, terrains } from './rules.mjs';
 import { attachFields, setupAttachments, locationLinks } from './materials.mjs';
@@ -80,15 +81,25 @@ export function setupEditor({entry, getProfile, files, changeMap, render, catalo
   function draw() {
     if(!live()||!svg) return;
     svg.setAttribute('viewBox',`${offset.x} ${offset.y} ${draft.width/zoom} ${draft.height/zoom}`);
-    const regionDraft=tool==='region'&&points.length?snapContour([...points,...(hover?[hover]:[])],
-      draft.regions.filter(row=>row.id!==reshape),snapRadius(),false):null;
+    let regionDraft,outline,problem;
+    if(tool==='region'&&points.length) {
+      const snapped=regionPoints();
+      regionDraft=snapped;
+      if(points.length>=3&&!reshape) {
+        try {
+          outline=fitRegion(snapped,draft);
+          regionDraft=[];
+        } catch(error) {problem=error.message;}
+      }
+      if(hover) regionDraft=[...regionDraft,...(outline?[snapped.at(-1)]:[]),hover];
+    }
     if(conflictRegions!==draft.regions) {
       conflictRegions=draft.regions;
       existingConflicts=conflicts(conflictRegions);
     }
     const drafting=regionDraft ?? (from?[draft.nodes.find(row=>row.id===from),...points].filter(Boolean):points);
     svg.dataset.invalid=String(Boolean(preview?.error));
-    svg.innerHTML=drawMap(preview?.map ?? draft,{journey:getProfile().pointcrawl ?? {},background,selected,drafting,labelRatio:.67,edit:tool==='select',
+    svg.innerHTML=drawMap(preview?.map ?? draft,{journey:getProfile().pointcrawl ?? {},background,selected,drafting,outline,labelRatio:.67,edit:tool==='select',
       selectedVertex:preview?.vertex ?? vertexIndex,conflicted:existingConflicts.flat().map(row=>row.id)});
     host.querySelector('[data-pc-legacy-warning]').textContent=existingConflicts.length?overlapMessage(existingConflicts[0]):'';
     host.querySelector('[data-pc-dirty]').textContent=dirty ? 'Есть несохранённые изменения' : 'Схема сохранена';
@@ -97,7 +108,7 @@ export function setupEditor({entry, getProfile, files, changeMap, render, catalo
     help.textContent={
       select:selected?.kind==='region'?'«+» добавляет вершину. Перетащите её или выберите и нажмите Delete.':'',
       node:'Щёлкните по холсту, чтобы поставить центр узла.',
-      region:'Вершины прилипают к соседним границам. Enter — замкнуть, Backspace — убрать последнюю.',
+      region:problem || (reshape?'Замените контур. ':'Можно заходить на соседей. Заливка показывает итог. ')+'Enter — замкнуть, Backspace — шаг назад.',
       route:from?'Щёлкайте изгибы, затем узел назначения.':'Выберите узел отправления.',
       note:'Щёлкните место для заметки мастера.'
     }[tool];
@@ -482,11 +493,14 @@ export function setupEditor({entry, getProfile, files, changeMap, render, catalo
       finally{button.disabled=false;}
     });
   }
+  function regionPoints() {
+    return snapContour(points,draft.regions.filter(row=>row.id!==reshape),snapRadius(),points.length>=3);
+  }
   function finish() {
     if(tool!=='region'||points.length<3) return;
-    const shape=snapContour(points,draft.regions.filter(row=>row.id!==reshape),snapRadius());
     const old=draft.regions.find(row=>row.id===reshape);
     try {
+      const shape=old?regionPoints():fitRegion(regionPoints(),draft);
       if(old) {
         replaceContours(linkBorders(draft.regions.map(row=>row===old?{...row,points:shape}:row),new Set([old.id])));
         setTool('select');choose('region',old.id);

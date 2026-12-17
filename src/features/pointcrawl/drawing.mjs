@@ -52,7 +52,7 @@ function routeLabel(points,estimate,marker,offset) {
     text-anchor="middle" aria-label="${encode(hint+': '+label)}">${encode(label)}<title>${hint}</title></text>`;
 }
 
-export function drawMap(map,{background,current,selected,journey,drafting,brief=false,labelRatio=1,partyMinimum=0,routeOffset=-11,edit=false,selectedVertex,conflicted=[]}={}) {
+export function drawMap(map,{background,current,selected,journey,drafting,outline,brief=false,labelRatio=1,partyMinimum=0,routeOffset=-11,edit=false,selectedVertex,conflicted=[]}={}) {
   const scale=Math.max(map.width,map.height)/1000;
   const marker=scale*labelRatio;
   const nodes=new Map(map.nodes.map((node,index)=>[nodeKey(node,index),node]));
@@ -108,6 +108,8 @@ export function drawMap(map,{background,current,selected,journey,drafting,brief=
       </g>`;
     }).join('')}
     ${insert || ''}${handles || ''}${partyToken(nodes.get(current),map,scale,partyMinimum)}
+    ${outline?`<polygon class="pc-fit" points="${pointString(outline)}" fill="#70e5bb" fill-opacity=".29" stroke="#92ffda" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+      ${outline.map(p=>`<circle class="pc-vertex" cx="${p.x}" cy="${p.y}" r="${5*scale}"/>`).join('')}`:''}
     ${drafting?.length?`<polyline class="pc-draft-line" points="${pointString(drafting)}" vector-effect="non-scaling-stroke"/>
       ${drafting.map(point=>`<circle class="pc-vertex" cx="${point.x}" cy="${point.y}" r="${8*scale}"/>`).join('')}`:''}`;
 }

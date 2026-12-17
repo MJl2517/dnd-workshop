@@ -76,6 +76,11 @@ async function point(x,y) {
 async function polygon(title,coords,neighbor,terrain) {
   await click('Регион');
   for(const [x,y] of coords) await point(x,y);
+  if(neighbor) {
+    const left=await find('.pc-fit').evaluate(el=>el.getBBox().x);
+    assert.ok(Math.abs(left-640)<4);
+    await shot('Подгонка региона.png');
+  }
   await click('Замкнуть контур');
   await form('title').fill(title);
   if(title==='Лесной остров') {
@@ -412,7 +417,7 @@ async function inspectCanvas(width,height,zoom) {
   await expect(find('.pc-full-editor')).toHaveCount(0);
   await click('Переправа у Пепельных высот Из ольхового леса через сторожевую дорогу.');
   await polygon('Ольховый лес',[[100,205],[640,205],[640,720],[125,720]]);
-  await polygon('Пепельные высоты',[[645,320],[1440,260],[1450,650],[644,610]],'Ольховый лес','mountains');
+  await polygon('Пепельные высоты',[[520,320],[1440,260],[1450,650],[520,610]],'Ольховый лес','mountains');
   await polygon('Лесной остров',[[1030,630],[920,815],[1205,825]]);
   await node('Туманная пристань',320,400,'Ольховый лес',{assets:['Карта переправы','Ари Смотритель','Тестовый ветер']});
   await node('Каменная застава',1140,420,'Пепельные высоты');

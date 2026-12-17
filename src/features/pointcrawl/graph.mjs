@@ -27,7 +27,7 @@ const entity = value => ({id:id(value?.id),title:text(value.title,10000,true),
 
 export const contains=(points,point)=>relation(points,point)===1;
 
-function polygon(values,canvas) {
+export function polygon(values,canvas) {
   const points=list(values,150).map(p=>coordinate(p,canvas));
   need(points.length>=3,'У региона должно быть хотя бы три вершины.');
   let area = 0;
