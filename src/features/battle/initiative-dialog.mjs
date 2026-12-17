@@ -1,3 +1,4 @@
+import { loadPortraits, portraitImage } from '../../renderer/ui/portrait.mjs';
 import { $, encode, icon } from '../../renderer/ui/markup.mjs';
 import { applyInitiativeExchanges, canExchange, initiativeModes, initiativeRoll } from './initiative.mjs';
 
@@ -145,6 +146,7 @@ export function openInitiative(entry, name, lineup, launch, { monsterHp = false,
   }
 
   function draw(focus) {
+    const positions=new Map([...box.children].map(card=>[card.dataset.initRow,card.offsetTop]));
     const queue = projected();
     box.innerHTML = queue.map((row, index) => {
       const locked = affected(row.id);
@@ -152,11 +154,11 @@ export function openInitiative(entry, name, lineup, launch, { monsterHp = false,
       const hasAlly = queue.some(target => valid(target) && canExchange(row, target));
       const modes = Object.entries(initiativeModes).map(([mode, label]) =>
         `<option value="${mode}" ${mode === row.mode ? 'selected' : ''}>${label}</option>`).join('');
-      return `<article data-init-row="${row.id}" class="initiative-prep-card${locked ? ' exchanged' : ''}">
+      return `<article data-init-row="${row.id}" class="initiative-prep-card${row.fromPhone ? ' phone-roll' : ''}${locked ? ' exchanged' : ''}">
         <strong class="initiative-rank">${index + 1}</strong>
-        <div class="initiative-participant"><strong>${encode(row.name)}</strong>
+        <div class="initiative-participant">${portraitImage(row.portraitId)}<strong>${encode(row.name)}</strong>
           <p class="caption">${encode(row.role)}${lair ? '' : ` · мод. ${row.bonus >= 0 ? '+' : ''}${row.bonus ?? 0}`}
-          ${row.alwaysReady ? ' · Всегда начеку' : ''}${locked ? ' · Обмен' : ''}${row.fromPhone?' · Бросок игрока':''}</p>
+          ${row.alwaysReady ? ' · Всегда начеку' : ''}${locked ? ' · Обмен' : ''}${row.fromPhone?'<span class="phone-credit"> · Бросок игрока</span>':''}</p>
           ${row.rolled ? initiativeDiceMarkup(row.rolled, row.bonus ?? 0) :
             row.needsRoll ? '<span class="initiative-dice">Бросьте в новом режиме.</span>' : ''}
         </div>
@@ -171,6 +173,13 @@ export function openInitiative(entry, name, lineup, launch, { monsterHp = false,
         ${pets.filter(pet => pet.ownerId === row.id).map(pet => `<p class="caption initiative-pet-line">${encode(pet.name)} · сразу после хозяина</p>`).join('')}
       </article>`;
     }).join('');
+    loadPortraits(box);
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      for(const card of box.children){
+        const dy=positions.get(card.dataset.initRow)-card.offsetTop;
+        if(dy)card.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{duration:260,easing:'ease-out'});
+      }
+    }
     form.querySelector('[data-init-undo]').hidden = !exchanges.length;
     drawChoices();
     broadcast();
@@ -193,6 +202,9 @@ export function openInitiative(entry, name, lineup, launch, { monsterHp = false,
     if (target.matches('[data-init-total]')) {
       row.value = target.value;
       row.manual = true;row.fromPhone=false;
+      const card=target.closest('[data-init-row]');
+      card.classList.remove('phone-roll');
+      card.querySelector('.phone-credit')?.remove();
       broadcast();
       row.needsRoll = false;
       delete row.rolled;

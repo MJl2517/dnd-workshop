@@ -4,12 +4,17 @@ import {isIPv4} from 'node:net';
 import {lookup} from 'node:dns/promises';
 import {randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
+import {statusIcons} from '../battle/effects.mjs';
 import QRCode from './qr/index.js';
 
 const files=new Map([['/','phone.html','text/html'],['/phone.css','phone.css','text/css'],['/phone.js','phone.js','text/javascript']].map(
   ([url,name,mime])=>[url,[mime+'; charset=utf-8',readFileSync(new URL(name,import.meta.url))]]));
+for (const icon of new Set(Object.values(statusIcons))) {
+  const path = new URL('../battle/statuses/' + icon + '.svg', import.meta.url);
+  files.set('/statuses/' + icon + '.svg', ['image/svg+xml', readFileSync(path)]);
+}
 export const key=()=>randomBytes(24).toString('base64url');
-export const code=()=>randomBytes(5).toString('hex').toUpperCase();
+export const code=()=>randomBytes(3).toString('hex').toUpperCase();
 export function interfaces(){
   return Object.entries(networkInterfaces()).flatMap(([name,rows])=>rows.filter(i=>isIPv4(i.address)&&
     (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(i.address)||i.address==='127.0.0.1'))
@@ -45,7 +50,7 @@ export async function listen({address,domain='',port},dispatch,resolve=lookup) {
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
-    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'");
+    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'");
     const remote=req.socket.remoteAddress, host='http://'+req.headers.host;
     if(!isIPv4(remote)||((ipNumber(remote)^ipNumber(address))&ipNumber(local.netmask))!==0||
        !(host===ip||alias&&host===alias)) return send(403,{});

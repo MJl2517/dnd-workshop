@@ -151,3 +151,8 @@
   .initiative-prep-card > label:last-of-type { grid-column: 3; grid-row: 2; }
   .initiative-row-tools, .initiative-pet-line { grid-column: 2 / -1; }
 }
+
+.initiative-participant .combat-portrait {float:left;width:44px;height:50px;object-fit:cover;border-radius:6px;margin-right:10px}
+.initiative-prep-card.phone-roll {background:linear-gradient(100deg,#20473b,#182923);box-shadow:inset 4px 0 #83dcb8}
+.phone-roll .initiative-rank,.phone-credit {color:#9df2cc}
+.phone-roll .initiative-rank {background:#62c89d24}

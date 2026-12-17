@@ -228,8 +228,10 @@ export function playerDisplay(owner) {
     },
     roomBattle(){
       if(active?.kind!=='combat'||!presentingBattle())return null;
-      const {round,fighters,previous,current,next}=combat.payload;
-      return {round,previous,current,next,fighters:fighters.map(({portrait,impact,...publicRow})=>publicRow)};
+      const {round,fighters,previous,current,next,portraits}=combat.payload;
+      return {round,previous,current,next,portraits,fighters:fighters.map(({impact,effects,...publicRow})=>({
+        ...publicRow, effects:effects.map(({icon,label,remaining})=>({icon,label,remaining}))
+      }))};
     },
     roomMap(){
       if(active?.kind!=='pointcrawl'||!map||!on('map')||hub.layout.panels.map.hidden) return;

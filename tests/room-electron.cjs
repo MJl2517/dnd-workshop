@@ -85,6 +85,7 @@ async function shot(name,root=page) {
   await expect.poll(()=>player.locator('#room-invite img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(50);
   await shot('Комната — вход.png',player);
   const {ip,pin}=await room('status');
+  assert.match(pin,/^[A-F0-9]{6}$/);
   if(process.env.WORKSHOP_JSQR){
     const decode=require(process.env.WORKSHOP_JSQR);
     const pixels=await app.evaluate(({nativeImage},b64)=>{
@@ -273,10 +274,11 @@ async function shot(name,root=page) {
   assert.equal((await read()).profiles[campaign].pointcrawl.world,39600);
   await click('Закрыть пульт');
   const party=(await read()).profiles[campaign].party;
+  const portraitId=await page.evaluate(async()=> (await window.workshop.combatPortrait({type:'pick'})).id);
   await save({type:'save-encounter',id:null,fields:{name:'Брод',levels:[5,5],groups:[
-    {side:'player',memberId:party[0].id,alert:true,advantage:'advantage',quantity:1,block:{name:'Ари',armor:15,hp:30,initiativeMod:3}},
+    {side:'player',portraitId,memberId:party[0].id,alert:true,advantage:'advantage',quantity:1,block:{name:'Ари',armor:15,hp:30,initiativeMod:3}},
     {side:'player',memberId:party[1].id,initiative:25,quantity:1,block:{name:'Эйра',armor:15,hp:30}},
-    {side:'enemy',quantity:1,block:{name:'Страж',armor:13,hp:15}},
+    {side:'enemy',portraitId,quantity:1,block:{name:'Страж',armor:13,hp:15}},
     {side:'enemy',quantity:1,hidden:true,block:{name:'GM_HIDDEN',armor:11,hp:12}}]}});
   await page.reload();await click('На игре');await click('Бой');
   await click('Заготовки и бои');
@@ -298,6 +300,8 @@ async function shot(name,root=page) {
   assert.equal(roll.total,Math.max(...roll.dice)+3);
   assert.equal((await post({type:'roll',ticket},token)).status,400);
   await expect(find('[data-init-row="0"]')).toContainText('Бросок игрока');
+  await expect(find('[data-init-row="0"].phone-roll img')).toBeVisible();
+  await expect(find('[data-init-row="2"] img')).toBeVisible();
   await click('Остановить броски с телефонов');
   await click('Разрешить броски с телефонов');
   const once=(await sync()).initiative;
@@ -347,6 +351,16 @@ async function shot(name,root=page) {
   assert.equal(started.battle.fighters.find(f=>f.name==='Ари').initiative,25);
   assert.equal(started.battle.fighters.find(f=>f.name==='Эйра').initiative,roll.total);
   assert.equal((await post({type:'roll',ticket},token)).status,400);
+  const guard=(await read()).profiles[campaign].battle.order.find(f=>f.name==='Страж');
+  await save({type:'battle-display-options',fields:{enemyNames:false,playerHp:true}});
+  await save({type:'hp',id:guard.id,delta:-9});
+  await save({type:'add-fighter-effect',id:guard.id,label:'Распластанный',standard:true,visible:true,rounds:2});
+  const wounded=phone.locator('.fighter.wounded');
+  await expect(wounded).toContainText('Противник');
+  await expect(wounded.locator('.condition')).toHaveText('Распластанный · 2 раунда');
+  await expect.poll(()=>wounded.locator('img').evaluateAll(images=>images.filter(img=>img.naturalWidth>0).length)).toBe(2);
+  await expect(phone.locator('.fighter>img')).toHaveCount(2);
+  assert.doesNotMatch(JSON.stringify((await sync()).battle),/Страж|GM_HIDDEN|конец хода/);
   await shot('Телефон — бой.png',phone);
   await click('Следующий ход');
   await expect.poll(async()=>(await sync()).battle.current).not.toBe(started.battle.current);

@@ -161,7 +161,16 @@ export function gameRoom(owner,read,db,display,portraits,commit){
     // Never put owner-specific permissions in the shared map snapshot.
     const slot=room.prep?.slots.get(user.hero);
     const initiative=slot?{ticket:slot.ticket,mode:initiativeModes[slot.mode],bonus:slot.bonus,roll:slot.roll}:null;
-    return {battle:display.roomBattle(),initiative,exchange:swaps.view(user),journalKey:user.journalKey,edition:room.edition,
+    const battle=display.roomBattle();
+    // Send only the current public gallery, once per change and per phone.
+    const pictures=battle?.portraits ?? [];
+    if(!room.pictures || room.pictures.length!==pictures.length ||
+      pictures.some((url,index)=>url!==room.pictures[index])){
+      room.pictures=pictures;
+      room.gallery=key();
+    }
+    if(battle && a.gallery===room.gallery)delete battle.portraits;
+    return {battle,gallery:room.gallery,initiative,exchange:swaps.view(user),journalKey:user.journalKey,edition:room.edition,
       entries:a.edition===room.edition&&a.journalKey===user.journalKey?null:
         room.entries.map(({id,author,hero,body})=>({id,author,body,mine:hero===user.hero})),
       approved:true,me:party().find(h=>h.id===user.hero).name,actions:allowed(user,t),

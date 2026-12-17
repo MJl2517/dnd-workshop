@@ -22,7 +22,7 @@ export function publicCombat(battle, readPortrait = () => null, publicKey = (_id
     const { side } = fighter;
     const identity = canIdentify(fighter);
     let portrait;
-    if (fighter.portraitId && identity) {
+    if (fighter.portraitId) {
       const id = fighter.portraitId;
       if (!slots.has(id)) {
         const bytes = readPortrait(id);

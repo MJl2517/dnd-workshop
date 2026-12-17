@@ -33,3 +33,11 @@ nav button.ready{box-shadow:inset 0 2px #e8be88}
 .fighter h3{margin:0}
 .fighter.active{border-color:#e8be88;background:linear-gradient(110deg,#493821,#252619)}
 [data-roll]{width:100%;margin-top:12px}
+
+.fighter>img{width:54px;height:62px;flex:none;object-fit:cover}
+.fighter>div{min-width:0}
+.fighter.wounded{background:linear-gradient(115deg,#512627,#241b1e);border-color:#a34d48}
+.fighter.wounded h3,.fighter.wounded small{color:#ffb5a7}
+.fighter.active{box-shadow:inset 4px 0 #f4c278;border-color:#f4c278}
+.fighter .condition{display:inline-flex;align-items:center;gap:6px;max-width:100%;margin:5px 5px 0 0;padding:4px 6px;background:#0a1012aa;border-radius:6px;color:#ffe4b9;font-size:13px}
+.condition img{width:23px;height:23px;flex:none;filter:brightness(0) invert(1);border-radius:0}

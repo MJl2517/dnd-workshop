@@ -11,7 +11,7 @@ const attr=bool=>bool?'aria-pressed="true"':'';
 function login(){
   nav.hidden=true;
   main.innerHTML=`<section><small>За одним столом</small><h1>Игровая комната</h1>
-   <form id="login"><label>Код с экрана игроков<input name="pin" maxlength="10" required autocomplete="off" value="${esc(pin)}"></label>
+   <form id="login"><label>Код с экрана игроков<input name="pin" maxlength="6" minlength="6" autocapitalize="characters" required autocomplete="off" value="${esc(pin)}"></label>
    <button class="primary">Продолжить</button></form></section>`;
 }
 function choose(){
@@ -72,6 +72,26 @@ function exchangePanel(exchange){
   return content||message?`<section class="initiative-exchange"><h2>Обмен инициативой</h2>
     ${message?`<p role="status">${esc(message)}</p>`:''}${content}</section>`:'';
 }
+const plural = new Intl.PluralRules('ru');
+const rounds = {one:'раунд',few:'раунда',many:'раундов'};
+let gallery=[];
+function statusChip({icon,label,remaining}){
+  const duration=remaining==null?'':' · '+remaining+' '+rounds[plural.select(remaining)];
+  const image=icon?`<img src="/statuses/${esc(icon)}.svg" alt="">`:'';
+  return `<span class="condition">${image}${esc(label)}${duration}</span>`;
+}
+function drawCombat(){
+  const previous=new Map([...main.querySelectorAll('.fighter')].map(card=>[card.dataset.key,card]));
+  main.innerHTML=combat();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(const card of main.querySelectorAll('.fighter')){
+    const prior=previous.get(card.dataset.key);
+    const entering=card.classList.contains('active')&&!prior?.classList.contains('active');
+    if(entering||!prior)card.animate([
+      {transform:'translateX(-10px)',opacity:.55},{transform:'none',opacity:1}
+    ],{duration:320,easing:'ease-out'});
+  }
+}
 function combat(){
   const {battle,initiative}=user;
   const roll=initiative?.roll;
@@ -85,9 +105,11 @@ function combat(){
   return setup+`<h1>Бой · раунд ${battle.round}</h1>`+battle.fighters.map(row=>{
     const status=row.current?'Сейчас ходит':row.key===battle.next?'Следующий':row.key===battle.previous?'Уже ходил':'';
     const stats=[row.condition,row.armor!=null&&'КД '+row.armor,row.hp!=null&&'ОЗ '+row.hp+'/'+row.max+(row.temp?' +'+row.temp:''),row.speeds].filter(Boolean);
-    return `<article class="fighter ${row.current?'active':''}"><b>${esc(row.initiative)}</b><div>
+    const wounded=row.condition==='Окровавлен';
+    return `<article data-key="${esc(row.key)}" class="fighter ${row.current?'active':''} ${wounded?'wounded':''}">
+      <b>${esc(row.initiative)}</b>${photo(gallery[row.portrait])}<div>
       <small>${status}</small><h3>${esc(row.name)}</h3><small>${esc(stats.join(' · '))}</small>
-      ${row.effects.map(effect=>`<small>${esc(effect.label)} ${esc(effect.end)}</small>`).join('')}</div></article>`;
+      ${row.effects.map(statusChip).join('')}</div></article>`;
   }).join('');
 }
 function travel(){
@@ -145,13 +167,13 @@ function draw(){
     <section><small>Путешествие</small><h2>${esc(d.travel?.title||'У костра')}</h2><button class="primary" data-tab="5">Открыть пульт →</button></section>
     ${d.arts.map(r=>`<section><h2>${esc(r.name)}</h2>${r.photos.map(photo).join('')}</section>`).join('')}`;
   else if(tab===4) main.innerHTML=journal();
-  else if(tab===6) main.innerHTML=combat();
+  else if(tab===6) drawCombat();
   else if(tab===5) main.innerHTML=travel();
   else main.innerHTML='<h1>'+tabs[tab]+'</h1>'+(tab===1?roster(d.group):tab===3?roster(d.npcs):
     d.quests.map(quest).join('')||'Нет открытых заданий');
 }
 function reset(){
-  editing=null;entries=[];mine=[];personal=true;sessionStorage.removeItem('room');token=data=user=heroes=null;last=pin='';tab=0;login();
+  editing=null;entries=[];mine=[];personal=true;gallery=[];sessionStorage.removeItem('room');token=data=user=heroes=null;last=pin='';tab=0;login();
 }
 async function send(action){
   if(busy) {if(action.type!=='sync') $('#message').textContent='Обновление данных. Повторите действие.';return;}
@@ -159,7 +181,7 @@ async function send(action){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
   try{
     const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:token||''},
-      body:JSON.stringify({...action,version:data?.version,edition:user?.edition,journalKey:user?.journalKey}),signal:controller.signal});
+      body:JSON.stringify({...action,gallery:user?.gallery,version:data?.version,edition:user?.edition,journalKey:user?.journalKey}),signal:controller.signal});
     if(response.status===401){reset();throw Error('Введите действующий код комнаты.');}
     if(!response.ok&&action.type.startsWith('exchange-'))throw Error('Запрос больше недоступен. Проверьте инициативу.');
     if(!response.ok&&action.type==='roll')throw Error('Бросок уже сделан или мастер закрыл приём.');
@@ -173,6 +195,8 @@ async function send(action){
     const {data:next,entries:updates,...info}=answer;
     const changed=user?.journalKey!==info.journalKey;
     if(updates) entries=updates;
+    if(info.gallery!==user?.gallery)gallery=info.battle?.portraits??[];
+    if(info.battle)delete info.battle.portraits;
     const signature=JSON.stringify(info);
     if(next||last!==signature){
       const values=$('#request')?Object.fromEntries(new FormData($('#request'))):{};
