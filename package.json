@@ -1,12 +1,13 @@
 {
   "name": "dnd-workshop",
   "productName": "D&D Мастерская",
-  "version": "0.2.35",
+  "version": "0.3.0",
   "private": true,
   "main": "src/electron/main.mjs",
   "scripts": {
     "start": "electron .",
     "test": "node --test tests/*.test.mjs",
+    "test:room": "node tests/room-electron.cjs",
     "test:electron": "node tests/electron-smoke.cjs",
     "test:chronicle": "node tests/chronicle-parity-electron.cjs",
     "test:chronicle-settings": "node tests/chronicle-settings-electron.cjs",

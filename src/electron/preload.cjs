@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('workshop', {
   combatPortrait: action => ipcRenderer.invoke('workshop:combat-portrait', action),
   stock: action => ipcRenderer.invoke('workshop:stock', action),
   pointcrawl: action => ipcRenderer.invoke('workshop:pointcrawl', action),
+  room: action=>ipcRenderer.invoke('workshop:room',action),
+  onRoom: callback=>ipcRenderer.on('workshop:room-update',()=>callback()),
   playerHub: action => ipcRenderer.invoke('workshop:player-hub', action),
   onTravelRequest: callback => { ipcRenderer.on('workshop:travel-requested', (_event, data) => callback(data)); },
   battleDisplay: campaignId => ipcRenderer.invoke('workshop:battle-display', campaignId),

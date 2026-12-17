@@ -82,6 +82,13 @@ export function paintHub(next) {
   if(!next) return;
   if(next.key!==hub?.key) front='map';
   hub=next;
+  const invitation=document.querySelector('#room-invite');
+  invitation.hidden=!next.invitation;
+  if(next.invitation) {
+    invitation.querySelector('img').src=next.invitation.qr;
+    invitation.querySelector('strong').textContent=next.invitation.address;
+    invitation.querySelector('div').textContent='Код · '+next.invitation.pin;
+  } else invitation.querySelector('img').removeAttribute('src');
   const {layout,quests}=hub;
   document.body.dataset.clockPosition=layout.clockPosition;
   document.body.dataset.clockSize=layout.clockSize;

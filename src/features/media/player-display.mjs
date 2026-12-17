@@ -12,7 +12,7 @@ export function playerDisplay(owner) {
   let ready;
   let active;
   let time=null;
-  let hub;
+  let hub,invitation=null;
   let panelKey=crypto.randomUUID();
   let map;
   const media={};
@@ -74,7 +74,7 @@ export function playerDisplay(owner) {
     `window.dispatchEvent(new CustomEvent('${name}', { detail: ${JSON.stringify(data)} }))`);
   function hubSnapshot() {
     const showQuests=hub.hasCampaign&&on('quests',layout().showQuests);
-    return {key:panelKey,layout:{...layout(),showQuests,showClock:hub.hasCampaign&&on('clock',layout().showClock)},
+    return {invitation,key:panelKey,layout:{...layout(),showQuests,showClock:hub.hasCampaign&&on('clock',layout().showClock)},
       locks:{map:locked('map'),quests:locked('quests')},quests:showQuests?hub.quests:[]};
   }
 
@@ -208,6 +208,7 @@ export function playerDisplay(owner) {
       });
     },
     changeCampaign(next,nextHub) {
+      invitation=null;
       time=next;
       hub=nextHub;
       map=foreground=combat=undefined;
@@ -217,6 +218,17 @@ export function playerDisplay(owner) {
       panelKey=crypto.randomUUID();
       roster.clear();
       return restore();
+    },
+    async invitation(value){
+      invitation=value;
+      const target=player;
+      if(!target||target.isDestroyed()||active?.kind==='combat') return;
+      await ready;
+      if(target===player&&!target.isDestroyed()) await deliver(target,'workshop:hub',hubSnapshot());
+    },
+    roomMap(){
+      if(active?.kind!=='pointcrawl'||!map||!on('map')||hub.layout.panels.map.hidden) return;
+      return {...map,locked:locked('map')||hub.layout.panels.map.collapsed};
     },
     primaryMap:()=>map?.id,
     retainMap(id) {

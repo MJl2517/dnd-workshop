@@ -41,6 +41,7 @@ export function setupGameCalendar({view,entry,getCampaign,getProfile,api,change,
       <button class="button" data-game-action="86400">+1 день</button>
     </div>`:''}
     <div class="actions game-play-presentation">
+      <button class="button" type="button" data-room-open>Игровая комната</button>
       <button class="button primary" data-game-action="open">${icon('present')}Экран игроков</button>
       ${display?.hasMap&&!['pointcrawl','combat'].includes(display.kind)?'<button class="button" data-game-action="return-map">Вернуться к карте</button>':''}
       ${display&&display.kind!=='hub'?`<button class="button" data-game-action="hide">${display.kind==='combat'?'Выйти из боевого показа':'Скрыть показ'}</button>`:''}

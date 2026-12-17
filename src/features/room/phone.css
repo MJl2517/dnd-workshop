@@ -1,0 +1,20 @@
+*{box-sizing:border-box}html{color-scheme:dark;background:#0c1112;color:#f6eddc;font:16px/1.5 system-ui;overflow-wrap:anywhere}
+body{margin:auto;max-width:680px;padding:0 16px calc(88px + env(safe-area-inset-bottom));min-height:100vh;background:radial-gradient(ellipse at top right,#29504666,transparent 58vh)}
+header,.line,article{display:flex;gap:12px;align-items:center}header,.line{justify-content:space-between}header{color:#ebc58f;padding:22px 0;font:18px Georgia}
+small,label{display:block;color:#a8c9bc;font:14px/1.5 system-ui}label{margin-top:12px}
+h1,h2,h3{font:normal 1.5rem/1.15 Georgia;margin:12px 0}h1{font-size:2rem}h3{font-size:1.25rem}
+p{white-space:pre-line}button,input{font:inherit;border:1px solid #43514d;border-radius:9px;padding:11px 13px;background:#1a2424;color:inherit;min-height:46px;max-width:100%}
+button{cursor:pointer}input,form>button{width:100%;margin-top:7px}button.primary,button[aria-pressed=true]{background:#e8be88;color:#201509;font-weight:600}
+section,article,details,.tile{padding:15px;margin:12px 0;background:#141e1ee8;border:1px solid #374742;border-radius:14px}
+summary{cursor:pointer}article img{width:64px;height:72px;object-fit:cover;border-radius:9px}article h3{margin:0 0 5px}
+img,svg,progress{width:100%;display:block;border-radius:10px}progress{height:8px;accent-color:#e8be88;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile{margin:0;text-align:left}.tile b{display:block;font:28px Georgia;color:#f1cb94}
+nav{display:flex;position:fixed;bottom:0;left:0;right:0;margin:auto;max-width:680px;background:#101717f7;border-top:1px solid #40504a;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:8px 0;border:none;border-radius:0;background:none;font-size:clamp(10px,2.9vw,14px)}
+nav b{display:block;font-size:19px}nav button[aria-current]{color:#efc899;background:#e3b47012}
+[hidden],#message:empty{display:none}#message{position:fixed;bottom:70px;max-width:90vw;background:#422920;color:#ffddbe;padding:12px;border-radius:8px}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.actions button{flex:auto;font-size:14px;padding:8px;min-height:44px}.actions button[name=pace]{font-size:13px;padding:7px 3px}
+.hero{position:relative;overflow:hidden;padding:32px 16px 14px;background:linear-gradient(125deg,#183329,#463324);isolation:isolate}
+.hero img{position:absolute;inset:0;height:100%;object-fit:cover;opacity:.38;z-index:-1}
+.map{background:#263638}text{fill:#fff6dd;paint-order:stroke;stroke:#0b1318;stroke-width:6px;font-weight:bold}
+:focus-visible{outline:2px solid #9de4cf}

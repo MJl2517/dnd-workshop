@@ -1,4 +1,5 @@
 import { $, ipcMessage } from './ui/markup.mjs';
+import {setupRoom} from '../features/room/controller.mjs';
 import { entryDialog } from './ui/entry-dialog.mjs';
 import { loadPortraits, setupPortraitFields } from './ui/portrait.mjs';
 import { activeCampaign, currentProfile } from '../features/campaigns/content.mjs';
@@ -73,6 +74,7 @@ const chronicle = setupChronicle({ view, getState, getCampaign, getProfile, getT
   }
 });
 const workshop = setupWorkshop({ view, stock, getState, getCampaign, getProfile, change, entry, render, artwork, isBusy, chronicle: chronicle.fields });
+setupRoom(api,getCampaign);
 const gameCalendar=setupGameCalendar({view,entry,getCampaign,getProfile,api,change,render,showError});
 const hubConsole=setupHubConsole({api,getCampaign,showError});
 setupQuests({view,entry,getCampaign,getProfile,change,render,isBusy});
@@ -122,6 +124,7 @@ bindNotes(view, change);
 api.onTravelRequest(({campaignId,journey})=>{
   if(state?.context.campaign!==campaignId || (getProfile().pointcrawl?.revision ?? 0)>=journey.revision) return;
   state.profiles[campaignId].pointcrawl=journey;
+  updateNavigation();
   if(page==='travel' && !audio.isOpen() && !libraryReturn) pointcrawl.mount();
 });
 

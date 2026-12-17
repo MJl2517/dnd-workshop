@@ -141,3 +141,8 @@ body[data-hub-motion=false] #player-hub-neutral::before,body[data-hub-motion=fal
   body:not([data-hub-motion=false]) .pc-mist {animation:pc-cloud-drift 13s ease-in-out infinite alternate}
   body:not([data-hub-motion=false]) .pc-mist.reverse {animation-direction:alternate-reverse;animation-duration:19s}
 }
+#room-invite:not([hidden]){position:fixed;z-index:500;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:1.6vh;max-width:92vw;padding:3vh 4vw;background:#101b1c;color:#fff4dc;border:1px solid #b79668;border-radius:20px;box-shadow:0 0 0 100vmax #060b0cd9;font:clamp(18px,3.8vh,44px) Georgia;overflow-wrap:anywhere}
+#room-invite img{width:min(48vh,62vw);height:min(48vh,62vw);border-radius:8px}
+#room-invite strong{font:600 clamp(17px,3.8vh,42px) system-ui}
+#room-invite div{letter-spacing:.1em;color:#edc188}
+#room-invite small{font:2.4vh system-ui;color:#b5cbc5}

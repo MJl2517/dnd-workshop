@@ -137,6 +137,7 @@ export function applyJourney(profile,map,action,randomId,die=Math.random) {
     const edge=action.routeId?map.routes.find(row=>row.id===action.routeId):null;
     need(action.routeId ? edge && routeFrom(edge,from.id)===to.id : from.regionId===to.regionId,'Переход недоступен.');
     result.pending={id:randomId(),mapId:map.id,from:from.id,to:to.id,routeId:edge?.id ?? null,
+      ...(['slow','normal','fast'].includes(action.pace)?{pace:action.pace}:{}),
       source:action.source==='players'?'players':'master'};
     result.requestStatus=null;
     break;

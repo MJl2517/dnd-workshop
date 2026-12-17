@@ -1,3 +1,4 @@
+import {gameRoom} from '../features/room/room.mjs';
 import { ipcMain, shell } from 'electron';
 import demo from '../demo/campaigns.mjs';
 import { documentUrl } from './window.mjs';
@@ -66,7 +67,13 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
     demo, state, timing: timer.snapshot(), playerDisplay:display.status(),
     art: { play: backgrounds.load('play'), workshop: backgrounds.load('workshop') }
   })));
-  ipcMain.handle('workshop:act', fromWindow(action => {
+  const room=gameRoom(window,()=>state,database,display,combatArt,action=>{
+    applyAction(action);
+    window.webContents.send('workshop:travel-requested',{campaignId:action.campaignId,journey:activeProfile().pointcrawl});
+  });
+  ipcMain.handle('workshop:room',fromWindow(action=>room.handle(action)));
+  ipcMain.handle('workshop:act',fromWindow(applyAction));
+  function applyAction(action) {
     if (action?.type === 'open-mode') {
       if (action.mode === 'home') timer.setContext('home', null);
       else if (['prep','play'].includes(action.mode) && action.campaignId && action.campaignId === state.context.campaign) {
@@ -154,7 +161,7 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
     if (action.type === 'apply-party-json' || state.context.campaign !== next.context.campaign) partyPreview = undefined;
     if (state.context.setting !== next.context.setting || state.context.campaign !== next.context.campaign) combatArt.reset();
     const changedCampaign=state.context.campaign!==next.context.campaign;
-    if(changedCampaign) { portraits.reset();stock.reset(); }
+    if(changedCampaign) { room.stop();portraits.reset();stock.reset(); }
     if (state.context.campaign !== next.context.campaign || action.type === 'add-faction-presets') reputation.reset();
     // The timer owns its original campaign even when the new context has already saved.
     if (action.type === 'visit') timer.setContext('play', next.context.campaign);
@@ -177,7 +184,7 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
       else display.close('combat',campaignId)?.catch(()=>{});
     }
     return { state, timing: timer.snapshot(), outcome };
-  }));
+  }
   ipcMain.handle('workshop:art', fromWindow((slot, operation) => backgrounds.change(window, slot, operation)));
   ipcMain.handle('workshop:timer-toggle', fromWindow((mode, campaignId) => timer.toggle(mode, campaignId)));
   ipcMain.handle('workshop:context-cover', fromWindow(createCoverHandler(window, database, () => state)));

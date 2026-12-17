@@ -1,0 +1,10 @@
+#room-panel{width:min(840px,95vw);max-height:88vh;overflow:auto;padding:0 22px 22px;color:var(--text);background:#121819;border:1px solid var(--trim);border-radius:14px}
+#room-panel header,.room-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#room-panel header{position:sticky;top:0;padding:16px 0;background:#121819;z-index:2}
+#room-panel h2{margin:0}#room-panel small{display:block;color:var(--jade)}
+#room-panel .button{min-height:34px;padding:6px 12px}
+#room-panel details{padding:10px 0}#room-panel summary{cursor:pointer;color:var(--gold);margin-bottom:8px}
+#room-panel article,.room-top{background:#192322;padding:14px;border:1px solid var(--line);border-radius:9px;margin:9px 0;overflow-wrap:anywhere}
+#room-panel [role=alert]{color:#ffb6a1}#room-panel [role=alert]:empty{display:none}
+.room-list{max-height:170px;overflow:auto}.room-request{padding:10px;border-left:2px solid var(--gold);background:#272722}
+#room-live{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:50;min-height:30px;font-size:13px;padding:4px 10px}

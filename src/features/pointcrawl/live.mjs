@@ -114,7 +114,7 @@ export function setupTravel({entry,getProfile,files,commit,readBackground,materi
     const local=!edge || Boolean(start.regionId && start.regionId===end.regionId);
     const route=local?null:edge;
     const paces=local?['normal']:allowedPaces(region,edge.road,journal.movement);
-    const selected=paces.includes('normal')?'normal':paces[0];
+    const selected=paces.includes(request.pace)?request.pace:paces.includes('normal')?'normal':paces[0];
     const defaultRisk=local?Boolean(edge?.risk):edge.risk&&!edge.road;
     let active=false;
     entry.open({title:local?'Локальный переход':'Подтвердить переход',context:start.title+' → '+end.title,
