@@ -15,7 +15,7 @@ export function npcPortraits(window, database, getState, display) {
   }
 
   return {
-    async handle({ type, campaignId, id, thumbnail, previewId, withDescription } = {}) {
+    async handle({ type, campaignId, id, thumbnail, previewId, withDescription, artToken } = {}) {
       if (type === 'discard') return discard(previewId);
       if (!inContext(campaignId, id) || (type !== 'pick' && id === null)) throw new Error('Портрет недоступен в этой кампании.');
       if (type === 'read') return imageDataUrl(database.readNpcPortrait(id, thumbnail === true));
@@ -27,7 +27,7 @@ export function npcPortraits(window, database, getState, display) {
       const request = { campaignId, id, previewId: crypto.randomUUID() };
       picking = request;
       try {
-        const bytes = await pickCover(window, 'Выберите портрет NPC');
+        const bytes = await pickCover(window, 'Выберите портрет NPC', artToken);
         if (!bytes || picking !== request || !inContext(campaignId, id)) return null;
         pending = { ...request, bytes };
         return { previewId: request.previewId, ...coverPreview(bytes) };

@@ -1,3 +1,4 @@
+import { requestArt } from '../../renderer/ui/card-art.mjs';
 import { $, encode, ipcMessage } from '../../renderer/ui/markup.mjs';
 import { resolveCard } from './context.mjs';
 import { contextEditFields, renderContextCard, ruleEditFields } from './view.mjs';
@@ -158,12 +159,14 @@ export function setupContextCards({ view, getState, entry, change, coverApi, ref
         title: 'Удалить обложку?', context: entity.name,
         caption: 'Удалить обложку', danger: true, submit: () => updateCover('remove')
       });
-    } else if (action === 'pick-cover') {
+    } else if (action === 'pick-cover' || action === 'generate-cover') {
       choosing = true;
       const pass = revision;
       report();
       try {
-        const preview = await coverApi({ type: 'pick', level, id });
+        const artToken = action === 'generate-cover' ? await requestArt('cover',[entity.name,entity.description].filter(Boolean).join('\n')) : undefined;
+        if (action === 'generate-cover' && (!artToken || pass !== revision)) return;
+        const preview = await coverApi({ type: 'pick', level, id, artToken });
         if (!preview) return;
         const discard = () => { coverApi({ type: 'discard', previewId: preview.previewId }).catch(() => {}); };
         if (revision !== pass) return discard();

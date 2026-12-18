@@ -47,7 +47,7 @@ export function combatPortraits(window, database, getState) {
   }
 
   return {
-    async handle({ type, ids, paths } = {}) {
+    async handle({ type, ids, paths, artToken } = {}) {
       if (type === 'read') {
         if (!Array.isArray(ids) || ids.length > limit || ids.some(id => typeof id !== 'string' || !portraitId.test(id))) {
           throw new Error('Проверьте список портретов.');
@@ -76,7 +76,7 @@ export function combatPortraits(window, database, getState) {
       const request = { context: context() };
       picker = request;
       try {
-        const image = await pickCover(window, 'Выберите портрет');
+        const image = await pickCover(window, 'Выберите портрет', artToken);
         if (!image || picker !== request || request.context !== context()) return null;
         const source = nativeImage.createFromBuffer(image.thumbnail);
         const { width, height } = source.getSize();

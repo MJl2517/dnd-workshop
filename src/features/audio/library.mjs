@@ -150,7 +150,7 @@ export function audioLibrary(window, database, root, openExternal) {
     if (type === 'pick-audio-cover' || type === 'remove-audio-cover') {
       if (!track) throw new Error('Трек уже отсутствует в библиотеке.');
       if (type === 'pick-audio-cover') {
-        const cover = await pickCover(window);
+        const cover = await pickCover(window, undefined, action.artToken);
         if (!cover || !library.tracks.some(item => item.id === id)) return null;
         database.saveAudioCover(id, cover.thumbnail);
         covers[id] = jpegUrl(cover.thumbnail);

@@ -235,6 +235,7 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
   ipcMain.handle('workshop:npc-portrait', fromWindow(portraits.handle));
   ipcMain.handle('workshop:combat-portrait', fromWindow(combatArt.handle));
   ipcMain.handle('workshop:stock', fromWindow(stock.handle));
+  ipcMain.handle('workshop:card-art', fromWindow(pointcrawl.cardArt));
   ipcMain.handle('workshop:pointcrawl', fromWindow(pointcrawl.handle));
   ipcMain.handle('workshop:player-hub',fromWindow(action=>{
     if(!action?.campaignId || action.campaignId!==state.context.campaign) throw new Error('Выберите текущую кампанию.');

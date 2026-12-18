@@ -46,3 +46,11 @@
   .portrait-layout { grid-template-columns: 1fr; }
   .portrait-preview { max-width: 104px; }
 }
+
+.card-art-dialog form, .card-art-dialog [data-brief]:not([hidden]) { display:grid; gap:14px; }
+.card-art-dialog h2, .card-art-dialog p { margin:0; }
+.card-art-dialog textarea { width:100%; resize:vertical; }
+.card-art-dialog img { width:100%; max-height:50vh; object-fit:contain; }
+.card-art-dialog .actions { justify-content:flex-end; }
+.card-art-dialog [role=status]:empty { display:none; }
+[data-generate-art], [data-audio-edit="generate"], [data-card-action="generate-cover"] { color:#efc38d; white-space:normal; }

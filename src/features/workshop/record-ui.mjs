@@ -67,7 +67,7 @@ export function setupRecords({view,stock,getProfile,getCampaign,entry,change}) {
         submit(data) {
           if(picker.confirm()) commit('save',row,{...art.value(),...Object.fromEntries(data),count:Number(data.get('count')),tags:picker.tags().join(',')});
         }});
-      art=setupRecordArt(stock,entry,row?.artIds);
+      art=setupRecordArt(stock,entry,row?.artIds,scene);
       picker=setupTagPicker('record-tags',knownTags(list()),{initial:row?.tags,create:true});
     }
     host.querySelector('[data-new-record]').onclick=()=>edit();

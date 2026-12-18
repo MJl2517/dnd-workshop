@@ -18,7 +18,7 @@ export function setupStockMain(owner, database, getState, display) {
     return { setting, campaign };
   }
 
-  async function handle({ type, campaignId, id, fields, previewId, thumbnail, crop, sceneId } = {}) {
+  async function handle({ type, campaignId, id, fields, previewId, thumbnail, crop, sceneId, artToken } = {}) {
     if (type === 'discard') {
       staged.delete(previewId);
       if (pending?.previewId === previewId) pending = undefined;
@@ -31,7 +31,7 @@ export function setupStockMain(owner, database, getState, display) {
       const request = { campaignId, previewId: crypto.randomUUID() };
       picking = request;
       try {
-        const bytes = await pickCover(owner, 'Выберите изображение');
+        const bytes = await pickCover(owner, 'Выберите изображение', artToken);
         if (!bytes || picking !== request || getState().context.campaign !== campaignId) return null;
         if(type==='pick-record') staged.set(request.previewId,{...request,bytes});
         else pending = { ...request, bytes };

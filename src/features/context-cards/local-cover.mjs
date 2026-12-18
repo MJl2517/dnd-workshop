@@ -48,7 +48,22 @@ export function cropCover(bytes, placement) {
   return { image: image.toJPEG(88), thumbnail: jpegAt(image, 480, 80) };
 }
 
-export async function pickCover(window, title = 'Выберите обложку карточки') {
+// Only the main process can supply bytes. A discarded draft cannot replace a later file choice.
+const drafts = new WeakMap();
+export function stageArtwork(window, bytes) {
+  const token = crypto.randomUUID();
+  drafts.set(window, { token, bytes });
+  return { token, url: imageDataUrl(bytes.image) };
+}
+export function clearArtwork(window) { drafts.delete(window); }
+
+export async function pickCover(window, title = 'Выберите обложку карточки', artToken) {
+  if (artToken !== undefined) {
+    const draft = drafts.get(window);
+    if (!draft || draft.token !== artToken) throw new Error('Черновик больше недоступен.');
+    drafts.delete(window);
+    return draft.bytes;
+  }
   const { canceled, filePaths } = await dialog.showOpenDialog(window, {
     title,
     properties: ['openFile'],
@@ -73,7 +88,7 @@ export async function pickCover(window, title = 'Выберите обложку
 
 export function createCoverHandler(window, database, getState) {
   let pending;
-  return async ({ type, level, id, previewId, thumbnail } = {}) => {
+  return async ({ type, level, id, previewId, thumbnail, artToken } = {}) => {
     if (type === 'discard') {
       if (pending?.previewId === previewId) pending = undefined;
       return;
@@ -83,7 +98,7 @@ export function createCoverHandler(window, database, getState) {
     if (type === 'pick') {
       const token = { level, id, previewId: crypto.randomUUID() };
       pending = token;
-      const image = await pickCover(window);
+      const image = await pickCover(window, undefined, artToken);
       if (pending !== token) return null;
       if (!image) {
         pending = undefined;

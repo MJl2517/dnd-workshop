@@ -22,17 +22,16 @@ export function processEnvironment() {
   return Object.fromEntries(Object.entries(process.env).filter(([key])=>allowed.has(key.toLowerCase())));
 }
 
-export function artPermissions(generatedImages) {
-  const generated=JSON.stringify(generatedImages.split(path.sep).join('/'));
-  return ['-c','windows.sandbox="mxc"','-c',
-    'permissions={workshop-map={filesystem={":root"="deny",":minimal"="read",":workspace_roots"="write",'+
-    generated+'="read"},network={enabled=false}}}','-c','default_permissions="workshop-map"'];
+export function artPermissions() {
+  return ['-c','windows.sandbox="unelevated"','--sandbox','read-only','-c','web_search="disabled"',
+    '--disable','view_image','--disable','browser_use','--disable','computer_use','--disable','multi_agent',
+    '--disable','shell_snapshot','--disable','code_mode'];
 }
 
 export function runProcess(executable,args,{cwd,signal,timeout=240_000,stdin}={}) {
   return new Promise((resolve,reject)=>{
     if(signal?.aborted) {reject(new Error('Задание отменено.'));return;}
-    const child=spawn(executable,args,{cwd,env:processEnvironment(),shell:false,windowsHide:true,stdio:['pipe','pipe','ignore']});
+    const child=spawn(executable,args,{cwd,env:processEnvironment(),shell:false,windowsHide:true,stdio:['pipe','pipe',args.at(-2)==='login'?'pipe':'ignore']});
     let output='';
     let stopped;
     const terminate=reason=>{if(!stopped){stopped=reason;child.kill();}};
@@ -42,8 +41,8 @@ export function runProcess(executable,args,{cwd,signal,timeout=240_000,stdin}={}
     signal?.addEventListener('abort',abort,{once:true});
     child.stdin.on('error',()=>{});
     child.stdin.end(stdin,'utf8');
-    child.stdout.setEncoding('utf8');
-    child.stdout.on('data',chunk=>{
+    // CLI login status may be written to stderr. Keep diagnostics out of generation JSON.
+    for (const stream of [child.stdout,child.stderr]) stream?.setEncoding('utf8').on('data',chunk=>{
       output+=chunk;
       if(output.length>2_000_000) terminate('Вывод Codex превысил лимит.');
     });

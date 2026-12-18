@@ -1,3 +1,4 @@
+import { chooseArt } from '../../renderer/ui/card-art.mjs';
 import {encode,icon,ipcMessage} from '../../renderer/ui/markup.mjs';
 import {cropFields,setupCropEditor} from '../../renderer/ui/crop-editor.mjs';
 import {stockCategories} from '../media/stock-categories.mjs';
@@ -15,7 +16,7 @@ export const artFields=()=>`<section class="image-editor-side record-art">
     <div class="art-strip" data-art-catalog></div>
   </details></section>`;
 
-export function setupRecordArt(stock,entry,ids=[]) {
+export function setupRecordArt(stock,entry,ids=[],scene) {
   const panel=document.querySelector('.record-art');
   const get=selector=>panel.querySelector(selector);
   const crop=setupCropEditor(panel);
@@ -75,18 +76,18 @@ export function setupRecordArt(stock,entry,ids=[]) {
     if(row){remember();select(row);}
   };
   drop.onclick=()=>{discard(active);rows.splice(rows.indexOf(active),1);select(rows.at(-1));};
-  pick.onclick=async()=>{
+  chooseArt(pick,scene?'scene':'item',['title','text'],async artToken=>{
     if(rows.length>=30) return entry.reportError('Можно добавить до 30 артов.');
     pick.disabled=true;
     entry.clearError();
     try {
-      const file=await stock.ask({type:'pick-record'});
+      const file=await stock.ask({type:'pick-record',artToken});
       if(!file) return;
       if(!panel.isConnected||!entry.isOpen()) {discard(file);return;}
       remember();rows.push(file);select(file);
     } catch(error) {if(panel.isConnected) entry.reportError(ipcMessage(error));}
     finally {pick.disabled=false;}
-  };
+  });
   get('[data-art-library]').ontoggle=showLibrary;
   query.oninput=()=>{limit=12;showLibrary();};
   query.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();catalog.querySelector('button')?.click();}};

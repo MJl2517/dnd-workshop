@@ -1,3 +1,4 @@
+import { chooseArt } from '../../renderer/ui/card-art.mjs';
 import { $, encode, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
 import { setupTagPicker, tagPickerFields } from '../../renderer/ui/tag-picker.mjs';
 import { cropFields, setupCropEditor } from '../../renderer/ui/crop-editor.mjs';
@@ -195,11 +196,11 @@ export function setupStock({ api, onDisplay, getState, entry }) {
     if (item) imageInto($('#entry-form .stock-preview'), item.id, false);
     else crop = setupCropEditor($('#entry-form .image-editor-side'));
     const pick = $('[data-stock-pick]');
-    pick?.addEventListener('click', async () => {
+    chooseArt(pick, 'art', ['name'], async artToken => {
       waiting = pick.disabled = true;
       entry.clearError();
       try {
-        const staged = await ask({ type: 'pick', campaignId: context.campaign.id });
+        const staged = await ask({ type: 'pick', artToken, campaignId: context.campaign.id });
         if (!staged) return;
         if (!pick.isConnected) { discard(staged.previewId); return; }
         preview = staged;

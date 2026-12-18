@@ -55,6 +55,7 @@ export function renderContextCard(state, card, quick) {
     </section>
     <div class="context-card-row context-card-cover-actions">
       <button class="button" type="button" data-card-action="pick-cover">${icon('scene')}Выбрать обложку…</button>
+      <button class="button" type="button" data-card-action="generate-cover">✦ Сгенерировать арт</button>
       <button class="button" type="button" data-card-action="remove-cover" hidden>Удалить обложку</button>
     </div>
     ${rules}

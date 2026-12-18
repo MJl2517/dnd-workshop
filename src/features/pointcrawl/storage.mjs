@@ -143,6 +143,10 @@ export function pointcrawlMain(window,database,getState,display) {
         : journey.requestStatus?.mapId===map.id&&journey.requestStatus.status==='rejected'?'Мастер отклонил заявку':''};
   }
   return {
+    cardArt(action) {
+      if(!['card-generate','card-discard','art-cancel'].includes(action?.type)) throw new Error('Неизвестная команда арта.');
+      return artwork(action);
+    },
     // Only the confirmed import may insert an image, in the same transaction as the scene.
     prepareImport(action,state) {
       if(!pending||pending.token!==action.importToken||pending.campaign!==action.campaignId||action.id!==null)

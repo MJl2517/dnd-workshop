@@ -1,3 +1,4 @@
+import { requestArt } from '../../renderer/ui/card-art.mjs';
 import { $, encode, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
 import { catalogPage, drawPaging, pagingFields } from './catalog.mjs';
 import { emptyLibrary } from './model.mjs';
@@ -108,6 +109,7 @@ export function setupAudio({ api, entry, view, updateNavigation, beforeOpen }) {
           ${track ? `<div class="track-cover-actions">
             ${track.kind === 'youtube' ? '<button type="button" class="button" data-audio-edit="refresh-cover">Обновить обложку YouTube</button>' : ''}
             <button type="button" class="button" data-audio-edit="cover">${icon('cover')}Своя обложка…</button>
+            <button type="button" class="button" data-audio-edit="generate">✦ Сгенерировать арт</button>
             <button type="button" class="button icon-button" data-audio-edit="clear-cover" aria-label="Убрать обложку"
               title="Убрать обложку" ${library.covers[track.id] ? '' : 'hidden'}>${icon('uncover')}</button>
           </div><p class="caption art-status" id="audio-cover-status" role="status"></p><span id="audio-edit-id" data-track="${encode(track.id)}" hidden></span>` : ''}
@@ -212,13 +214,16 @@ export function setupAudio({ api, entry, view, updateNavigation, beforeOpen }) {
       const track = getTrack($('#audio-edit-id')?.dataset.track);
       if (!track) return;
       if (button.dataset.audioEdit === 'remove') return confirmRemoval('remove-track', track.id, track.title);
-      const type = { cover: 'pick-audio-cover', 'clear-cover': 'remove-audio-cover',
+      const generate = button.dataset.audioEdit === 'generate';
+      const artToken = generate ? await requestArt('album',$('#audio-track-title').value) : undefined;
+      if (generate && (!artToken || !button.isConnected)) return;
+      const type = { generate: 'pick-audio-cover', cover: 'pick-audio-cover', 'clear-cover': 'remove-audio-cover',
         'refresh-cover': 'refresh-youtube-cover' }[button.dataset.audioEdit];
       if (!type) return;
       const status = $('#audio-cover-status');
       status.textContent = '';
       button.disabled = true;
-      const saved = await mutate({ type, id: track.id }, 'Обложка обновлена.');
+      const saved = await mutate({ type, id: track.id, artToken }, 'Обложка обновлена.');
       button.disabled = false;
       if (saved && status.isConnected) status.textContent =
         type === 'refresh-youtube-cover' && library.covers[track.id] ? 'Миниатюра YouTube обновлена. Сейчас используется своя обложка.' : 'Обложка обновлена.';

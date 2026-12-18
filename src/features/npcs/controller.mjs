@@ -1,3 +1,4 @@
+import { chooseArt } from '../../renderer/ui/card-art.mjs';
 import { $, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
 import { setupTagPicker } from '../../renderer/ui/tag-picker.mjs';
 import { setupCropEditor } from '../../renderer/ui/crop-editor.mjs';
@@ -203,12 +204,12 @@ export function setupNpcs({ getState, entry, change, portraitApi, onDisplay, isB
     const clear = $('[data-npc-clear]');
     const pick = $('[data-npc-pick]');
     loadImages(portraitBox);
-    pick.addEventListener('click', async () => {
+    chooseArt(pick, 'npc', ['name','role','race','age','gender','description'], async artToken => {
       if (picking) return;
       pick.disabled = picking = true;
       entry.clearError();
       try {
-        const chosen = await portraitApi({ type: 'pick', campaignId: originalCampaign, id });
+        const chosen = await portraitApi({ type: 'pick', artToken, campaignId: originalCampaign, id });
         if (!chosen) return;
         if (!portraitBox.isConnected || campaignId() !== originalCampaign) { discard(chosen.previewId); return; }
         preview = chosen;

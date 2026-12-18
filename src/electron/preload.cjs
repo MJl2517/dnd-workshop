@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('workshop', {
   npcPortrait: action => ipcRenderer.invoke('workshop:npc-portrait', action),
   combatPortrait: action => ipcRenderer.invoke('workshop:combat-portrait', action),
   stock: action => ipcRenderer.invoke('workshop:stock', action),
+  cardArt: action => ipcRenderer.invoke('workshop:card-art', action),
   pointcrawl: action => ipcRenderer.invoke('workshop:pointcrawl', action),
   room: action=>ipcRenderer.invoke('workshop:room',action),
   onRoomExchange:callback=>{
