@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('workshop', {
   },
   onRoom: callback=>ipcRenderer.on('workshop:room-update',()=>callback()),
   playerHub: action => ipcRenderer.invoke('workshop:player-hub', action),
+  onPartyUpdated: callback=>ipcRenderer.on('workshop:party-updated',(_event,data)=>callback(data)),
   onTravelRequest: callback => { ipcRenderer.on('workshop:travel-requested', (_event, data) => callback(data)); },
   battleDisplay: campaignId => ipcRenderer.invoke('workshop:battle-display', campaignId),
   onPlayerDisplay: callback => { ipcRenderer.on('workshop:player-display', (_event, image) => callback(image)); },

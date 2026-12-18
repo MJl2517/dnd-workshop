@@ -73,13 +73,20 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
     demo, state, timing: timer.snapshot(), playerDisplay:display.status(),
     art: { play: backgrounds.load('play'), workshop: backgrounds.load('workshop') }
   })));
-  const room=gameRoom(window,()=>state,database,display,combatArt,action=>{
+  const room=gameRoom(window,()=>state,database,display,combatArt,(action,plan)=>{
+    if(plan){
+      applyAction(action,plan);
+      const p=activeProfile();
+      window.webContents.send('workshop:party-updated',{campaignId:action.campaignId,
+        member:p.party.find(m=>m.id===plan.id),detail:p.partyDetails?.[plan.id],source:plan.sourceId});
+      return;
+    }
     applyAction(action);
     window.webContents.send('workshop:travel-requested',{campaignId:action.campaignId,journey:activeProfile().pointcrawl});
   });
   ipcMain.handle('workshop:room',fromWindow(action=>room.handle(action)));
-  ipcMain.handle('workshop:act',fromWindow(applyAction));
-  function applyAction(action) {
+  ipcMain.handle('workshop:act',fromWindow(action=>applyAction(action)));
+  function applyAction(action,roomPlan) {
     if (action?.type === 'open-mode') {
       if (action.mode === 'home') timer.setContext('home', null);
       else if (['prep','play'].includes(action.mode) && action.campaignId && action.campaignId === state.context.campaign) {
@@ -120,19 +127,19 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
     } else if (action?.type === 'apply-party-json') {
       const { campaignId, previewId } = action;
       const profile = next.profiles[campaignId];
-      if (!partyPreview?.plan || partyPreview.previewId !== previewId || !campaignId ||
+      if (!roomPlan && (!partyPreview?.plan || partyPreview.previewId !== previewId || !campaignId ||
           campaignId !== state.context.campaign || campaignId !== partyPreview.campaignId ||
-          partySnapshot(profile) !== partyPreview.snapshot) {
+          partySnapshot(profile) !== partyPreview.snapshot)) {
         throw new Error('Группа или кампания сменилась. Снова откройте предпросмотр.');
       }
-      const member = applyTtgImport(profile, partyPreview.plan);
-      if (partyPreview.avatar) {
+      const member = applyTtgImport(profile, roomPlan??partyPreview.plan);
+      if (!roomPlan&&partyPreview.avatar) {
         importedAvatar = partyPreview.avatar;
         const detail = (profile.partyDetails ??= {})[member.id] ??= {};
         detail.portraitId = importedAvatar.id;
         detail.portraitSource = 'ttg';
       }
-      if (partyPreview.newLink) importedSheet = { member, campaignId, url: partyPreview.newLink };
+      if (!roomPlan&&partyPreview.newLink) importedSheet = { member, campaignId, url: partyPreview.newLink };
     } else if (npcActions.includes(action?.type)) {
       const picture = portraits.change(action);
       const id = updateNpc(next, action, picture ? Boolean(picture.bytes) : undefined);

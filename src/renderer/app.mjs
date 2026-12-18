@@ -123,6 +123,15 @@ const openReferenceEntry = setupReference(api.reference, getState);
 setupSearch(getState, getCampaign, api.reference, openReferenceEntry, npcs.open, reputation.open, bestiary, chronicle.open);
 const audio = setupAudio({ api: api.audio, entry, view, updateNavigation, beforeOpen: hideBestiary });
 bindNotes(view, change);
+api.onPartyUpdated(({campaignId,member,detail,source})=>{
+  if(state?.context.campaign!==campaignId)return;
+  const p=getProfile(),index=p.party?.findIndex(m=>m.id===member.id);
+  if(!(index>=0))return;
+  p.party[index]=member;
+  if(detail)(p.partyDetails??={})[member.id]=detail;
+  (p.ttgCharacterIds??={})[member.id]=source;
+  if(view.querySelector('.party-panel,.supplies'))render();
+});
 api.onTravelRequest(({campaignId,journey})=>{
   if(state?.context.campaign!==campaignId || (getProfile().pointcrawl?.revision ?? 0)>=journey.revision) return;
   state.profiles[campaignId].pointcrawl=journey;

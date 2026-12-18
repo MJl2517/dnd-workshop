@@ -162,7 +162,7 @@ async function shot(name,root=page) {
     await phone.locator(`.tile[data-tab="${i}"]`).click();
   };
   await expect(home).toBeHidden();
-  await expect(phone.locator('.tile svg')).toHaveCount(7);
+  await expect(phone.locator('.tile svg')).toHaveCount(8);
   await shot('Телефон — главная.png',phone);
   await phone.locator('.tile[data-tab="7"]').click();
   await expect(home).toBeVisible();

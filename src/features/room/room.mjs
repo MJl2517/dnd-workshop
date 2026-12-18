@@ -1,3 +1,4 @@
+import {personalSheet,sheetUpdates} from './personal.mjs';
 import {publicSupplies} from '../supplies/model.mjs';
 import {createReferenceService} from '../../electron/reference-api.mjs';
 import {roomExchanges} from './exchanges.mjs';
@@ -208,8 +209,17 @@ export function gameRoom(owner,read,db,display,portraits,commit){
     if(!user) return;
     user.seen=Date.now();
     if(!user.approved) return {approved:false};
+    if(a.type==='my-sheet')return {sheet:personalSheet(profile(),user.hero)};
+    if(['sheet-preview','sheet-confirm','sheet-cancel'].includes(a.type)){
+      const active=room,hero=user.hero;
+      const valid=()=>room===active&&active.users.get(token)===user&&user.approved&&user.hero===hero&&
+        active.campaign===read().context.campaign&&party().some(m=>m.id===hero);
+      user.sheets??=sheetUpdates(profile,id=>db.readSheetUrl(active.campaign,id),
+        plan=>commit({type:'apply-party-json',campaignId:active.campaign},plan));
+      return user.sheets(a,hero,valid);
+    }
     if(a.type==='reference'){
-      // Rebuild a read-only request. Sheet and import operations are never exposed to phones.
+      // The catalogue cannot be used to pass an arbitrary sheet URL.
       let request={type:'search',query:a.query};
       if(a.slug) request={type:'detail',category:a.category,slug:a.slug};
       else if(a.category) request={type:'list',category:a.category,query:a.query,page:a.page,source:a.source};
@@ -350,7 +360,7 @@ export function gameRoom(owner,read,db,display,portraits,commit){
           u.journalKey=u.account;
           u.privateEntries=db.privateEntries(u.account);
           u.legacyKey=createHash('sha256').update(JSON.stringify([room.campaign,a.hero])).digest('hex');
-          u.hero=a.hero;u.approved=true;u.request=null;u.result='';
+          u.sheets=null;u.hero=a.hero;u.approved=true;u.request=null;u.result='';
         }else if(a.type==='guide'&&u.approved) room.guide=room.guide===u.id?null:u.id;
         else if(u.request&&u.request.id===a.request){
           if(a.type==='accept') accept(u);

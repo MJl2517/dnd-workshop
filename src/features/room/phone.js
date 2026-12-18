@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s), main=$('main'),nav=$('nav');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const tabs=['Главная','Группа','Квесты','NPC','Заметки','Путешествие','Бой','Справочник'];
+const tabs=['Главная','Группа','Квесты','NPC','Заметки','Путешествие','Бой','Справочник','Мой герой'];
 const actions={route:'Переход',navigation:'Навигация',search:'Поиск',forage:'Пропитание',rest:'Долгий отдых',short:'Короткий отдых'};
 const speeds={normal:'Обычный',slow:'Медленный',fast:'Быстрый'};
 let token=sessionStorage.room, pin=location.hash.slice(1), data,user,tab=0,kind='',route=0,last='',busy=false,heroes;
@@ -158,17 +158,17 @@ function changeEntry(old,body){
   if(body&&!old&&rows().length>=100){$('#message').textContent='Лимит 100 записей. Удалите ненужные записи.';return;}
   return send({type:body?'write':'erase',personal,id:old?.id,previous:old?.body,body});
 }
-const glyphs=['scene','group','check','npc','journal','pin','swords','search'];
+const glyphs=['scene','group','check','npc','journal','pin','swords','search','pack'];
 function home(d){
   const battle=user.exchange?.pending?.incoming?'Обмен инициативой':user.initiative?'Инициатива':user.battle?'В бою':'Вне боя';
   const hints=['',d.group.length,d.quests.length,d.npcs.length,mine.length+entries.length,
-    d.travel?.title||'У костра',battle,'Поиск в TTG Club'];
+    d.travel?.title||'У костра',battle,'Поиск в TTG Club',user.me];
   const tile=i=>`<button class="tile" data-tab="${i}">
     <svg aria-hidden="true"><use href="#i-${glyphs[i]}"/></svg>
     <strong>${tabs[i]}</strong><span>${esc(hints[i])}</span></button>`;
   return `<section class="hero">${photo(d.cover)}<small>${esc(user.accountName)} · ${esc(user.me)}</small><h1>${esc(d.campaign)}</h1>
     ${d.time?esc(d.time.label+' · '+d.time.time):'Время не задано'}</section>
-    <h2 class="category">За столом</h2><div class="grid live">${tile(6)}${tile(5)}</div>
+    <h2 class="category">За столом</h2><div class="grid live">${tile(8)}${tile(6)}${tile(5)}</div>
     <h2 class="category">Кампания</h2><div class="grid">${[1,2,3,4,7].map(tile).join('')}</div>
     ${d.arts.map(r=>`<section><h2>${esc(r.name)}</h2>${r.photos.map(photo).join('')}</section>`).join('')}`;
 }
@@ -176,6 +176,7 @@ function draw(){
   nav.hidden=tab===0;
   const d=data;
   if(!tab) main.innerHTML=home(d);
+  else if(tab===8) personalView.draw();
   else if(tab===4) main.innerHTML=journal();
   else if(tab===7) openLookup();
   else if(tab===6) drawCombat();
@@ -183,13 +184,14 @@ function draw(){
     main.innerHTML=travel();
     if(d.travel) mountMap(main.querySelector('.map-viewport'),d.travel.scene);
   }
-  else main.innerHTML='<h1>'+tabs[tab]+'</h1>'+(tab===1?((d.supplies?'<article><h2>Снабжение</h2>'+d.supplies.map(r=>'<p>'+esc(r.label)+' · '+esc(r.value)+(r.days==null?'':' · '+esc(r.days)+' дн.')+'</p>').join('')+'</article>':'')+roster(d.group)):tab===3?roster(d.npcs):
+  else main.innerHTML='<h1>'+tabs[tab]+'</h1>'+(tab===1?(personalView.supplies(d.supplies)+roster(d.group)):tab===3?roster(d.npcs):
     d.quests.map(quest).join('')||'Нет открытых заданий');
   const attention=user.exchange?.pending?.incoming||user.initiative&&!user.initiative.roll;
   nav.classList.toggle('ready',Boolean(attention&&tab!==6));
   $('.tile[data-tab="6"]')?.classList.toggle('ready',Boolean(attention||user.battle));
 }
 function reset(){
+  personalView.clear();
   accounts=account=null;editing=null;entries=[];mine=[];personal=true;gallery=[];sessionStorage.removeItem('room');token=data=user=heroes=null;last=pin='';tab=0;login();
 }
 async function send(action){
@@ -210,7 +212,7 @@ async function send(action){
     if(answer.unavailable){$('#message').textContent='Имя или герой уже заняты. Обновите список.';return;}
     if(answer.heroes){heroes=answer.heroes;choose();return;}
     if(answer.session){token=sessionStorage.room=answer.session;pin='';}
-    if(!answer.approved){main.innerHTML='<section><small>Подключение</small><h2>Ждём подтверждения мастера</h2></section>';return;}
+    if(!answer.approved){personalView.clear();nav.hidden=true;main.innerHTML='<section><small>Подключение</small><h2>Ждём подтверждения мастера</h2></section>';return;}
     const {data:next,entries:updates,privateEntries,...info}=answer;
     const changed=user?.journalKey!==info.journalKey;
     if(updates) entries=updates;
@@ -222,6 +224,7 @@ async function send(action){
       const values=$('#request')?Object.fromEntries(new FormData($('#request'))):{};
       const keep=(!next||data?.travel?.rev===next.travel?.rev)&&!user?.pending;
       if(next)data=next;
+      if(changed||user?.legacyKey!==info.legacyKey)personalView.clear();
       user=info;last=signature;
       if(changed){personal=true;editing=null;}
       if(action.type==='write'||action.type==='erase') editing=null;
@@ -234,7 +237,7 @@ async function send(action){
   }catch(error){
     if(error.name==='AbortError'||error instanceof TypeError){
       $('#signal').textContent='Нет связи';
-      if(token&&tab!==4){main.innerHTML='<section>Комната недоступна. Переподключение… <button data-back>Ввести код</button></section>';nav.hidden=true;last='';data=null;}
+      if(token&&tab!==4){main.innerHTML='<section>Комната недоступна. Переподключение… <button data-back>Ввести код</button></section>';nav.hidden=true;last='';data=null;personalView.clear();}
     }else $('#message').textContent=error.message;
   }finally{busy=false;clearTimeout(timer);}
 }
@@ -254,7 +257,7 @@ document.addEventListener('click',e=>{
   if(d.book||'cancel' in d){if(d.book)personal=d.book==='private';draw();}
   if(d.edit){editing=rows().find(n=>n.id===d.edit);draw();$('#journal textarea').focus();}
   if(d.erase)changeEntry(rows().find(n=>n.id===d.erase));
-  if(d.tab){tab=Number(d.tab);draw();scrollTo(0,0);}
+  if(d.tab){if(tab===8)personalView.clear();tab=Number(d.tab);draw();scrollTo(0,0);}
   if(d.kind||d.route){if(d.kind)kind=d.kind;else route=Number(d.route);draw();}
   if(d.exchangeRequest)send({type:'exchange-request',target:d.exchangeRequest});
   for(const [key,type] of [['exchangeAccept','exchange-accept'],['exchangeReject','exchange-reject'],['exchangeCancel','exchange-cancel']]){

@@ -127,6 +127,7 @@ export function setupParty({ view, getCampaign, getProfile, change, render, entr
         }
         const { links } = await profileApi({ type: 'read', campaignId: campaign.id });
         const used = new Set(party.filter(item => item !== member).map(item => item.ttgLinkId));
+        const original=JSON.stringify([member,getProfile().partyDetails?.[member?.id]]);
         entry.open({
           title: member ? 'Редактировать персонажа' : 'Добавить персонажа',
           context: campaign.name,
@@ -134,6 +135,13 @@ export function setupParty({ view, getCampaign, getProfile, change, render, entr
           wideLayout: true,
           fields: memberFields(member, links.filter(link => !used.has(link.id)), getProfile().partyDetails?.[member?.id]),
           submit(form) {
+            if(member){
+              const p=getProfile();
+              if(original!==JSON.stringify([p.party.find(x=>x.id===member.id),p.partyDetails?.[member.id]])){
+                entry.reportError('Игрок обновил лист. Скопируйте нужные правки и откройте карточку заново.');
+                return;
+              }
+            }
             const fields = Object.fromEntries(form);
             for (const [key] of partyNumbers) fields[key] = fields[key] === '' ? null : Number(fields[key]);
             fields.ttgLinkId = fields.ttgLinkId === '' ? null : Number(fields.ttgLinkId);
