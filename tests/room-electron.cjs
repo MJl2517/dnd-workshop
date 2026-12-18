@@ -80,15 +80,46 @@ async function shot(name,root=page) {
     await expect(panel.locator('.room-accounts')).toContainText(name);
   }
   await shot('Комната — имена.png');
-  await panel.locator('[name=address]').selectOption('127.0.0.1');
+  const lan=process.env.WORKSHOP_TEST_LAN;
+  await panel.locator('[name=address]').selectOption(lan||'127.0.0.1');
   await panel.locator('summary').click();
-  await panel.locator('[name=port]').selectOption('8787');
+  if(lan){
+    await click('dnd.home.arpa · порт 80');
+    await expect(panel.locator('[name=domain]')).toHaveValue('dnd.home.arpa');
+    await expect(panel.locator('[name=port]')).toHaveValue('80');
+  }else await panel.locator('[name=port]').selectOption('8787');
   const opened=app.waitForEvent('window',{timeout:8000});
   await click('Открыть комнату и показать QR');
   const player=await opened;
   await player.setViewportSize({width:1366,height:768});
   await expect(player.locator('#room-invite')).toBeVisible();
   await expect.poll(()=>player.locator('#room-invite img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(50);
+  if(lan){
+    const {domain,ip,pin}=await room('status');
+    assert.equal(domain,'http://dnd.home.arpa');
+    assert.equal(ip,'http://'+lan);
+    await expect(player.locator('#room-invite')).toContainText(domain);
+    // Simulate only the phone's DNS answer. HTTP, QR, session and server are real.
+    const request=(path,body)=>new Promise((resolve,reject)=>{
+      const req=require('node:http').request(domain+path,{family:4,lookup:(_,opts,cb)=>cb(null,lan,4),
+        method:body?'POST':'GET',headers:{Origin:domain,'Content-Type':'application/json'}},res=>{
+        let data='';
+        res.on('data',chunk=>data+=chunk);
+        res.on('end',()=>resolve({status:res.statusCode,data}));
+      });
+      req.setTimeout(4000,()=>req.destroy(Error('LAN timeout')));
+      req.on('error',reject);req.end(body&&JSON.stringify(body));
+    });
+    const page=await request('/');
+    assert.equal(page.status,200);assert.match(page.data,/Игровая комната/);
+    const answer=await request('/api',{type:'join',pin});
+    assert.equal(answer.status,200);assert.equal(JSON.parse(answer.data).accounts.length,2);
+    await room('invite',{mode:'ip'});
+    await expect(player.locator('#room-invite')).toContainText(ip);
+    await room('stop');
+    console.log('LAN 80: domain invitation, HTTP GET, join, fallback IP, close OK');
+    return;
+  }
   await shot('Комната — вход.png',player);
   const {ip,pin}=await room('status');
   assert.match(pin,/^[A-F0-9]{6}$/);

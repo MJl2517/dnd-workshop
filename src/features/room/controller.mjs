@@ -15,6 +15,8 @@ function setup(networks,accounts){
     ${accountSettings(accounts)}
     <label class="monster-field">Сеть компьютера<select name="address">${networks.map(i=>option(i.address,i.name+' · '+i.address)).join('')}</select></label>
     <details><summary>Порт и локальное имя</summary>
+      ${button('router-name','dnd.home.arpa · порт 80')}
+      <p class="caption">Для dnd.home.arpa достаточно DNS роутера на телефонах. VPN на ПК можно оставить включённым.</p>
       <div class="pc-columns"><label class="monster-field">Порт<select name="port">${[8080,8787,8888,80].map(p=>option(p,p)).join('')}</select></label>
       <label class="monster-field">Имя в DNS роутера<input name="domain" maxlength="60" placeholder="party.home.arpa"></label></div>
       <p class="caption">Свяжите имя с выбранным IP в роутере. Порт 80 позволяет вводить адрес без номера порта.</p>
@@ -135,6 +137,11 @@ export function setupRoom(api,getCampaign){
     const b=event.target.closest('[data-room]');
     if(!b)return;
     const {room:type,id,hero}=b.dataset;
+    if(type==='router-name'){
+      form.elements.domain.value='dnd.home.arpa';
+      form.elements.port.value='80';
+      return;
+    }
     if(type==='add-account')return run(type,{name:form.querySelector('.room-add input').value});
     if(type==='disable-account')return run(type,{id});
     if(type==='close')return dialog.close();

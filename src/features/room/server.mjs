@@ -39,9 +39,12 @@ export async function listen({address,domain='',port},dispatch,resolve=lookup) {
   const ip='http://'+address+(port===80?'':':'+port);
   let alias;
   if(domain) {
-    if(!/^[a-z0-9](?:[a-z0-9-]{0,40}[a-z0-9])?\.home\.arpa$/.test(domain)) throw Error('Укажите локальное имя вида party.home.arpa');
-    const answers=await resolve(domain,{family:4,all:true}).catch(()=>[]);
-    if(!answers.length||answers.some(row=>row.address!==address)) throw Error('Имя не указывает на выбранный IP на этом ПК. Проверьте DNS роутера или оставьте поле пустым.');
+    if(typeof domain!=='string'||!/^[a-z0-9](?:[a-z0-9-]{0,40}[a-z0-9])?\.home\.arpa$/.test(domain)) throw Error('Укажите локальное имя вида party.home.arpa');
+    // Phones resolve the table's router alias. The host VPN may intercept even local DNS.
+    if(domain!=='dnd.home.arpa'){
+      const answers=await resolve(domain,{family:4,all:true}).catch(()=>[]);
+      if(!answers.length||answers.some(row=>row.address!==address)) throw Error('Имя не указывает на выбранный IP на этом ПК. Проверьте DNS роутера или оставьте поле пустым.');
+    }
     alias=ip.replace(address,domain);
   }
   const rates=new Map();
