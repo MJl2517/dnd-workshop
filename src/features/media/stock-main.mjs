@@ -18,7 +18,7 @@ export function setupStockMain(owner, database, getState, display) {
     return { setting, campaign };
   }
 
-  async function handle({ type, campaignId, id, fields, previewId, thumbnail, crop } = {}) {
+  async function handle({ type, campaignId, id, fields, previewId, thumbnail, crop, sceneId } = {}) {
     if (type === 'discard') {
       staged.delete(previewId);
       if (pending?.previewId === previewId) pending = undefined;
@@ -61,7 +61,10 @@ export function setupStockMain(owner, database, getState, display) {
     if (!item) throw new Error('Изображение недоступно в этой кампании.');
     if (type === 'read') return imageDataUrl(database.stockImage(id, thumbnail === true));
     if (type === 'toggle-display') {
-      await display.toggle('stock', id, database.stockImage(id, false));
+      // Один арт может принадлежать разным сценам. Только явно открытая сцена задаёт подпись.
+      const scene=sceneId?getState().profiles[campaignId].scenes?.find(row=>row.id===sceneId&&row.artIds?.includes(id)):null;
+      if(sceneId&&!scene) throw new Error('Сцена недоступна.');
+      await display.toggle('stock', id, database.stockImage(id, false),scene?.title,scene?.text);
       return;
     }
     if (type === 'remove') {

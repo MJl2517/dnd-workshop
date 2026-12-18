@@ -44,7 +44,12 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
   const display = playerDisplay(window);
   const pointcrawl = pointcrawlMain(window,database,()=>state,display);
   const activeProfile=()=>state.profiles[state.context.campaign];
-  const projectHub=()=>({hasCampaign:Boolean(activeProfile()),layout:hubLayout(activeProfile()?.hubLayout),quests:publicQuests(activeProfile())});
+  const projectHub=()=>{
+    const profile=activeProfile();
+    const reading=gameTime(profile);
+    const calendar=reading?{date:reading.date,kind:reading.calendar??'gregorian'}:null;
+    return {hasCampaign:Boolean(profile),layout:hubLayout(profile?.hubLayout),quests:publicQuests(profile),calendar};
+  };
   const travelScene=()=>activeScene(activeProfile()?.pointcrawl ?? initialJourney());
   const refreshClock=()=>display.setTime(publicGameTime(activeProfile()))?.catch(()=>{});
   refreshClock();
@@ -203,7 +208,7 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
     if(action.type==='hide') return display.hide();
     if(action.type==='return-map') return pointcrawl.handle(action);
     if(action.type==='control') {
-      if(action.command==='show'&&['map','quests'].includes(action.module)) {
+      if(action.command==='show'&&['map','quests','calendar'].includes(action.module)) {
         const row=display.status()?.modules.find(row=>row.id===action.module);
         if(row?.state!=='empty'&&row?.locallyHidden) {
           const current=hubLayout(activeProfile().hubLayout).panels[action.module];

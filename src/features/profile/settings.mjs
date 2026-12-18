@@ -103,7 +103,7 @@ export function setupSettings({ getCampaign, getProfile, change, render, isBusy 
       for (const [domain, value] of values) saveSearchPriority(domain, value);
       status.textContent = 'Приоритеты сохранены.';
     } else if(event.target.hasAttribute('data-hub-settings')) {
-      saveHub({...Object.fromEntries(values),showQuests:values.has('showQuests'),showClock:values.has('showClock'),motion:values.has('motion')});
+      saveHub({...Object.fromEntries(values),showQuests:values.has('showQuests'),showClock:values.has('showClock'),showCalendar:values.has('showCalendar'),motion:values.has('motion')});
     } else change({ type: 'battle-display-options', fields: displaySettingsValues(values) }, () => {
       render();
       status.textContent = 'Настройки показа сохранены.';

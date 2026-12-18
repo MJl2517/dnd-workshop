@@ -15,13 +15,13 @@ export function npcPortraits(window, database, getState, display) {
   }
 
   return {
-    async handle({ type, campaignId, id, thumbnail, previewId } = {}) {
+    async handle({ type, campaignId, id, thumbnail, previewId, withDescription } = {}) {
       if (type === 'discard') return discard(previewId);
       if (!inContext(campaignId, id) || (type !== 'pick' && id === null)) throw new Error('Портрет недоступен в этой кампании.');
       if (type === 'read') return imageDataUrl(database.readNpcPortrait(id, thumbnail === true));
       if (type === 'toggle-display') {
         const npc=npcCatalog(getState()).find(row=>row.id===id);
-        return display.toggle('npc',id,database.readNpcPortrait(id,false),npc.name);
+        return display.toggle('npc',id,database.readNpcPortrait(id,false),npc.name,withDescription===true?npc.description:'');
       }
       if (type !== 'pick') throw new Error('Неизвестное действие с портретом.');
       const request = { campaignId, id, previewId: crypto.randomUUID() };

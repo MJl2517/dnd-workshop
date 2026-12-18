@@ -1,4 +1,5 @@
 import {bindPointerDrag, clamp} from '../../renderer/ui/pointer-drag.mjs';
+import {paintCalendar} from './hub-calendar.mjs';
 import {paintQuests} from './hub-quests.mjs';
 
 const frame=document.querySelector('.hub-frame');
@@ -6,7 +7,7 @@ const list=[...frame.querySelectorAll('[data-hub-panel]')];
 const restore=document.querySelector('.hub-restore');
 const reset=restore.querySelector('[data-hub-reset]');
 const margin=12;
-const heading={map:{close:'Свернуть карту',open:'Развернуть карту',min:290},quests:{close:'Свернуть квесты',open:'Развернуть квесты',min:230}};
+const heading={calendar:{close:'Свернуть календарь',open:'Развернуть календарь',min:340},map:{close:'Свернуть карту',open:'Развернуть карту',min:290},quests:{close:'Свернуть квесты',open:'Развернуть квесты',min:230}};
 const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
 let hub;
 let mapAvailable=false;
@@ -14,7 +15,7 @@ let front='map';
 let questsAvailable=false;
 
 function axis(size,extent) {return Math.max(0,extent-size-2*margin);}
-function usable(id) {return id==='map'?mapAvailable:questsAvailable;}
+function usable(id) {return id==='calendar'?Boolean(hub.calendar):id==='map'?mapAvailable:questsAvailable;}
 
 function defaults(id) {
   const width=frame.clientWidth-2*margin;
@@ -24,6 +25,8 @@ function defaults(id) {
   const bottom=hub.layout.questPosition.startsWith('bottom');
   const split=questsAvailable&&mapAvailable;
   const questWidth=Math.min(365,Math.max(238,Math.floor(width*.28)));
+  if(id==='calendar') return {width:Math.min(width,Math.max(420,width*.36),620),height:Math.min(height,590),
+    x:mapAvailable||questsAvailable?(right?0:1):.5,y:mapAvailable?1:.5};
   if(id==='quests') return {width:compact ? Math.min(width,365):questWidth,
     height:Math.min(compact?height*.34:height*.77,650),x:right?1:0,y:bottom?1:0};
   return {width:Math.min(split&&!compact?width-questWidth-margin:width,1180),
@@ -42,6 +45,7 @@ function bounds(id,state) {
 function paint() {
   if(!hub) return;
   frame.dataset.mapPanelVisible=String(mapAvailable&&!hub.layout.panels.map.hidden);
+  const multiple=list.filter(panel=>usable(panel.dataset.hubPanel)).length>1;
   for(const panel of list) {
     const id=panel.dataset.hubPanel;
     const saved=hub.layout.panels[id];
@@ -62,26 +66,28 @@ function paint() {
     collapse.title=saved.collapsed?heading[id].open:heading[id].close;
     collapse.setAttribute('aria-label',collapse.title);
     const button=restore.querySelector(`[data-hub-restore="${id}"]`);
-    button.hidden=!usable(id)||(!saved.hidden&&!(mapAvailable&&questsAvailable));
-    button.textContent=id==='map'?(saved.hidden?'Вернуть карту':'Карта'):(saved.hidden?'Вернуть квесты':'Квесты');
+    button.hidden=!usable(id)||(!saved.hidden&&!multiple);
+    button.textContent=id==='calendar'?(saved.hidden?'Вернуть календарь':'Календарь'):id==='map'?(saved.hidden?'Вернуть карту':'Карта'):(saved.hidden?'Вернуть квесты':'Квесты');
     button.title=saved.hidden?'Вернуть панель на экран':'Поднять панель поверх остальных';
     button.disabled=locked;
     if(panel.hidden||!frame.clientHeight) continue;
     const rect=bounds(id,saved);
     panel.style.width=`${rect.width}px`;
     panel.style.maxHeight=saved.collapsed?'none':`${rect.height}px`;
-    panel.style.height=saved.collapsed||(id==='quests'&&saved.height===undefined)?'auto':`${rect.height}px`;
+    panel.style.height=saved.collapsed||(id!=='map'&&saved.height===undefined)?'auto':`${rect.height}px`;
     panel.style.left=`${margin+rect.x*axis(rect.width,frame.clientWidth)}px`;
     panel.style.top=`${margin+rect.y*axis(panel.offsetHeight,frame.clientHeight)}px`;
   }
   reset.hidden=!list.some(panel=>usable(panel.dataset.hubPanel));
-  reset.disabled=hub.locks.map||hub.locks.quests;
+  reset.disabled=Object.values(hub.locks).some(Boolean);
 }
 
 export function paintHub(next) {
   if(!next) return;
   if(next.key!==hub?.key) front='map';
+  if(next.calendar&&(!hub?.calendar||next.key!==hub.key||hub.layout.panels.calendar.hidden&&!next.layout.panels.calendar.hidden))front='calendar';
   hub=next;
+  paintCalendar(next.calendar,next.key);
   const invitation=document.querySelector('#room-invite');
   invitation.hidden=!next.invitation;
   if(next.invitation) {
@@ -183,7 +189,7 @@ for(const panel of list) {
   });
 }
 reset.addEventListener('click',()=>{
-  hub.layout.panels={map:{collapsed:false,hidden:false},quests:{collapsed:false,hidden:false}};
+  hub.layout.panels=Object.fromEntries(list.map(panel=>[panel.dataset.hubPanel,{collapsed:false,hidden:false}]));
   front='map';
   paint();
   save('reset');

@@ -1,7 +1,7 @@
 import { $, encode, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
 
-const modules={quests:'Квесты',map:'Карта путешествия',clock:'Время',npc:'NPC',stock:'Арты и раздатки',combat:'Бой'};
-const glyphs={quests:'check',map:'pin',clock:'calendar',npc:'npc',stock:'scene',combat:'swords'};
+const modules={quests:'Квесты',map:'Карта путешествия',clock:'Время',calendar:'Календарь',npc:'NPC',stock:'Арты и раздатки',combat:'Бой'};
+const glyphs={quests:'check',map:'pin',clock:'clock',calendar:'calendar',npc:'npc',stock:'scene',combat:'swords'};
 const states={empty:'Нет текущего показа',removed:'Панель убрана',hidden:'Скрыто',combat:'Временно перекрыто боем',
   behind:'Другой материал на экране',shown:'На экране'};
 
@@ -41,12 +41,12 @@ export function setupHubConsole({api,getCampaign,showError}) {
       aria-label="${encode(label)}" title="${encode(label)}">${icon(glyph)}</button>`;
     rows.innerHTML=data.map(({id,state,locked})=>{
       const name=modules[id];
-      const fixed=id==='clock'||id==='quests';
+      const fixed=id==='clock'||id==='quests'||id==='calendar';
       const shown=state==='shown'||state==='combat';
       const empty=state==='empty';
       const removed=state==='removed';
       return `<li data-hub-module="${id}" data-module-state="${state}">
-        <div class="hub-console-module">${icon(glyphs[id])}<div><strong>${name}</strong><small>${empty&&id==='quests'?'Нет опубликованных квестов':states[state]}${locked?' · заблокировано':''}</small></div></div>
+        <div class="hub-console-module">${icon(glyphs[id])}<div><strong>${name}</strong><small>${empty&&id==='calendar'?'Задайте игровую дату':empty&&id==='quests'?'Нет опубликованных квестов':states[state]}${locked?' · заблокировано':''}</small></div></div>
         ${empty?'':`<div class="hub-console-actions">
           ${shown?status('hide','eye-off',`Скрыть · ${name}`):status('show','eye',`${removed?'Вернуть панель':'Показать'} · ${name}`)}
           ${removed?'':status(locked?'unlock':'lock',locked?'unlock':'lock',`${locked?'Разблокировать':'Заблокировать'} · ${name}`)}

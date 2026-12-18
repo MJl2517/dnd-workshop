@@ -31,7 +31,7 @@ export function setupRecords({view,stock,getProfile,getCampaign,entry,change}) {
       const rows=list().filter(row=>selected.every(tag=>row.tags.includes(tag))&&
         tagKey([row.title,row.text,row.owner,row.notes,...row.tags].join(' ')).includes(tagKey(search.value)));
       grid.innerHTML=rows.slice(0,limit).map(row=>`<article data-record="${encode(row.id)}">
-        ${recordImages(row.artIds)}
+        ${recordImages(row.artIds,scene?row.id:null)}
         <div class="actions">${row.tags.map(tag=>`<span class="material-badge">${encode(tag)}</span>`).join('')}
         ${scene?(row.id===current?.id?'<span class="material-badge amber">На игре</span>':''):
           `<span class="material-badge amber">× ${row.count}</span> ${encode(row.owner)}`}</div>

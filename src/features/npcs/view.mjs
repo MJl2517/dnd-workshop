@@ -76,6 +76,7 @@ export function npcDetails(npc, fromCatalog, factions) {
   </div>
   <div class="actions">
     ${fromCatalog ? '<button class="button" type="button" data-npc-back>К списку NPC</button>' : ''}
+    ${npc.description?'<label class="combat-temp"><input type="checkbox" role="switch" checked data-share-description>С описанием</label>':''}
     <button class="button" type="button" data-npc-display></button>
     <button class="button" type="button" data-npc-favorite aria-pressed="${npc.favorite}">${npc.favorite ? '★ В избранном' : '☆ В избранное'}</button>
     <button class="button primary" type="button" data-npc-edit>${icon('edit')}Редактировать NPC</button>

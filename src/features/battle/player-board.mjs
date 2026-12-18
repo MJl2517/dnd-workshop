@@ -424,8 +424,22 @@ window.addEventListener('workshop:show', event => {
     mapScreen.parentElement.scrollTop=scroll;
   }
   neutral.hidden=kind==='stock'||kind==='npc';
+  const presentation=document.querySelector('#shared-presentation');
+  presentation.hidden=!neutral.hidden;
+  const detail=neutral.hidden&&typeof payload==='object'?payload:null;
+  const copy=document.querySelector('#shared-copy');
+  copy.hidden=!detail?.description;
+  const paragraph=copy.querySelector('p');
+  if(paragraph.textContent!==(detail?.description??'')||copy.querySelector('h2').textContent!==(detail?.name??'')) {
+    copy.querySelector('h2').textContent=detail?.name??'';
+    paragraph.textContent=detail?.description??'';
+    copy.scrollTop=0;
+  }
   art.hidden=kind!=='stock';
-  if(kind==='stock') {if(art.getAttribute('src')!==payload) art.src=payload;}
+  if(kind==='stock') {
+    const image=detail?.image??payload;
+    if(art.getAttribute('src')!==image) art.src=image;
+  }
   else art.removeAttribute('src');
   npcScreen.hidden=kind!=='npc';
   const portrait=npcScreen.querySelector('img');

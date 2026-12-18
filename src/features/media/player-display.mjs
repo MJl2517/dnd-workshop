@@ -38,6 +38,7 @@ export function playerDisplay(owner) {
     const rows=[
       ['quests',Boolean(hub?.quests.length),on('quests',layout()?.showQuests),layout()?.panels.quests.hidden],
       ['map',Boolean(map),on('map'),layout()?.panels.map.hidden],
+      ['calendar',Boolean(hub?.calendar),on('calendar',layout()?.showCalendar),layout()?.panels.calendar.hidden],
       ['clock',Boolean(hub?.hasCampaign),on('clock',layout()?.showClock)],
       ['npc',Boolean(media.npc),on('npc')],
       ['stock',Boolean(media.stock),on('stock')],
@@ -75,7 +76,8 @@ export function playerDisplay(owner) {
   function hubSnapshot() {
     const showQuests=hub.hasCampaign&&on('quests',layout().showQuests);
     return {invitation,key:panelKey,layout:{...layout(),showQuests,showClock:hub.hasCampaign&&on('clock',layout().showClock)},
-      locks:{map:locked('map'),quests:locked('quests')},quests:showQuests?hub.quests:[]};
+      calendar:on('calendar',layout().showCalendar)?hub.calendar:null,
+      locks:{calendar:locked('calendar'),map:locked('map'),quests:locked('quests')},quests:showQuests?hub.quests:[]};
   }
 
   async function show(kind, id, payload, raise = true) {
@@ -200,6 +202,7 @@ export function playerDisplay(owner) {
       });
     },
     setHub(next) {
+      if(hub&&hub.layout.showCalendar!==next.layout.showCalendar) delete controls.calendar;
       hub=next;
       report();
       const target=player;
@@ -252,8 +255,9 @@ export function playerDisplay(owner) {
     },
     acceptsPanel(event,key,panel) {
       if(!isPlayer(event)||key!==panelKey||active?.kind==='combat') return false;
-      if(panel==='reset') return !locked('quests')&&!locked('map');
+      if(panel==='reset') return !locked('quests')&&!locked('map')&&!locked('calendar');
       return !locked(panel)&&((panel==='map'&&active?.kind==='pointcrawl')||
+        (panel==='calendar'&&on('calendar',layout().showCalendar)&&Boolean(hub.calendar))||
         (panel==='quests'&&on('quests',layout().showQuests)&&hub.quests.length>0));
     },
     control(id,command) {
@@ -286,11 +290,11 @@ export function playerDisplay(owner) {
       remove(kind);
       return restoreLobby();
     },
-    async toggle(kind, id, bytes, npcName) {
+    async toggle(kind, id, bytes, name, description) {
       if (matches(kind,id)) {controls[kind]={...controls[kind],visible:false};return restore();}
-      if (!bytes && (kind!=='npc'||!npcName)) throw new Error('Изображение недоступно.');
+      if (!bytes && (kind!=='npc'||!name)) throw new Error('Изображение недоступно.');
       const image=imageDataUrl(bytes);
-      media[kind]={id,payload:kind==='npc'?{name:npcName,image}:image};
+      media[kind]={id,payload:name?{name,image,...(description?{description}:{})}:image};
       controls[kind]={...controls[kind],visible:true};
       foreground=kind;
       return restoreLobby(true);

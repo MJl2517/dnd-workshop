@@ -4,12 +4,12 @@ import { btn, encode, icon } from '../../renderer/ui/markup.mjs';
 import { noteForm } from '../../renderer/ui/interior.mjs';
 
 export function renderScene(campaign, profile, artwork) {
-  const {title='Текущая сцена',text='',artIds,notes:secret}=currentScene(campaign,profile)??{};
+  const {id,title='Текущая сцена',text='',artIds,notes:secret}=currentScene(campaign,profile)??{};
   const secretTitle='Заметки мастера';
   const battle = profile.battle;
   return `<div class="layout warm">
       <article class="panel"><p class="eyebrow">${campaign.preset ? 'Прочитать игрокам' : 'На игре'}</p><h2>${encode(title)}</h2>
-        ${recordImages(artIds)}
+        ${recordImages(artIds,id)}
         <p class="scene-text">${encode(text || 'Подготовьте текст сцены в Мастерской.')}</p>
         ${secret ? `<div class="side-note"><h3>${encode(secretTitle)}</h3><p class="muted">${encode(secret)}</p></div>` : ''}
       </article>

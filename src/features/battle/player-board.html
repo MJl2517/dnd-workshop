@@ -30,6 +30,7 @@
     <div class="hub-restore" aria-label="Панели экрана">
       <button type="button" data-hub-restore="map" hidden>Вернуть карту</button>
       <button type="button" data-hub-restore="quests" hidden>Вернуть квесты</button>
+      <button type="button" data-hub-restore="calendar" hidden>Вернуть календарь</button>
       <button type="button" data-hub-reset hidden title="Вернуть размеры и положение по умолчанию">Сбросить панели</button>
     </div>
     <button id="player-fullscreen" type="button" aria-label="На весь экран" title="На весь экран · F11">
@@ -42,8 +43,11 @@
     <svg aria-hidden="true" viewBox="0 0 80 80"><path d="M40 5 70 22v36L40 75 10 58V22zM40 5 26 54h28L40 5M10 22l16 32m44-32L54 54M10 58l16-4 14 21 14-21 16 4"/></svg>
     <h1>Экран игроков</h1>
   </section>
+  <div id="shared-presentation" hidden>
   <img id="shared-art" alt="" hidden>
   <figure id="shared-npc" hidden><img alt="" hidden><figcaption></figcaption></figure>
+  <aside id="shared-copy" hidden><h2></h2><p></p></aside>
+  </div>
   </div>
   <section id="hub-map" class="hub-float hub-map" data-hub-panel="map" aria-labelledby="hub-map-title" hidden>
     <header>
@@ -64,6 +68,16 @@
     </header>
     <div class="hub-panel-scroll hub-quest-list" data-hub-content tabindex="0" role="region" aria-label="Список квестов"></div>
     <button type="button" data-hub-resize aria-label="Изменить размер панели квестов" title="Потяните за угол или используйте стрелки"><svg aria-hidden="true"><use href="#panel-resize"/></svg></button>
+  </aside>
+  <aside id="player-calendar" class="hub-float" data-hub-panel="calendar" aria-labelledby="hub-calendar-title" hidden>
+    <header>
+      <div class="hub-grip" tabindex="0" data-hub-grip aria-label="Переместить панель календаря" title="Перетащите или используйте стрелки"><svg aria-hidden="true"><use href="#grip"/></svg><h2 id="hub-calendar-title">Календарь</h2></div>
+      <small data-hub-locked hidden>Заблокировано</small>
+      <div class="hub-float-actions"><button type="button" data-hub-collapse aria-label="Свернуть календарь" title="Свернуть календарь"><svg aria-hidden="true"><use href="#panel-collapse"/></svg></button>
+        <button type="button" data-hub-hide aria-label="Скрыть панель календаря" title="Скрыть панель календаря"><svg aria-hidden="true"><use href="#panel-hide"/></svg></button></div>
+    </header>
+    <div class="hub-panel-scroll month-view" data-hub-content tabindex="0" role="region" aria-label="Игровой месяц"></div>
+    <button type="button" data-hub-resize aria-label="Изменить размер панели календаря" title="Потяните за угол или используйте стрелки"><svg aria-hidden="true"><use href="#panel-resize"/></svg></button>
   </aside>
   </div>
   </div>

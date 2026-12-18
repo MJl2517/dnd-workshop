@@ -276,7 +276,7 @@ export function setupNpcs({ getState, entry, change, portraitApi, onDisplay, isB
       status.textContent = '';
       displayPending = true;
       paintDisplay();
-      portraitApi({ type: 'toggle-display', id: npc.id, campaignId: campaignId() }).catch(error => {
+      portraitApi({ type: 'toggle-display', id: npc.id, withDescription: content.querySelector('[data-share-description]')?.checked, campaignId: campaignId() }).catch(error => {
         status.textContent = ipcMessage(error);
       }).finally(() => {
         displayPending = false;

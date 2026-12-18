@@ -102,9 +102,9 @@ export function setupRecordArt(stock,entry,ids=[]) {
   };
 }
 
-export function recordImages(ids=[]) {
+export function recordImages(ids=[],sceneId) {
   if(!ids.length) return '';
-  return `<div class="record-images">${ids.map((id,i)=>`<button type="button" data-record-image="${encode(id)}" aria-label="Открыть арт ${i+1}" title="Открыть арт и показать игрокам"><img alt=""></button>`).join('')}</div>`;
+  return `<div class="record-images">${ids.map((id,i)=>`<button type="button" data-art-scene="${encode(sceneId??'')}" data-record-image="${encode(id)}" aria-label="Открыть арт ${i+1}" title="Открыть арт и показать игрокам"><img alt=""></button>`).join('')}</div>`;
 }
 
 export function mountImages(host,stock) {

@@ -51,6 +51,7 @@ export function setupStock({ api, onDisplay, getState, entry }) {
     detail.innerHTML = `<div class="stock-stage"><img class="stock-preview" alt=""></div>
       <p class="caption">${categories[item.category]}${item.tags.length ? ` · ${encode(item.tags.join(' · '))}` : ''}</p>
       <div class="actions">
+        ${trigger?.dataset.artScene?`<label class="combat-temp"><input type="checkbox" role="switch" checked data-share-scene="${encode(trigger.dataset.artScene)}">С описанием сцены</label>`:''}
         <button class="button" type="button" data-stock-action="toggle-display"></button>
         <button class="button" type="button" data-stock-action="edit">${icon('edit')}Изменить</button>
         <button class="button icon-button" type="button" data-stock-action="remove" aria-label="Удалить изображение…" title="Удалить изображение">${icon('trash')}</button>
@@ -224,7 +225,7 @@ export function setupStock({ api, onDisplay, getState, entry }) {
       status.textContent = '';
       displayPending = true;
       paintDisplay();
-      ask({ type, id: item.id }).catch(error => { status.textContent = ipcMessage(error); }).finally(() => {
+      ask({ type, id: item.id, sceneId:detail.querySelector('[data-share-scene]:checked')?.dataset.shareScene }).catch(error => { status.textContent = ipcMessage(error); }).finally(() => {
         displayPending = false;
         paintDisplay();
       });

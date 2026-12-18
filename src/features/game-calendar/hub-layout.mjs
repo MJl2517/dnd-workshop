@@ -4,7 +4,7 @@ const sizes={small:'Компактный · 90%',normal:'Обычный · 100%'
 const questsPositions={'top-right':'Справа сверху','top-left':'Слева сверху','bottom-right':'Справа снизу','bottom-left':'Слева снизу'};
 const clockPositions={top:'Сверху',bottom:'Снизу'};
 const listed=(value, options, fallback)=>Object.hasOwn(options,value) ? value : fallback;
-export const panelNames=['map','quests'];
+export const panelNames=['map','quests','calendar'];
 
 function panelState(value) {
   const state={hidden:value?.hidden===true,collapsed:value?.collapsed===true};
@@ -19,6 +19,7 @@ export function hubLayout(value) {
   return {
     showQuests:value?.showQuests!==false,questPosition:listed(value?.questPosition,questsPositions,'top-right'),
     questSize:listed(value?.questSize,sizes,'normal'),
+    showCalendar:value?.showCalendar===true,
     showClock:value?.showClock!==false,clockPosition:listed(value?.clockPosition,clockPositions,'top'),
     clockSize:listed(value?.clockSize,sizes,'normal'),motion:value?.motion!==false,
     panels:Object.fromEntries(panelNames.map(name=>[name,panelState(value?.panels?.[name])]))
@@ -65,5 +66,5 @@ export function layoutFields(layout) {
       ${choice('questPosition','Позиция квестов по умолчанию',questsPositions)}${choice('questSize','Масштаб квестов',sizes)}</fieldset>
     <fieldset><legend>Часы</legend>${toggle('showClock','Показывать панель часов')}
       ${choice('clockPosition','Позиция часов',clockPositions)}${choice('clockSize','Масштаб часов',sizes)}</fieldset>
-    </div>${toggle('motion','Анимация фона')}`;
+    </div>${toggle('showCalendar','Показывать игровой календарь при открытии экрана')}${toggle('motion','Анимация фона')}`;
 }
