@@ -91,11 +91,32 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
     if (action?.type === 'reset' && !window.isFocused()) throw new Error('Для сброса вернитесь к окну боя');
     // Publish the new in-memory snapshot only after SQLite succeeds.
     const next = structuredClone(state);
-    let importedSheet;
+    let removal, importedSheet;
     let importedAvatar;
     let updatedPortrait;
     let outcome,sceneImage;
-    if (action?.type === 'apply-party-json') {
+    if(action?.type==='remove-context'){
+      handleAction(next,action);
+      const owner=action.level==='campaign'?activeProfile():action.level==='setting'?state.settings.find(row=>row.id===action.id):null;
+      removal={type:action.type,level:action.level,id:action.id,npcs:owner?.npcs??[]};
+      if(action.level==='campaign') {
+        const pictures=new Set(database.stockItems(state.context.setting,action.id)
+          .filter(row=>row.scope==='campaign').map(row=>row.id));
+        const actors=new Set(removal.npcs.map(row=>row.id));
+        const shared=next.settings.find(row=>row.id===state.context.setting);
+        for(const map of shared.travelScenes??[]) {
+          if(pictures.has(map.background)) throw new Error('Сначала замените подложку кампании на общей карте «'+map.title+'».');
+          for(const row of [map,...map.nodes,...map.regions,...map.routes]) {
+            if(row.assets) row.assets=row.assets.filter(ref=>!(ref.kind==='stock'&&pictures.has(ref.id)||ref.kind==='npc'&&actors.has(ref.id)));
+          }
+        }
+        timer.setContext('home',null);
+      }
+    } else if(action?.type==='remove-link'){
+      if(!action.campaignId||action.campaignId!==state.context.campaign||!Number.isSafeInteger(action.id)) throw new Error('Выберите текущую кампанию.');
+      for(const member of next.profiles[action.campaignId].party??[]) if(member.ttgLinkId===action.id) member.ttgLinkId=null;
+      removal=action;
+    } else if (action?.type === 'apply-party-json') {
       const { campaignId, previewId } = action;
       const profile = next.profiles[campaignId];
       if (!partyPreview?.plan || partyPreview.previewId !== previewId || !campaignId ||
@@ -119,7 +140,7 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
     } else if (factionActions.includes(action?.type)) {
       const presets = action.type === 'add-faction-presets' ? reputation.prepare(next, action) : undefined;
       outcome = applyReputation(next, action, presets);
-    } else if (['pointcrawl-save','pointcrawl-journey'].includes(action?.type)) {
+    } else if (['pointcrawl-save','pointcrawl-journey','pointcrawl-remove'].includes(action?.type)) {
       if(action.command==='settings' && gameTime(activeProfile()) && action.world!==(activeProfile().pointcrawl?.world ?? 0)) {
         throw new Error('Измените дату и время в игровом календаре.');
       }
@@ -161,7 +182,9 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
     const images=action.type==='workshop-record'&&action.op==='save'
       ?stock.prepareRecord(action,next.profiles[action.campaignId][action.kind].find(row=>row.id===outcome)):[];
     if(sceneImage)images.push(sceneImage);
-    database.saveState(next, importedSheet, updatedPortrait, combatPictures,images);
+    database.saveState(next, importedSheet, updatedPortrait, combatPictures,images,removal);
+    if(removal?.level==='campaign'&&removal.type==='remove-context') timer.forget(removal.id);
+    if(removal?.type==='remove-link') partyPreview=undefined;
     if(action.importToken)pointcrawl.committed();
     stock.committed(images);
     combatArt.committed(combatPictures);
@@ -177,7 +200,7 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
     else if (state.context.campaign !== next.context.campaign) timer.setContext('home', null);
     state = next;
     if(changedCampaign) display.changeCampaign(publicGameTime(activeProfile()),projectHub())?.catch(()=>{});
-    else if(action.type==='pointcrawl-journey'||action.type==='game-time') {
+    else if(action.type==='pointcrawl-journey'||action.type==='pointcrawl-remove'||action.type==='game-time') {
       refreshClock();
       display.setHub(projectHub())?.catch(()=>{});
       display.retainMap(travelScene())?.catch(()=>{});

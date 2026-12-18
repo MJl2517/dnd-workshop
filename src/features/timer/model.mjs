@@ -70,6 +70,12 @@ export function createTimer({ entries, persist, clock }) {
 
   return {
     snapshot, pause,
+    forget(campaignId) {
+      for(const [key,row] of saved) if(row.campaignId===campaignId) {
+        saved.delete(key);
+        dirty.delete(key);
+      }
+    },
     needsCheckpoint: () => Boolean(running || dirty.size),
     checkpoint() {
       sample();

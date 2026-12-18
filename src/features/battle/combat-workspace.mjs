@@ -109,7 +109,7 @@ function fighterCard(battle, item, index, state) {
           <h4>Участие в бою</h4><div class="actions">
             ${action(item.hidden ? 'Раскрыть' : 'Скрыть', 'data-fighter-visible', item.hidden ? 'eye' : 'eye-off')}
             ${restore || (lair ? '' : action('Повержен', 'data-fighter-defeated', 'skull') + action('Сбежал', 'data-fighter-escaped', 'logout'))}
-            ${owner ? action('Снять с боя…', 'data-pet-remove') : ''}
+            ${owner ? action('Снять с боя…', 'data-pet-remove') : action('Убрать из боя…','data-fighter-remove','trash')}
           </div>
           <h4 class="combat-reference-label">Карточка участника</h4><div class="actions">
             ${action('Параметры', 'data-fighter-edit', 'edit')}

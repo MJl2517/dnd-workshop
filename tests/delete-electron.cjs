@@ -1,0 +1,134 @@
+const { _electron, expect }=require(process.env.WORKSHOP_PLAYWRIGHT_TEST||'@playwright/test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const root=path.resolve(__dirname,'..');
+const data=fs.mkdtempSync(path.join(os.tmpdir(),'workshop-removal-'));
+let app,page;
+const errors=[];
+const find=q=>page.locator(q);
+const click=name=>page.getByRole('button',{name,exact:true}).click();
+const state=()=>page.evaluate(async()=> (await window.workshop.load()).state);
+const act=action=>page.evaluate(async action=>{
+  const api=window.workshop;
+  return api.act({campaignId:(await api.load()).state.context.campaign,...action});
+},action);
+async function open(){
+  app=await _electron.launch({executablePath:path.join(root,'.runtime','electron.exe'),args:[root,'--workshop-data='+data]});
+  page=await app.firstWindow();
+  page.on('pageerror',err=>errors.push(err.message));
+  page.setDefaultTimeout(5000);
+  await page.setViewportSize({width:1366,height:768});
+  await expect(find('#campaign-select')).toBeAttached();
+}
+async function removeLevel(level){
+  await find('[data-context-delete='+level+']').click();
+  await find('#entry-form input').check();
+  await find('#entry-form [type=submit]').click();
+  await expect(find('#entry-dialog')).toBeHidden();
+}
+(async()=>{
+  await open();
+  const original=await state();
+  const originalId=original.context.campaign;
+  const create=(level,name,parent)=>act({type:'create',level,name,parent,detail:''});
+  const system=(await create('system','Тест')).state.context.system;
+  const setting=(await create('setting','Рубеж',system)).state.context.setting;
+  const first=(await create('campaign','Один',setting)).state.context.campaign;
+  const second=(await create('campaign','Два',setting)).state.context.campaign;
+  await assert.rejects(act({type:'remove-context',level:'system',id:system}),/сеттинги/);
+  await assert.rejects(act({type:'remove-context',level:'setting',id:setting}),/кампании/);
+  await assert.rejects(act({type:'remove-context',level:'campaign',id:first}),/заново/);
+  const scene=title=>({type:'pointcrawl-save',id:null,map:{width:1600,height:1000,title,north:'up',nodes:[{id:'one',title:'Двор',x:200,y:300},{id:'two',title:'Лес',x:1250,y:800}],
+    routes:[{id:'way',from:'one',to:'two',bends:[{x:930,y:310}]}],regions:[{id:'wood',terrain:'forest',title:'Лес',points:[{x:70,y:140},{x:1300,y:120},{x:1450,y:950},{x:610,y:800}]}],notes:[]}});
+  const mapId=(await act(scene('Перевал'))).outcome;
+  await app.evaluate(({dialog},file)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});},path.join(root,'src/renderer/assets/play.png'));
+  const lake=scene('Озеро');
+  lake.map.summary='Тихая вода у подножия старых гор';
+  lake.map.background=await page.evaluate(async campaignId=>{
+    const {previewId}=await window.workshop.stock({type:'pick',campaignId});
+    const rows=await window.workshop.stock({type:'save',campaignId,id:null,previewId,fields:{scope:'setting',name:'Дальняя крепость',category:'map',tags:''}});
+    return rows.at(-1).id;
+  },second);
+  const keep=(await act(lake)).outcome;
+  const position=()=>act({type:'pointcrawl-journey',mapId,revision:0,command:'position',to:'one'});
+  await position();
+  const request=await act({type:'pointcrawl-journey',mapId,revision:1,command:'request',to:'two',routeId:'way'});
+  await act({type:'select',level:'campaign',id:first});
+  await assert.rejects(act({type:'pointcrawl-remove',mapId}),/заявка/);
+  await act({type:'select',level:'campaign',id:second});
+  await act({type:'pointcrawl-journey',mapId,revision:2,command:'reject',requestId:request.state.profiles[second].pointcrawl.pending.id});
+  await act({type:'select',level:'campaign',id:first});
+  await position();
+  await act({type:'pointcrawl-journey',mapId,revision:1,command:'event',title:'Встреча',text:'Туман'});
+  await page.reload();await click('На игре');await click('Путешествие');
+  await find('[data-pc-live=remove-event]').click();await click('Удалить');
+  await expect(find('[data-pc-live=remove-event]')).toHaveCount(0);
+  await click('Мастерская');await click('Путешествия');
+  await click('Новая сцена');await find('#entry-form [name=title]').fill('Остров маяков');await click('Создать сцену');
+  await find('.pc-card-image img').evaluate(img=>img.decode());
+  if(process.env.WORKSHOP_SHOTS) {
+    fs.mkdirSync(process.env.WORKSHOP_SHOTS,{recursive:true});
+    await find('.pc-overview').screenshot({path:path.join(process.env.WORKSHOP_SHOTS,'Сцены.png')});
+  }
+  await click('Удалить карту Остров маяков');await page.keyboard.press('Escape');
+  await expect(find('[data-pc-card]')).toHaveCount(3);
+  await click('Удалить карту Остров маяков');await click('Удалить карту');
+  await click('Удалить карту Перевал');await click('Удалить карту');
+  await expect(find('[data-pc-card]')).toHaveCount(1);
+  const s=await state();
+  for(const key of [first,second]) assert.ok(!JSON.stringify(s.profiles[key].pointcrawl).includes(mapId));
+  assert.equal(s.settings.find(x=>x.id===setting).travelScenes[0].id,keep);
+  console.log('Map, event, cancel, sibling cleanup OK');
+  await page.evaluate(campaignId=>window.workshop.profile({type:'save-link',campaignId,name:'Лист',url:'https://new.ttg.club/tools/character-sheet/shared/TEST_fake_sample'}),first);
+  const link=await page.evaluate(async campaignId=>(await window.workshop.profile({type:'read',campaignId})).links[0].id,first);
+  await act({type:'save-party-member',id:null,fields:{name:'Ари',ttgLinkId:link,notes:'Оставить'}});
+  await find('[popovertarget=bar-more]').click();await find('#profile-open').click();
+  await find('[data-delete-sheet]').click();await find('#entry-form [type=submit]').click();
+  await expect(find('[data-delete-sheet]')).toHaveCount(0);await page.keyboard.press('Escape');
+  await click('На игре');await click('Игровая комната');
+  await find('.room-add input').fill('Лис');await click('Добавить имя');
+  await click('Лис ×');await find('.room-accounts summary').click();await click('Удалить Лис…');
+  await find('#entry-form [type=submit]').click();await expect(find('.room-accounts summary')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const hero=(await state()).profiles[first].party[0];
+  assert.equal(hero.ttgLinkId,null);assert.equal(hero.notes,'Оставить');
+  console.log('TTG, account OK');
+  await act({type:'save-faction',id:null,fields:{name:'Дозор',tags:''}});
+  for(const delta of [3,2]){
+    const {id,revision}=(await state()).profiles[first].reputation[0];
+    await act({type:'change-renown',id,revision,delta,reason:'Помощь'});
+  }
+  await page.reload();await click('Мастерская');await click('Репутация');await click('Открыть фракцию');
+  await find('[data-renown-delete]').last().click();await find('#entry-form [type=submit]').click();
+  await expect(find('.rep-events')).toContainText('0 → 2');
+  await page.keyboard.press('Escape');
+  for(const name of ['Волк','Лис']) await act({type:'roster-add',name,initiative:12,max:10,armor:12,side:'enemy'});
+  await act({type:'start',initiative:[14,8]});
+  await page.reload();await click('На игре');await click('Бой');
+  await find('[data-fighter-remove]').first().click();await find('#entry-form [type=submit]').click();
+  await expect(find('[data-fighter-remove]')).toHaveCount(1);
+  const battle=(await state()).profiles[first].battle;
+  assert.equal(battle.order[battle.turn].name,'Лис');
+  await act({type:'complete-fight',fields:{}});
+  await page.reload();await click('На игре');await click('Бой');await click('Заготовки и бои');
+  await find('[data-completed-delete]').click();await find('#entry-form [type=submit]').click();
+  await expect(find('[data-completed-delete]')).toHaveCount(0);
+  assert.equal((await state()).profiles[first].completedFights.length,0);
+  console.log('Linked hero, renown, active fighter, result OK');
+  await page.reload();await expect(find('#campaign-select')).toBeAttached();
+  await click('Запланировать');
+  await find('#session-name').fill('Сбор');await click('Сохранить сессию');
+  await click('Удалить сессию Сбор');await find('#entry-form [type=submit]').click();
+  await expect(find('[data-entry=remove]')).toHaveCount(0);
+  assert.equal((await state()).profiles[first].sessions.length,0);
+  await removeLevel('campaign');
+  await act({type:'select',level:'campaign',id:second});await page.reload();
+  await removeLevel('campaign');await removeLevel('setting');await removeLevel('system');
+  await app.close();await open();
+  const after=await state();
+  assert.deepEqual(after.profiles[originalId],original.profiles[originalId]);
+  assert.ok(!JSON.stringify(after).includes(setting));
+  assert.equal(after.context.system,null);
+  assert.deepEqual(errors,[]);
+  console.log('Context, restart, other branches OK');
+})().catch(err=>{console.error(err);process.exitCode=1;}).finally(()=>app?.close());

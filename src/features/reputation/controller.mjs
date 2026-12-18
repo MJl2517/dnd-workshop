@@ -355,7 +355,13 @@ export function setupReputation({ getState, entry, change, fileApi, isBusy, open
     if (repNpc) { dialog.close(); openNpc(repNpc, origin); return; }
     const faction = find(button.closest('[data-faction]')?.dataset.faction);
     if (!faction) return;
-    if (delta !== undefined) renown(faction, delta);
+    if(button.dataset.renownDelete) {
+      const row=faction.events.find(item=>item.id===button.dataset.renownDelete);
+      entry.open({title:'Удалить изменение славы?',context:row.reason,caption:'Удалить',danger:true,
+        fields:'<p>Слава фракции и последующие итоги будут пересчитаны.</p>',
+        submit:()=>commit('remove-renown',faction,{eventId:row.id})});
+    }
+    else if (delta !== undefined) renown(faction, delta);
     else if (repConfirm) confirm(repConfirm, faction);
     else if (button.hasAttribute('data-rep-restore')) commit('restore-faction', faction);
     else if (button.hasAttribute('data-rep-edit')) edit(faction);

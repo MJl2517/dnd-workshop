@@ -95,6 +95,7 @@ export function sessionPanel(campaign, profile) {
         <div class="actions">
           ${entry.status === 'plan' ? `<button type="button" class="button" data-entry="complete" data-entry-id="${entry.id}">Отметить проведённой</button>` : ''}
           <button type="button" class="button" data-entry="edit" data-entry-id="${entry.id}" aria-label="Изменить: ${escape(entry.title)}">Изменить</button>
+          <button type="button" class="button icon-button" data-entry="remove" data-entry-id="${entry.id}" title="Удалить сессию" aria-label="Удалить сессию ${escape(entry.title)}">${glyph('trash')}</button>
         </div>
       </article>`;
     }).join('')}</div>` : '<p class="caption">Записей пока нет. Добавьте план или внесите прошедшую встречу и её длительность.</p>'}

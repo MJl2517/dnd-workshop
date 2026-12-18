@@ -3,16 +3,18 @@ import {encode as e,ipcMessage} from '../../renderer/ui/markup.mjs';
 const button=(type,label,id='',on=false)=>`<button type="button" class="button ${on?'primary':''}" data-room="${type}" data-id="${e(id)}">${e(label)}</button>`;
 const option=(id,title,selected)=>`<option value="${e(id)}" ${selected?'selected':''}>${e(title)}</option>`;
 
-function accountSettings(accounts){
+function accountSettings(accounts,disabled=[]){
   return `<div class="room-accounts"><strong>Игроки кампании</strong>
     <div class="actions">${accounts.map(person=>button('disable-account',person.name+' ×',person.id)).join('')}</div>
     <div class="room-add"><input aria-label="Имя игрока" maxlength="40" placeholder="Имя игрока">
       ${button('add-account','Добавить имя')}</div>
-    <small>× закрывает доступ. Вернуть игрока можно по тому же имени.</small></div>`;
+    <small>× закрывает доступ. Вернуть игрока можно по тому же имени.</small>
+    ${disabled.length?`<details><summary>Без доступа · ${disabled.length}</summary><div class="actions">
+      ${disabled.map(row=>button('remove-account','Удалить '+row.name+'…',row.id)).join('')}</div></details>`:''}</div>`;
 }
-function setup(networks,accounts){
+function setup(networks,accounts,disabled){
   return `<p>Подключите телефоны и компьютер к одной доверенной сети Wi-Fi.</p>
-    ${accountSettings(accounts)}
+    ${accountSettings(accounts,disabled)}
     <label class="monster-field">Сеть компьютера<select name="address">${networks.map(i=>option(i.address,i.name+' · '+i.address)).join('')}</select></label>
     <details><summary>Порт и локальное имя</summary>
       ${button('router-name','dnd.home.arpa · порт 80')}
@@ -58,14 +60,14 @@ function controls(s){
       <input type="search" placeholder="Сцена или предмет" aria-label="Поиск материала"><div class="actions room-list">${s.materials.map(r=>button('share',(r.shared?'Скрыть · ':'Открыть · ')+r.name,r.id,r.shared)).join('')||'Нет карточек с артами'}</div>
     </section>
     <section data-pane="access">
-      ${accountSettings(s.accounts)}
+      ${accountSettings(s.accounts,s.disabled)}
       <strong>Подключение по Wi-Fi</strong><p class="caption">${e(s.ip)} · HTTP без шифрования. Смена кампании закроет комнату.</p>
       ${s.domain?`<div class="actions">${button('domain','QR по имени')}${button('ip','QR по IP')}</div>`:''}
       <p>Оба действия отключат всех игроков. Общие заметки сохранятся.</p>
       <div class="actions">${button('rotate','Сменить код и отключить всех')}${button('stop','Закрыть комнату')}</div>
     </section>`;
 }
-export function setupRoom(api,getCampaign){
+export function setupRoom(api,getCampaign,entry){
   const dialog=document.createElement('dialog');
   dialog.id='room-panel';
   dialog.innerHTML=`<header><h2>Игровая комната</h2><button class="button" type="button" data-room="close" aria-label="Закрыть пульт" title="Закрыть пульт">×</button></header><p role="alert"></p><form></form>`;
@@ -93,17 +95,17 @@ export function setupRoom(api,getCampaign){
       if(type==='status'&&JSON.stringify(state)===JSON.stringify(data))return;
       const expanded=new Set([...form.querySelectorAll('article:has(details[open])')].map(el=>el.dataset.client));
       if(!state?.running||!data.running)section='people';
-      const changingAccounts=type==='add-account'||type==='disable-account';
+      const changingAccounts=['add-account','disable-account','remove-account'].includes(type);
       if(changingAccounts&&!data.running&&form.querySelector('.room-accounts')){
         state=data;
-        form.querySelector('.room-accounts').outerHTML=accountSettings(data.accounts);
+        form.querySelector('.room-accounts').outerHTML=accountSettings(data.accounts,data.disabled);
         form.querySelector('.room-add input').focus();
         error.textContent='';
         return;
       }
       const draft=form.querySelector('.room-add input')?.value;
       state=data;
-      form.innerHTML=data.running?controls(data):setup(data.interfaces,data.accounts);
+      form.innerHTML=data.running?controls(data):setup(data.interfaces,data.accounts,data.disabled);
       if(draft&&!changingAccounts)form.querySelector('.room-add input').value=draft;
       for(const row of form.querySelectorAll('article'))row.querySelector('details').open=expanded.has(row.dataset.client);
       select(section);
@@ -144,6 +146,13 @@ export function setupRoom(api,getCampaign){
     }
     if(type==='add-account')return run(type,{name:form.querySelector('.room-add input').value});
     if(type==='disable-account')return run(type,{id});
+    if(type==='remove-account'){
+      const player=state.disabled.find(row=>row.id===id);
+      if(player) entry.open({title:'Удалить игрока комнаты?',context:player.name,danger:true,caption:'Удалить',
+        fields:'<p>Личные заметки этого имени будут удалены безвозвратно. Общие записи и персонажи сохранятся.</p>',
+        submit:()=>{entry.close();run(type,{id});}});
+      return;
+    }
     if(type==='close')return dialog.close();
     if(['domain','ip','hideQR'].includes(type))return run('invite',{mode:type==='hideQR'?null:type});
     const user=state.users.find(u=>u.id===id);

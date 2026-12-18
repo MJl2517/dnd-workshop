@@ -30,6 +30,13 @@ export function setupSessions({ view, getState, getCampaign, getProfile, change,
     const { entry: mode, entryId } = button.dataset;
     const currentDate = today();
     const item = entryId ? getProfile().sessions.find(record => record.id === entryId) : null;
+    if(mode==='remove'&&item) return entry.open({
+      title:'Удалить сессию?',context:item.title,caption:'Удалить',danger:true,
+      fields:'<p>Запись исчезнет из журнала и хроники. События останутся в разделе «Без сессии».</p>',
+      submit:()=>change({type:'remove-chronicle',campaignId:campaign.id,kind:'session',id:item.id},()=>{
+        entry.close();render('#sessions-title');
+      })
+    });
     const status = mode === 'edit' ? item.status : mode === 'plan' ? 'plan' : 'done';
     const date = mode === 'complete' && item.date > currentDate ? currentDate : item?.date ?? currentDate;
     entry.open({

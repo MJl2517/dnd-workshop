@@ -2,7 +2,7 @@ import {activeCampaign} from '../features/campaigns/content.mjs';
 import {updateRecord} from '../features/workshop/records.mjs';
 import demo from '../demo/campaigns.mjs';
 import { selection } from '../features/campaigns/context.mjs';
-import { createContext, selectContext, toggleFavorite } from '../features/campaigns/model.mjs';
+import { removeContext, createContext, selectContext, toggleFavorite } from '../features/campaigns/model.mjs';
 import { saveSession } from '../features/sessions/model.mjs';
 import { applyChronicle } from '../features/sessions/chronicle-model.mjs';
 import { applyBattleAction } from '../features/battle/model.mjs';
@@ -51,6 +51,7 @@ function saveNote(campaign, profile, { text, area, index }) {
 
 export function handleAction(state, action, sheetExists = () => false) {
   if (typeof action !== 'object' || action === null) throw new Error('Некорректное действие');
+  if (action.type === 'remove-context') return removeContext(state,action);
   if (action.type === 'select') return selectContext(state, action.level, action.id);
   if (action.type === 'select-campaign-path') {
     const campaign = state.campaigns.find(item => item.id === action.id);

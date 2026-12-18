@@ -1,6 +1,6 @@
 import { $, encode, ipcMessage } from '../../renderer/ui/markup.mjs';
 
-export function setupProfile({ api, getCampaign, runExclusive }) {
+export function setupProfile({ entry, change, render, api, getCampaign, runExclusive }) {
   const dialog = $('#profile');
   const nameForm = $('#profile-name-form');
   const sheetForm = $('#profile-sheet-form');
@@ -14,6 +14,7 @@ export function setupProfile({ api, getCampaign, runExclusive }) {
     list.innerHTML = links.map(({ id, name }) => `
       <li><span>${encode(name)}</span>
         <button class="button" type="button" data-sheet-link="${id}" aria-label="Открыть лист: ${encode(name)}">Открыть в браузере</button>
+        <button class="button" type="button" data-delete-sheet="${id}" aria-label="Удалить ссылку ${encode(name)}">Удалить…</button>
       </li>`).join('');
   }
 
@@ -72,6 +73,20 @@ export function setupProfile({ api, getCampaign, runExclusive }) {
   });
 
   list.addEventListener('click', event => {
+    const remove=event.target.closest('[data-delete-sheet]');
+    if(remove) {
+      const id=Number(remove.dataset.deleteSheet);
+      entry.open({title:'Удалить ссылку на лист?',context:remove.closest('li').querySelector('span').textContent,
+        fields:'<p>Привязка к персонажу будет снята. Карточка героя и лист на сайте сохранятся.</p>',
+        caption:'Удалить',danger:true,submit:()=>change({type:'remove-link',campaignId,id},()=>{
+          entry.close();
+          remove.closest('li').remove();
+          $('#profile-empty-links').hidden=Boolean(list.children.length);
+          feedback.textContent='Ссылка удалена.';
+          if(document.querySelector('[data-party-member]')) render();
+        })});
+      return;
+    }
     const button = event.target.closest('button[data-sheet-link]');
     if (button) perform(() => api({ type: 'open-link', campaignId, id: Number(button.dataset.sheetLink) }));
   });

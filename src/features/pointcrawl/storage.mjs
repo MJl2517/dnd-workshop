@@ -59,6 +59,29 @@ export function updatePointcrawl(state,action,database) {
     return map.id;
   }
   if(!known) throw new Error('Сцена недоступна.');
+  if(action.type==='pointcrawl-remove') {
+    const journeys=state.campaigns.filter(row=>row.settingId===setting.id)
+      .map(row=>state.profiles[row.id].pointcrawl).filter(Boolean);
+    const id=known.id;
+    if(journeys.some(j=>j.active?.mapId===id||j.pending?.mapId===id))
+      throw new Error('В одной из кампаний ещё есть переход или заявка на этой карте. Сначала завершите переход или отклоните заявку.');
+    maps.splice(maps.indexOf(known),1);
+    for(const journey of journeys) {
+      if(![journey,...journey.previous].some(row=>row.scene===id||row.lastMap===id||row.active?.mapId===id||
+        row.pending?.mapId===id||row.requestStatus?.mapId===id||row.positions[id]||row.concealed?.[id]||row.revealed[id]||
+        row.events.some(item=>item.mapId===id)||row.history.some(item=>item.mapId===id))) continue;
+      // Undo in another scene must never resurrect a removed map.
+      journey.previous=journey.previous.filter(s=>s.active?.mapId!==id&&s.pending?.mapId!==id);
+      for(const row of [journey,...journey.previous]) {
+        for(const key of ['positions','revealed','concealed']) delete row[key]?.[id];
+        for(const key of ['scene','lastMap']) if(row[key]===id) delete row[key];
+        if(row.requestStatus?.mapId===id) delete row.requestStatus;
+        for(const key of ['history','events']) row[key]=row[key].filter(item=>item.mapId!==id);
+      }
+      journey.revision++;
+    }
+    return id;
+  }
   const profile=state.profiles[campaign.id];
   if(action.type==='pointcrawl-journey') {
     profile.pointcrawl=applyJourney(profile,known,action,randomUUID);

@@ -87,7 +87,8 @@ export function factionDetails(faction, members, all, fromList) {
       <section><h3>Журнал славы</h3>
         ${faction.events.length ? `<ol class="rep-events">${faction.events.map(event => `<li>
           <strong class="${event.delta > 0 ? 'positive' : 'negative'}">${signed(event.delta)}</strong>
-          <div><p>${encode(event.reason)}</p><small>${event.before} → ${event.after} · ${encode(dateLabel(event.date))}</small></div>
+          <div><p>${encode(event.reason)}</p><small>${event.before} → ${event.after} · ${encode(dateLabel(event.date))}</small>
+          ${faction.archivedAt?'':`<button type="button" class="plain" data-renown-delete="${encode(event.id)}">Удалить…</button>`}</div>
         </li>`).join('')}</ol>` : '<p class="caption">Изменений славы пока нет.</p>'}
       </section>
     </aside>

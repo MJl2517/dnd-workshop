@@ -19,11 +19,29 @@ export function openDatabase(dataDir) {
     `);
     return {
       state,
-      saveState(state, importedSheet, portrait, combatPortraits = [], images=[]) {
-        if (!importedSheet && !portrait && !combatPortraits.length && !images.length) return writeState.run(JSON.stringify(state));
+      saveState(state, importedSheet, portrait, combatPortraits = [], images=[], removal) {
+        if (!removal && !importedSheet && !portrait && !combatPortraits.length && !images.length) return writeState.run(JSON.stringify(state));
         // The portrait and its card, or the TTG link and its character, commit together.
         db.exec('BEGIN IMMEDIATE');
         try {
+          // Keep the hierarchy and its separately stored records in the same transaction.
+          if(removal?.type==='remove-context'){
+            const {level,id}=removal;
+            db.prepare('DELETE FROM context_covers WHERE level=? AND entity_id=?').run(level,id);
+            db.prepare('DELETE FROM stock WHERE scope=? AND owner_id=?').run(level,id);
+            for(const npc of removal.npcs) db.prepare('DELETE FROM npc_portraits WHERE npc_id=?').run(npc.id);
+            if(level==='campaign'){
+              db.prepare('DELETE FROM room_private WHERE account IN (SELECT id FROM room_accounts WHERE campaign=?)').run(id);
+              db.prepare('DELETE FROM room_accounts WHERE campaign=?').run(id);
+              db.prepare('DELETE FROM room_entries WHERE campaign=?').run(id);
+              db.prepare('DELETE FROM tracked_time WHERE campaign_id=?').run(id);
+              db.prepare('DELETE FROM ttg_sheet_links WHERE campaign_id=?').run(id);
+            }
+          }
+          if(removal?.type==='remove-link'){
+            const result=db.prepare('DELETE FROM ttg_sheet_links WHERE id=? AND campaign_id=?').run(removal.id,removal.campaignId);
+            if(!result.changes) throw new Error('Ссылка не найдена в этой кампании.');
+          }
           if (importedSheet) {
             const { campaignId, url, member } = importedSheet;
             db.prepare(`
@@ -52,6 +70,18 @@ export function openDatabase(dataDir) {
       accounts: campaign=>db.prepare('SELECT * FROM room_accounts WHERE campaign=? ORDER BY rowid').all(campaign),
       addAccount: (id,campaign,name)=>db.prepare('INSERT INTO room_accounts VALUES (?,?,?,1)').run(id,campaign,name),
       enableAccount: (id,campaign,enabled)=>db.prepare('UPDATE room_accounts SET active=? WHERE id=? AND campaign=?').run(Number(enabled),id,campaign),
+      removeAccount(id,campaign) {
+        db.exec('BEGIN IMMEDIATE');
+        try {
+          const result=db.prepare('DELETE FROM room_accounts WHERE id=? AND campaign=? AND active=0').run(id,campaign);
+          if(!result.changes) throw new Error('Сначала закройте доступ игроку.');
+          db.prepare('DELETE FROM room_private WHERE account=?').run(id);
+          db.exec('COMMIT');
+        } catch(error) {
+          db.exec('ROLLBACK');
+          throw error;
+        }
+      },
       privateEntries: account=>db.prepare('SELECT id,body FROM room_private WHERE account=? ORDER BY rowid DESC').all(account),
       savePrivate: (id,account,body)=>db.prepare('INSERT OR REPLACE INTO room_private VALUES (?,?,?)').run(id,account,body),
       deletePrivate: (id,account)=>db.prepare('DELETE FROM room_private WHERE id=? AND account=?').run(id,account),

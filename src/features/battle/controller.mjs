@@ -295,6 +295,10 @@ export function setupBattle({ view, getCampaign, getProfile, change, render, ent
       fields: petFields(),
       submit: form => commit({ type: 'add-battle-pet', id: item.id, fields: petValues(form) }, focusIn(item, '[data-fighter]'), true)
     });
+    else if (is('fighter-remove')) entry.open({title:'Убрать участника из боя?',context:item.name,danger:true,caption:'Убрать из боя',
+      fields:'<p>Участник и его питомцы покинут только этот бой. Связанные с ними сроки эффектов снимаются. Шаблон и группа сохранятся.</p>',
+      submit:()=>commit({type:'remove-combatant',id:item.id,battleId:battle.id??null},'[data-battle-reinforce]',true)
+    });
     else if (is('pet-remove')) entry.open({ title: 'Снять питомца с боя?', context: item.name, caption: 'Снять с боя', danger: true,
       fields: '<p>Питомец будет снят с текущего боя.</p>',
       submit: () => commit({ type: 'remove-battle-pet', id: item.id }, `#combatant-${item.ownerId} [data-fighter]`, true)

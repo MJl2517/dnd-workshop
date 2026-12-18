@@ -55,7 +55,7 @@ const isBusy = () => busy;
 const workTimer = setupWorkTimer({ api, runExclusive, showError });
 const backgrounds = setupBackgrounds({ view, changeArt: api.art, runExclusive });
 const artwork = backgrounds.artwork;
-setupProfile({ api: api.profile, getCampaign: () => state && (getCampaign() ?? null), runExclusive });
+setupProfile({ entry, change, render, api: api.profile, getCampaign: () => state && (getCampaign() ?? null), runExclusive });
 setupSettings({ getCampaign: () => state && getCampaign(), getProfile: () => state && getProfile(), change, render, isBusy });
 const bestiary = setupBestiary({ getState, entry, change, reference: api.reference, showPage: showBestiary, hidePage: hideBestiary, surface });
 const encounters = setupEncounters({ getProfile, getCampaign, change, render, entry, bestiary, reference: api.reference, isBusy });
@@ -74,7 +74,7 @@ const chronicle = setupChronicle({ view, getState, getCampaign, getProfile, getT
   }
 });
 const workshop = setupWorkshop({ view, stock, getState, getCampaign, getProfile, change, entry, render, artwork, isBusy, chronicle: chronicle.fields });
-setupRoom(api,getCampaign);
+setupRoom(api,getCampaign,entry);
 const gameCalendar=setupGameCalendar({view,entry,getCampaign,getProfile,api,change,render,showError});
 const hubConsole=setupHubConsole({api,getCampaign,showError});
 setupQuests({view,entry,getCampaign,getProfile,change,render,isBusy});

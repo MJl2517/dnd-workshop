@@ -52,6 +52,22 @@ export function setupCampaigns({ view, getState, change, render, entry, isBusy, 
     const button = event.target.closest('button');
     if (!button || isBusy()) return;
     const { create, pick, favorite } = button.dataset;
+    const level=button.dataset.contextDelete;
+    if(level) {
+      const current=selection(getState());
+      const item=current[level];
+      const message={
+        campaign:'Исчезнут группа, записи и материалы кампании, бои, статистика, игроки комнаты и их заметки. Общие материалы сеттинга сохранятся. Ссылки на удалённые материалы в картах будут сняты.',
+        setting:'Исчезнут общие карты, NPC, существа, правила и изображения сеттинга. Сначала удалите его кампании.',
+        system:'Удалить можно только систему без сеттингов.'
+      };
+      entry.open({title:{campaign:'Удалить кампанию?',setting:'Удалить сеттинг?',system:'Удалить систему?'}[level],
+        context:item.name,caption:'Удалить',danger:true,
+        fields:`<p>${message[level]}</p><label><input type="checkbox" required> Подтверждаю удаление без возможности отмены</label>`,
+        submit:()=>change({type:'remove-context',level,id:item.id},()=>{
+          entry.close();draft=blankDraft();contextChanged(current.setting?.id,'#'+level+'-select');
+        })});
+    }
     if (create) openCreate(create);
     if (pick) selectContext('campaign', pick, true);
     if (favorite) change({ type: 'favorite', id: favorite }, () => render(`[data-favorite="${favorite}"]`));

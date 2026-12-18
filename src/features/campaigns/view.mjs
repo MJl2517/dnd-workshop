@@ -4,6 +4,7 @@ import { cardButton } from '../context-cards/view.mjs';
 import { campaignCoverAsset } from '../context-cards/context.mjs';
 
 const titles = { system: 'Система', setting: 'Сеттинг', campaign: 'Кампания' };
+const deletion = {system:'Удалить систему',setting:'Удалить сеттинг',campaign:'Удалить кампанию'};
 const addLabels = { system: 'Добавить систему', setting: 'Добавить сеттинг', campaign: 'Создать кампанию' };
 const selected = (value, option) => value === option ? ' selected' : '';
 
@@ -32,6 +33,7 @@ export function workspace(state) {
               ${choices(state, level).map(item => `<option value="${item.id}"${selected(active[level]?.id, item.id)}>${escape(level === 'system' ? systemLabel(item) : item.name)}</option>`).join('')}
             </select>
             <button type="button" class="button icon-button" data-create="${level}" aria-label="${addLabels[level]}" title="${addLabels[level]}" ${enabled ? '' : 'disabled'}>${glyph('plus')}</button>
+            ${active[level]?`<button type="button" class="button icon-button" data-context-delete="${level}" aria-label="${deletion[level]}" title="${deletion[level]}">${glyph('trash')}</button>`:''}
           </div>
         </div>`;
       }).join('')}

@@ -100,16 +100,42 @@ export function setupPointcrawl({view,getState,getProfile,api,entry,change,rende
     search.oninput=()=>draw();
     draw();
   }
+  function miniature(map) {
+    if(!map.nodes.length&&!map.regions.length) return `<svg viewBox="0 0 100 100" class="pc-rose" aria-hidden="true">
+      <circle cx="50" cy="50" r="36"/><circle cx="50" cy="50" r="31" stroke-dasharray="1 3"/>
+      <path d="M22 22 50 42 78 22 58 50 78 78 50 58 22 78 42 50Z"/>
+      <path fill="#283934" d="M50 3 58 42 97 50 58 58 50 97 42 58 3 50 42 42Z"/>
+      <path fill="currentColor" d="M50 3V50L42 42ZM97 50H50L58 42ZM50 97V50L58 58ZM3 50H50L42 58Z"/>
+      <circle cx="50" cy="50" r="4" fill="#192520"/></svg>`;
+    const nodes=new Map(map.nodes.map(row=>[row.id,row]));
+    const points=rows=>rows.map(p=>p.x+','+p.y).join(' ');
+    return `<svg aria-hidden="true" viewBox="0 0 ${map.width} ${map.height}">
+      ${map.regions.map(r=>`<polygon points="${points(r.points)}"/>`).join('')}
+      ${map.routes.map(r=>`<polyline points="${points([nodes.get(r.from),...r.bends,nodes.get(r.to)])}"/>`).join('')}
+      ${map.nodes.map(n=>`<circle cx="${n.x}" cy="${n.y}" r="${Math.max(map.width,map.height)/35}"/>`).join('')}
+    </svg>`;
+  }
   function overview(host,scenes) {
     host.innerHTML=`<section class="panel pc-overview">
       <header class="pc-head"><h2>Сцены путешествия</h2><div class="actions"><button type="button" class="button" data-import-scene>${icon('upload')}Импорт сцены</button><button class="button primary" type="button" data-pc-new>${icon('plus')}Новая сцена</button></div></header>
       ${scenes.length?`<div class="pc-card-grid">${scenes.map(map=>`<div class="pc-card-wrap"><button class="pc-scene-card" type="button" data-pc-card="${encode(map.id)}">
-        <span class="pc-card-image">${icon('scene')}${map.background?'<img alt="" hidden>':''}</span>
+        <span class="pc-card-image">${miniature(map)}${map.background?'<img alt="" hidden>':''}</span>
         <span class="pc-card-text"><strong>${encode(map.title)}</strong>${map.summary?`<span>${encode(map.summary)}</span>`:''}</span>
-      </button><button type="button" class="plain" data-export-scene="${encode(map.id)}" title="Включает заметки мастера и доступную подложку">Экспорт JSON</button></div>`).join('')}</div>`:'<p class="caption">Создайте сцену, чтобы открыть редактор карты.</p>'}
+      </button><div class="pc-card-tools">
+        <span>${map.nodes.length||map.regions.length||map.routes.length?`Локации · ${map.nodes.length}　Регионы · ${map.regions.length}`:'Без разметки'}</span>
+        <button type="button" class="plain" data-export-scene="${encode(map.id)}" aria-label="Экспорт JSON" title="Экспорт JSON с заметками мастера и подложкой">${icon('upload')}</button>
+        <button type="button" class="plain" data-delete-map="${encode(map.id)}" aria-label="Удалить карту ${encode(map.title)}" title="Удалить карту">${icon('trash')}</button></div></div>`).join('')}</div>`:'<p class="caption">Создайте сцену, чтобы открыть редактор карты.</p>'}
     </section>`;
     host.querySelector('[data-pc-new]').addEventListener('click',newScene);
     host.querySelector('[data-import-scene]').onclick=importOptions;
+    for(const button of host.querySelectorAll('[data-delete-map]')) button.onclick=()=>{
+      const map=getSaved(button.dataset.deleteMap);
+      const {setting}=selection(getState());
+      const count=getState().campaigns.filter(row=>row.settingId===setting.id).length;
+      entry.open({title:'Удалить карту путешествия?',context:map.title,danger:true,caption:'Удалить карту',
+        fields:`<p>Карта общая для сеттинга «${encode(setting.name)}». Кампаний в нём: ${count}. Будут удалены схема, позиции, открытия и события этой карты во всех этих кампаниях. Файлы галереи и время пути сохранятся.</p>`,
+        submit:()=>change({type:'pointcrawl-remove',mapId:map.id},()=>{entry.close();render();})});
+    };
     for(const button of host.querySelectorAll('[data-export-scene]')){
       button.onclick=async()=>{
         button.disabled=true;

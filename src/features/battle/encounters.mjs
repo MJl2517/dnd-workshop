@@ -13,7 +13,7 @@ export const encounterActions = [
   'update-fighter', 'add-fighter-effect', 'remove-fighter-effect', 'reroll-fighter', 'tie-fighter', 'battle-display-options',
   'add-fight-group', 'reroll-fighter-group', 'battle-set-active', 'battle-timer-settings', 'battle-clock-toggle',
   'battle-fighter-outcome', 'battle-exchange', 'complete-fight', 'battle-reorder',
-  'add-battle-pet', 'remove-battle-pet', 'battle-ttg-portrait', 'battle-ttg-speed', 'reinforce-encounter'
+  'add-battle-pet', 'remove-battle-pet', 'remove-combatant', 'remove-completed', 'battle-ttg-portrait', 'battle-ttg-speed', 'reinforce-encounter'
 ];
 
 export const conditions = [
@@ -241,6 +241,12 @@ export function applyEncounterAction(state, action) {
     return;
   }
   if (type === 'archive-fight') return archiveCurrent(profile);
+  if(type==='remove-completed') {
+    const index=profile.completedFights?.findIndex(row=>row.id===id)??-1;
+    if(index<0) throw new Error('Результат недоступен в этой кампании.');
+    profile.completedFights.splice(index,1);
+    return;
+  }
   if (type === 'resume-fight' || type === 'remove-fight') {
     const saved = profile.savedFights ??= [];
     const index = saved.findIndex(item => item.id === id);
@@ -290,6 +296,25 @@ export function applyEncounterAction(state, action) {
   }
   const fighter = battle.order.find(item => item.id === id);
   if (!fighter) throw new Error('Участник недоступен.');
+  if(type==='remove-combatant') {
+    if((battle.id??null)!==action.battleId || fighter.ownerId!=null) throw new Error('Выберите участника текущего боя.');
+    const removed=new Set([id,...battle.order.filter(row=>row.ownerId===id).map(row=>row.id)]);
+    const order=battle.order.filter(row=>!removed.has(row.id));
+    if(!order.some(row=>row.side!=='lair')) throw new Error('Чтобы убрать последнего участника, завершите бой или сохраните его и удалите из списка боёв.');
+    const acting=battle.order[battle.turn];
+    if(removed.has(acting.id)) {
+      const after=[...battle.order.slice(battle.turn+1),...battle.order.slice(0,battle.turn)];
+      const next=after.find(row=>!removed.has(row.id)&&canTakeTurn(row))??order[0];
+      battle.turn=battle.order.indexOf(next);
+      turnClock(battle,profile.combatTimer);
+    }
+    keepTurn(battle,()=>{
+      battle.order=order;
+      if(battle.actedIds) battle.actedIds=battle.actedIds.filter(key=>!removed.has(key));
+      for(const row of order) if(row.effects) row.effects=row.effects.filter(effect=>!removed.has(effect.anchorId));
+    });
+    return;
+  }
   if (type === 'battle-ttg-portrait') {
     if ((battle.id ?? null) !== action.battleId || fighter.block?.source !== 'ttg' || fighter.portraitId ||
         typeof action.fields?.portraitId !== 'string') {

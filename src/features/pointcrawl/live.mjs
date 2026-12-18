@@ -317,6 +317,12 @@ export function setupTravel({entry,getProfile,files,changeMap,render,commit,read
     case 'forage':searchDialog(true);break;
     case 'navigation':manualNavigation();break;
     case 'event':eventDialog();break;
+    case 'remove-event': {
+      const row=data().events.find(item=>item.id===id&&item.mapId===map.id);
+      if(row) entry.open({title:'Удалить событие путешествия?',context:row.title,danger:true,caption:'Удалить',
+        submit:()=>send('remove-event',{id},true)});
+      break;
+    }
     case 'publish':send('publish',{id});break;
     case 'settings':settings();break;
     case 'asset-open':case 'asset-show':case 'asset-play': {
@@ -336,7 +342,7 @@ export function setupTravel({entry,getProfile,files,changeMap,render,commit,read
     const request=journey.pending?.mapId===map.id?journey.pending:null;
     if(!target) {target=here?.id ?? map.nodes[0]?.id ?? map.regions[0]?.id;targetType=map.nodes.length?'node':'region';}
     const exits=here?availableRoutes(map,here.id):[];
-    const events=journey.events.filter(row=>row.mapId===map.id).slice(-12).reverse();
+    const events=journey.events.filter(row=>row.mapId===map.id).reverse();
     const history=journey.history.filter(row=>row.mapId===map.id).slice(-30).reverse();
     return `<section class="panel pc-editor">
       <header class="pc-head"><div><h2>${encode(map.title)}</h2>
@@ -373,7 +379,7 @@ export function setupTravel({entry,getProfile,files,changeMap,render,commit,read
       ${events.length?`<section class="pc-actions"><h3>События этой сцены</h3>${events.map(event=>`<article class="pc-event">
         <strong>${encode(event.title)}</strong><p class="pc-text">${encode(event.body)}</p>
         ${event.rolled!=null?`<p class="caption">Бросок ${event.rolled}</p>`:''}
-        ${event.published?'<small>Опубликовано игрокам</small>':button('Опубликовать игрокам','publish',event.id)}</article>`).join('')}</section>`:''}
+        ${event.published?'<small>Опубликовано игрокам</small>':button('Опубликовать игрокам','publish',event.id)} ${button('Удалить…','remove-event',event.id)}</article>`).join('')}</section>`:''}
       <details class="pc-log"><summary>Журнал путешествия</summary>
         ${history.map(row=>`<article><strong>${encode(row.title)}</strong> <small>${clockText(row.world)}</small>
           ${row.rows?.map(actor=>`<p class="caption">${encode(actor.name)} · ${actor.total} · ${actor.success?'успех':'провал'}

@@ -255,8 +255,9 @@ export function gameRoom(owner,read,db,display,portraits,commit){
   }
   function status(){
     reconcile();
-    if(!room) return {interfaces:interfaces(),accounts:accounts()};
-    return {running:true,accounts:accounts(),ip:room.server.ip,domain:room.server.alias,pin:room.pin,show:room.show,locked:room.locked,
+    const disabled=db.accounts(read().context.campaign).filter(row=>!row.active);
+    if(!room) return {interfaces:interfaces(),accounts:accounts(),disabled};
+    return {running:true,disabled,accounts:accounts(),ip:room.server.ip,domain:room.server.alias,pin:room.pin,show:room.show,locked:room.locked,
       npcs:room.npcs,npcCount:catalog().length,guide:room.guide,labels,blocked:[...room.blocked],
       materials:materials().map(r=>({name:r.title,id:r.id,shared:room.shared.has(r.id)})),
       heroes:party().map(({name,id})=>({name,id})),
@@ -283,6 +284,10 @@ export function gameRoom(owner,read,db,display,portraits,commit){
       if(same?.active)throw Error('Это имя уже есть за столом.');
       if(same)db.enableAccount(same.id,a.campaign,true);
       else db.addAccount('player:'+key(),a.campaign,name);
+      return status();
+    }
+    if(a.type==='remove-account'){
+      db.removeAccount(a.id,a.campaign);
       return status();
     }
     if(a.type==='disable-account'){

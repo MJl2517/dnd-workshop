@@ -35,3 +35,17 @@ export function toggleFavorite(state, id) {
   if (state.favorites[settingId] === id) delete state.favorites[settingId];
   else state.favorites[settingId] = id;
 }
+
+export function removeContext(state,{level,id}) {
+  const item=levels.includes(level)&&selection(state)[level];
+  if(!item||item.id!==id) throw new Error('Выберите удаляемую запись заново.');
+  if(level==='system'&&choices(state,'setting').length) throw new Error('Сначала удалите сеттинги этой системы.');
+  if(level==='setting'&&choices(state,'campaign').length) throw new Error('Сначала удалите кампании этого сеттинга.');
+  if(level==='campaign') {
+    if(state.favorites[item.settingId]===id) delete state.favorites[item.settingId];
+    delete state.profiles[id];
+  }
+  if(level==='setting') delete state.favorites[id];
+  state[collections[level]]=state[collections[level]].filter(row=>row.id!==id);
+  selectContext(state,level,null);
+}

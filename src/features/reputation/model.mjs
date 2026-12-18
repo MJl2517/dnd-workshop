@@ -9,7 +9,7 @@ export const lore = [
 ];
 export const ladder = [1, 3, 10, 25, 50];
 export const steps = [-2, -1, 1, 2];
-export const factionActions = ['save-faction', 'change-renown', 'archive-faction', 'restore-faction',
+export const factionActions = ['save-faction', 'remove-renown', 'change-renown', 'archive-faction', 'restore-faction',
   'remove-faction', 'faction-members', 'npc-factions', 'add-faction-presets'];
 
 export function factionsFor(state, includeArchive = false) {
@@ -161,6 +161,17 @@ export function applyReputation(state, action, presets) {
       const next = readFaction(fields, faction.ranks, knownTags(items));
       requireUnique(items, next.name, id);
       Object.assign(faction, next);
+    } else if (type === 'remove-renown') {
+      const event=faction.events.find(row=>row.id===action.eventId);
+      if(!event) throw new Error('Изменение не найдено.');
+      // Events are newest first. Only later balances depend on the deleted delta.
+      const newer=faction.events.slice(0,faction.events.indexOf(event));
+      const valid=value=>Number.isSafeInteger(value)&&value>=0;
+      if(!valid(faction.score-event.delta)||newer.some(row=>!valid(row.after-event.delta)||!valid(row.before-event.delta)))
+        throw new Error('Итог выйдет за допустимые границы. Сначала удалите более позднее изменение.');
+      for(const row of newer) {row.before-=event.delta;row.after-=event.delta;}
+      faction.score-=event.delta;
+      faction.events.splice(newer.length,1);
     } else if (type === 'change-renown') {
       const { delta } = action;
       if (!Number.isSafeInteger(delta) || delta === 0) throw new Error('Укажите ненулевое целое изменение славы.');

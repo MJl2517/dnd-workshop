@@ -111,7 +111,8 @@ export function setupEncounters({ getProfile, getCampaign, change, render, entry
       </li>`).join('')}</ul>` : '<p class="muted">Сохранённых боёв пока нет.</p>'}</section>
       ${profile.completedFights?.length ? `<section><h3>Завершённые бои</h3><ul class="encounter-list">${profile.completedFights.slice().reverse().map(fight => `<li>
         <div><strong>${encode(fight.title)}</strong><p class="caption">${fight.xp.total} XP · раунд ${fight.round}</p></div>
-        <button type="button" class="button" data-fight-xp="${encode(fight.id)}">Результат</button></li>`).join('')}</ul></section>` : ''}`;
+        <button type="button" class="button" data-fight-xp="${encode(fight.id)}">Результат</button>
+        <button type="button" class="button icon-button" data-completed-delete="${encode(fight.id)}" aria-label="Удалить результат ${encode(fight.title)}" title="Удалить результат">${icon('trash')}</button></li>`).join('')}</ul></section>` : ''}`;
     if (!dialog.open) dialog.showModal();
     (battleList.querySelector('[data-enc-find]') ?? dialog.querySelector('[data-close]')).focus();
   }
@@ -326,7 +327,7 @@ export function setupEncounters({ getProfile, getCampaign, change, render, entry
     } catch (issue) { error.textContent = issue.message; error.hidden = false; }
   });
   function remove(type, id, live) {
-    entry.open({ title: live ? 'Удалить сохранённый бой?' : 'Удалить шаблон?', context: getCampaign().name,
+    entry.open({ title: type==='remove-completed'?'Удалить результат боя и запись XP?':live ? 'Удалить сохранённый бой?' : 'Удалить шаблон?', context: getCampaign().name,
       caption: 'Удалить', danger: true, submit: () => submit({ type, id }, live) });
     $('#entry-form [data-close]').focus();
   }
@@ -420,6 +421,7 @@ export function setupEncounters({ getProfile, getCampaign, change, render, entry
     else if (encResume) guardLaunch({ type: 'resume-fight', id: encResume });
     else if (encReinforce) submit({ type: 'reinforce-encounter', id: encReinforce }, true);
     else if (button.hasAttribute('data-enc-archive')) submit({ type: 'archive-fight' }, true);
+    else if (button.dataset.completedDelete) remove('remove-completed',button.dataset.completedDelete,true);
     else if (fightDelete) remove('remove-fight', fightDelete, true);
     else if (fightXp) showExperience(entry, getProfile().completedFights.find(item => item.id === fightXp).xp);
   });

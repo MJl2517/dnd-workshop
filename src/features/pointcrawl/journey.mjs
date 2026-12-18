@@ -314,6 +314,12 @@ export function applyJourney(profile,map,action,randomId,die=Math.random) {
     entry(result,map,'event','Частное событие — '+title);
     break;
   }
+  case 'remove-event': {
+    const index=result.events.findIndex(row=>row.id===action.id&&row.mapId===map.id);
+    need(index>=0,'Событие недоступно.');
+    result.events.splice(index,1);
+    break;
+  }
   case 'publish': {
     const event=result.events.find(row=>row.id===action.id&&row.mapId===map.id);
     need(event&&!event.published,'Событие недоступно или уже опубликовано.');
