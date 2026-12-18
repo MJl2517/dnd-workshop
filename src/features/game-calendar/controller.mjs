@@ -1,3 +1,4 @@
+import {overdue} from '../supplies/model.mjs';
 import { $, encode, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
 import {dateFields,readDate} from './date-fields.mjs';
 import {gameTime,readingAt,calendarEpoch} from './model.mjs';
@@ -46,6 +47,7 @@ export function setupGameCalendar({view,entry,getCampaign,getProfile,api,change,
       <button class="button" data-game-action="86400">+1 день</button>
     </div>`:''}
     <div class="actions game-play-presentation">
+      ${overdue(getProfile())?'<button class="button sup-warn" data-sup-due>Припасы · '+overdue(getProfile())+' дн.</button>':''}
       <button class="button" type="button" data-room-open>Игровая комната</button>
       <button class="button primary" data-game-action="open">${icon('present')}Экран игроков</button>
       ${display?.hasMap&&!['pointcrawl','combat'].includes(display.kind)?'<button class="button" data-game-action="return-map">Вернуться к карте</button>':''}

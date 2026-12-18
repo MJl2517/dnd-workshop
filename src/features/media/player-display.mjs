@@ -37,6 +37,7 @@ export function playerDisplay(owner) {
     const medium=presentingMedia() ? foreground : null;
     const rows=[
       ['quests',Boolean(hub?.quests.length),on('quests',layout()?.showQuests),layout()?.panels.quests.hidden],
+      ...(hub?.supplies?[['supplies',true,on('supplies'),layout().panels.supplies.hidden]]:[]),
       ['map',Boolean(map),on('map'),layout()?.panels.map.hidden],
       ['calendar',Boolean(hub?.calendar),on('calendar',layout()?.showCalendar),layout()?.panels.calendar.hidden],
       ['clock',Boolean(hub?.hasCampaign),on('clock',layout()?.showClock)],
@@ -77,7 +78,8 @@ export function playerDisplay(owner) {
     const showQuests=hub.hasCampaign&&on('quests',layout().showQuests);
     return {invitation,key:panelKey,layout:{...layout(),showQuests,showClock:hub.hasCampaign&&on('clock',layout().showClock)},
       calendar:on('calendar',layout().showCalendar)?hub.calendar:null,
-      locks:{calendar:locked('calendar'),map:locked('map'),quests:locked('quests')},quests:showQuests?hub.quests:[]};
+      supplies:on('supplies')?hub.supplies:null,
+      locks:{supplies:locked('supplies'),calendar:locked('calendar'),map:locked('map'),quests:locked('quests')},quests:showQuests?hub.quests:[]};
   }
 
   async function show(kind, id, payload, raise = true) {
@@ -202,6 +204,7 @@ export function playerDisplay(owner) {
       });
     },
     setHub(next) {
+      if(!next.supplies)delete controls.supplies;
       if(hub&&hub.layout.showCalendar!==next.layout.showCalendar) delete controls.calendar;
       hub=next;
       report();
@@ -255,8 +258,9 @@ export function playerDisplay(owner) {
     },
     acceptsPanel(event,key,panel) {
       if(!isPlayer(event)||key!==panelKey||active?.kind==='combat') return false;
-      if(panel==='reset') return !locked('quests')&&!locked('map')&&!locked('calendar');
+      if(panel==='reset') return !locked('supplies')&&!locked('quests')&&!locked('map')&&!locked('calendar');
       return !locked(panel)&&((panel==='map'&&active?.kind==='pointcrawl')||
+        (panel==='supplies'&&on('supplies')&&Boolean(hub.supplies))||
         (panel==='calendar'&&on('calendar',layout().showCalendar)&&Boolean(hub.calendar))||
         (panel==='quests'&&on('quests',layout().showQuests)&&hub.quests.length>0));
     },

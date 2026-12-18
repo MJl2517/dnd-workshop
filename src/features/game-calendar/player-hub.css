@@ -1,4 +1,7 @@
 :root {color-scheme:dark;scrollbar-color:#788473 #222a23;}
+#player-supplies .hub-panel-scroll{padding:4px 16px 18px}
+#player-supplies p{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:clamp(16px,1.3vw,24px);margin:10px 0}
+#player-supplies strong{color:#f7d4a3}#player-supplies .shortage{color:#ff9979}
 body {height:100dvh;display:flex;flex-direction:column;overflow:hidden;--hub-clock-scale:1;}
 #player-lobby {height:100%;display:flex;flex-direction:column;min-height:0;}
 body[data-clock-size=small] {--hub-clock-scale:.9;}

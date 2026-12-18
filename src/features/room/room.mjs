@@ -1,3 +1,4 @@
+import {publicSupplies} from '../supplies/model.mjs';
 import {createReferenceService} from '../../electron/reference-api.mjs';
 import {roomExchanges} from './exchanges.mjs';
 import {initiativeModes,initiativeRoll} from '../battle/initiative.mjs';
@@ -153,7 +154,7 @@ export function gameRoom(owner,read,db,display,portraits,commit){
         .map(({name,id})=>({name,photo:jpeg(db.readNpcPortrait(id,true))}));
       const arts=materials().filter(r=>room.shared.has(r.id)).map(r=>({name:r.title,photos:r.artIds.filter(id=>db.stockItem(id,setting.id,campaign.id)).map(id=>jpeg(db.stockImage(id,true)))}));
       const quests=publicQuests(profile()).map(({title,description,tasks,progress,timing})=>({title,description,tasks,progress,timing}));
-      room.snapshot={version:key(),campaign:campaign.name,cover:jpeg(db.readCover('campaign',campaign.id,true)),time:publicGameTime(profile()),group,npcs,arts,quests,
+      room.snapshot={supplies:publicSupplies(profile()),version:key(),campaign:campaign.name,cover:jpeg(db.readCover('campaign',campaign.id,true)),time:publicGameTime(profile()),group,npcs,arts,quests,
         travel:t?{scene:room.sceneKey,rev:t.j.revision,title,walked,status,background,width,height,current,
           nodes:nodes.map(({title,x,y,showName})=>({title:showName===false?'Локация':title,x,y})),
           routes:routes.map(({from,to,bends})=>({from,to,bends})),

@@ -1,3 +1,5 @@
+import {forecastSupply,overdue} from '../supplies/model.mjs';
+import {restWait,restHours} from '../supplies/rest.mjs';
 import { $, encode, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
 import { allowedPaces, clockText, HOUR, paceNames, terrains, WALK_LIMIT } from './rules.mjs';
 import { activeScene, availableRoutes, canForage, initialJourney, nodeAt, readyActors, regionAt, routeFrom, travelQuote } from './journey.mjs';
@@ -152,7 +154,7 @@ export function setupTravel({entry,getProfile,files,changeMap,render,commit,read
         const estimated=quote.seconds;
         active = true;
         forecast.textContent=`Переход ${clockText(estimated)} · уже в пути ${clockText(journal.walked)}`+
-          (journal.walked+estimated>WALK_LIMIT?' · превысит 8 часов.':'');
+          (journal.walked+estimated>WALK_LIMIT?' · превысит 8 часов.':'')+forecastSupply(getProfile(),estimated);
       } catch(error) { active=false;forecast.textContent=ipcMessage(error); }
     }
     controls.addEventListener('input',estimate);
@@ -173,8 +175,10 @@ export function setupTravel({entry,getProfile,files,changeMap,render,commit,read
     const active=data().active;
     const participants=active?.members ?? actors();
     entry.open({title:long?'Долгий отдых':'Короткий отдых',context:active?'Остановка в пути':map.title,caption:'Подтвердить отдых',
-      fields:hours(long?8:1,0)+`<fieldset><legend>Подтвердите отдых участников</legend>${participants.map((row,i)=>check(encode(row.name),'rest-'+i)).join('')}</fieldset>`,
-      submit:values=>send('rest',{long,seconds:seconds(values),confirmed:participants.filter((_,i)=>values.has('rest-'+i)).map(row=>row.id)},true)});
+      fields:hours(long?Math.max(...participants.map(row=>restHours(getProfile(),row.id))):1,0)+(long?
+        field('Прерывания · добавьте час к длительности за каждое','interruptions',0,'type="number" min="0" max="100"')+
+        '<p class="caption">Отметьте только начавших с 1 ОЗ или больше. Обычно нужны 6 ч сна и не более 2 ч лёгких занятий. После окончания до нового отдыха — 16 ч.</p>':'')+`<fieldset><legend>Подтвердите отдых участников</legend>${participants.map((row,i)=>check(encode(row.name)+(long&&restWait(data(),row.id)?' · ещё '+Math.ceil(restWait(data(),row.id)/60)+' мин до начала':''),'rest-'+i)).join('')}</fieldset>`,
+      submit:values=>send('rest',{long,interruptions:Number(values.get('interruptions')),seconds:seconds(values),confirmed:participants.filter((_,i)=>values.has('rest-'+i)).map(row=>row.id)},true)});
   }
   function searchDialog(forage) {
     const here=from();
@@ -345,6 +349,7 @@ export function setupTravel({entry,getProfile,files,changeMap,render,commit,read
     const events=journey.events.filter(row=>row.mapId===map.id).reverse();
     const history=journey.history.filter(row=>row.mapId===map.id).slice(-30).reverse();
     return `<section class="panel pc-editor">
+      ${overdue(getProfile())?'<p class="sup-warn">Снабжение · не закрыто суток: '+overdue(getProfile())+' <button class="button" data-go="party">К группе</button></p>':''}
       <header class="pc-head"><div><h2>${encode(map.title)}</h2>
         <p class="caption">Партия: ${encode(here?.title ?? 'позиция не выбрана')} · В мире ${reading?encode(reading.time)+' · '+encode(reading.label):'не задано'}
           · В пути ${clockText(journey.walked)} / 8 ч</p></div>

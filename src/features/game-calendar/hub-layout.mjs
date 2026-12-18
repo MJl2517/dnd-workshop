@@ -4,7 +4,7 @@ const sizes={small:'Компактный · 90%',normal:'Обычный · 100%'
 const questsPositions={'top-right':'Справа сверху','top-left':'Слева сверху','bottom-right':'Справа снизу','bottom-left':'Слева снизу'};
 const clockPositions={top:'Сверху',bottom:'Снизу'};
 const listed=(value, options, fallback)=>Object.hasOwn(options,value) ? value : fallback;
-export const panelNames=['map','quests','calendar'];
+export const panelNames=['map','quests','calendar','supplies'];
 
 function panelState(value) {
   const state={hidden:value?.hidden===true,collapsed:value?.collapsed===true};

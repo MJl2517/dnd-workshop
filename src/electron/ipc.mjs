@@ -1,3 +1,4 @@
+import {publicSupplies,updateSupply} from '../features/supplies/model.mjs';
 import {gameRoom} from '../features/room/room.mjs';
 import { ipcMain, shell } from 'electron';
 import demo from '../demo/campaigns.mjs';
@@ -48,7 +49,7 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
     const profile=activeProfile();
     const reading=gameTime(profile);
     const calendar=reading?{date:reading.date,kind:reading.calendar??'gregorian'}:null;
-    return {hasCampaign:Boolean(profile),layout:hubLayout(profile?.hubLayout),quests:publicQuests(profile),calendar};
+    return {supplies:publicSupplies(profile),hasCampaign:Boolean(profile),layout:hubLayout(profile?.hubLayout),quests:publicQuests(profile),calendar};
   };
   const travelScene=()=>activeScene(activeProfile()?.pointcrawl ?? initialJourney());
   const refreshClock=()=>display.setTime(publicGameTime(activeProfile()))?.catch(()=>{});
@@ -147,6 +148,9 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
       if(action.type==='pointcrawl-save'&&action.importToken){
         ({outcome,image:sceneImage}=pointcrawl.prepareImport(action,next));
       }else outcome=updatePointcrawl(next,action,database);
+    } else if(action?.type==='supply') {
+      if(!action.campaignId||action.campaignId!==state.context.campaign)throw Error('Выберите текущую кампанию.');
+      updateSupply(next.profiles[action.campaignId],action);
     } else if(action?.type==='game-time') {
       if(!action.campaignId || action.campaignId!==state.context.campaign) throw new Error('Выберите текущую кампанию.');
       updateGameTime(next.profiles[action.campaignId],action);
@@ -206,7 +210,7 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
       display.retainMap(travelScene())?.catch(()=>{});
       if(action.type==='game-time'&&action.command==='advance') pointcrawl.refresh(travelScene())?.catch(()=>{});
     }
-    if(questActions.includes(action.type)||action.type==='hub-layout') display.setHub(projectHub())?.catch(()=>{});
+    if(questActions.includes(action.type)||action.type==='hub-layout'||action.type==='supply'||action.type.includes('party')) display.setHub(projectHub())?.catch(()=>{});
     if(action.type==='pointcrawl-save' || action.type==='pointcrawl-journey') pointcrawl.refresh(outcome)?.catch(()=>{});
     if (encounterActions.includes(action.type) || ['hp', 'advance', 'retreat', 'end-round', 'battle-round', 'reset', 'start'].includes(action.type)) {
       const campaignId = state.context.campaign;
@@ -231,7 +235,7 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
     if(action.type==='hide') return display.hide();
     if(action.type==='return-map') return pointcrawl.handle(action);
     if(action.type==='control') {
-      if(action.command==='show'&&['map','quests','calendar'].includes(action.module)) {
+      if(action.command==='show'&&['map','quests','calendar','supplies'].includes(action.module)) {
         const row=display.status()?.modules.find(row=>row.id===action.module);
         if(row?.state!=='empty'&&row?.locallyHidden) {
           const current=hubLayout(activeProfile().hubLayout).panels[action.module];

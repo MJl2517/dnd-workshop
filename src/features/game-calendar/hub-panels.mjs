@@ -7,7 +7,7 @@ const list=[...frame.querySelectorAll('[data-hub-panel]')];
 const restore=document.querySelector('.hub-restore');
 const reset=restore.querySelector('[data-hub-reset]');
 const margin=12;
-const heading={calendar:{close:'Свернуть календарь',open:'Развернуть календарь',min:340},map:{close:'Свернуть карту',open:'Развернуть карту',min:290},quests:{close:'Свернуть квесты',open:'Развернуть квесты',min:230}};
+const heading={supplies:{close:'Свернуть запасы',open:'Развернуть запасы',min:250},calendar:{close:'Свернуть календарь',open:'Развернуть календарь',min:340},map:{close:'Свернуть карту',open:'Развернуть карту',min:290},quests:{close:'Свернуть квесты',open:'Развернуть квесты',min:230}};
 const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
 let hub;
 let mapAvailable=false;
@@ -15,7 +15,7 @@ let front='map';
 let questsAvailable=false;
 
 function axis(size,extent) {return Math.max(0,extent-size-2*margin);}
-function usable(id) {return id==='calendar'?Boolean(hub.calendar):id==='map'?mapAvailable:questsAvailable;}
+function usable(id) {return id==='supplies'?Boolean(hub.supplies):id==='calendar'?Boolean(hub.calendar):id==='map'?mapAvailable:questsAvailable;}
 
 function defaults(id) {
   const width=frame.clientWidth-2*margin;
@@ -23,12 +23,13 @@ function defaults(id) {
   const compact=width<690&&questsAvailable&&mapAvailable;
   const right=hub.layout.questPosition.endsWith('right');
   const bottom=hub.layout.questPosition.startsWith('bottom');
-  const split=questsAvailable&&mapAvailable;
+  const split=(questsAvailable||hub.supplies)&&mapAvailable;
+  if(id==='supplies')return {width:Math.min(width,Math.max(260,Math.min(365,width*.28))),height:Math.min(height*(questsAvailable ? .4 : .75),380),x:right?1:0,y:bottom?0:1};
   const questWidth=Math.min(365,Math.max(238,Math.floor(width*.28)));
   if(id==='calendar') return {width:Math.min(width,Math.max(420,width*.36),620),height:Math.min(height,590),
     x:mapAvailable||questsAvailable?(right?0:1):.5,y:mapAvailable?1:.5};
   if(id==='quests') return {width:compact ? Math.min(width,365):questWidth,
-    height:Math.min(compact?height*.34:height*.77,650),x:right?1:0,y:bottom?1:0};
+    height:Math.min(compact?height*.34:hub.supplies?height*.55:height*.77,650),x:right?1:0,y:bottom?1:0};
   return {width:Math.min(split&&!compact?width-questWidth-margin:width,1180),
     height:Math.min(compact?height*.6:height-16,840),x:split&&!compact?(right?0:1):.5,y:compact&&!bottom?1:0};
 }
@@ -67,7 +68,7 @@ function paint() {
     collapse.setAttribute('aria-label',collapse.title);
     const button=restore.querySelector(`[data-hub-restore="${id}"]`);
     button.hidden=!usable(id)||(!saved.hidden&&!multiple);
-    button.textContent=id==='calendar'?(saved.hidden?'Вернуть календарь':'Календарь'):id==='map'?(saved.hidden?'Вернуть карту':'Карта'):(saved.hidden?'Вернуть квесты':'Квесты');
+    button.textContent=id==='supplies'?(saved.hidden?'Вернуть запасы':'Запасы'):id==='calendar'?(saved.hidden?'Вернуть календарь':'Календарь'):id==='map'?(saved.hidden?'Вернуть карту':'Карта'):(saved.hidden?'Вернуть квесты':'Квесты');
     button.title=saved.hidden?'Вернуть панель на экран':'Поднять панель поверх остальных';
     button.disabled=locked;
     if(panel.hidden||!frame.clientHeight) continue;
@@ -104,6 +105,14 @@ export function paintHub(next) {
   frame.dataset.questSize=layout.questSize;
   questsAvailable=quests.length>0;
   paintQuests(quests);
+  const supplies=document.querySelector('#player-supplies [data-hub-content]');
+  supplies.replaceChildren(...(hub.supplies??[]).map(row=>{
+    const line=document.createElement('p'),value=document.createElement('strong');
+    value.textContent=row.value+(row.days==null?'':' · '+row.days+' дн.');
+    if(row.days===0)value.className='shortage';
+    line.append(row.label,value);
+    return line;
+  }));
   paint();
 }
 

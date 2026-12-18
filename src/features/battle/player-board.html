@@ -31,6 +31,7 @@
     <div class="hub-restore" aria-label="Панели экрана">
       <button type="button" data-hub-restore="map" hidden>Вернуть карту</button>
       <button type="button" data-hub-restore="quests" hidden>Вернуть квесты</button>
+      <button type="button" data-hub-restore="supplies" hidden>Вернуть запасы</button>
       <button type="button" data-hub-restore="calendar" hidden>Вернуть календарь</button>
       <button type="button" data-hub-reset hidden title="Вернуть размеры и положение по умолчанию">Сбросить панели</button>
     </div>
@@ -69,6 +70,16 @@
     </header>
     <div class="hub-panel-scroll hub-quest-list" data-hub-content tabindex="0" role="region" aria-label="Список квестов"></div>
     <button type="button" data-hub-resize aria-label="Изменить размер панели квестов" title="Потяните за угол или используйте стрелки"><svg aria-hidden="true"><use href="#panel-resize"/></svg></button>
+  </aside>
+  <aside id="player-supplies" class="hub-float" data-hub-panel="supplies" aria-labelledby="hub-supplies-title" hidden>
+    <header>
+      <div class="hub-grip" tabindex="0" data-hub-grip aria-label="Переместить панель запасов" title="Перетащите или используйте стрелки"><svg aria-hidden="true"><use href="#grip"/></svg><h2 id="hub-supplies-title">Снабжение</h2></div>
+      <small data-hub-locked hidden>Заблокировано</small>
+      <div class="hub-float-actions"><button type="button" data-hub-collapse aria-label="Свернуть запасы" title="Свернуть запасы"><svg aria-hidden="true"><use href="#panel-collapse"/></svg></button>
+        <button type="button" data-hub-hide aria-label="Скрыть панель запасов" title="Скрыть панель запасов"><svg aria-hidden="true"><use href="#panel-hide"/></svg></button></div>
+    </header>
+    <div class="hub-panel-scroll" data-hub-content tabindex="0" role="region" aria-label="Список запасов"></div>
+    <button type="button" data-hub-resize aria-label="Изменить размер панели запасов" title="Потяните за угол или используйте стрелки"><svg aria-hidden="true"><use href="#panel-resize"/></svg></button>
   </aside>
   <aside id="player-calendar" class="hub-float" data-hub-panel="calendar" aria-labelledby="hub-calendar-title" hidden>
     <header>

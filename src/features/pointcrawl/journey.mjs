@@ -1,3 +1,4 @@
+import {validateRest} from '../supplies/rest.mjs';
 import { allowedPaces, bounded, DAY, duration, HOUR, leg, movementSettings, requireTravel as need, terrains, walk } from './rules.mjs';
 import { intersects } from './geometry.mjs';
 import { text, closedRegions, contains } from './graph.mjs';
@@ -88,6 +89,8 @@ export function applyJourney(profile,map,action,randomId,die=Math.random) {
   if(action.command==='undo') {
     const snapshot=previous.at(-1);
     need(snapshot,'История отмены пуста.');
+    if(source.history.some(h=>h.harvestId&&profile.supplies?.claimed.includes(h.harvestId)&&
+      !snapshot.history.some(x=>x.harvestId===h.harvestId)))throw Error('Добыча уже принята. Сначала отмените её в снабжении.');
     return {...structuredClone(snapshot),revision:source.revision+1,previous:previous.slice(0,-1)};
   }
   const result=structuredClone(old);
@@ -235,9 +238,12 @@ export function applyJourney(profile,map,action,randomId,die=Math.random) {
     const participants=active?.members ?? members;
     need(confirmed.size>0 && [...confirmed].every(id=>participants.some(row=>row.id===id)),'Подтвердите отдых участников.');
     if(active) need(long&&participants.every(row=>confirmed.has(row.id)),'Для возобновления нужен общий долгий отдых.');
+    const resting=participants.filter(row=>confirmed.has(row.id));
+    validateRest(profile,result,action,resting);
     result.world+=inputTime(action.seconds);
     if(long) {
-      for(const row of participants.filter(row=>confirmed.has(row.id))) {
+      for(const row of resting) {
+        (result.restEnds??={})[row.id]=result.world;
         if(result.exhaustion[row.id]>0) result.exhaustion[row.id]--;
       }
       if(participants.every(row=>confirmed.has(row.id))) result.walked=0;
@@ -282,7 +288,7 @@ export function applyJourney(profile,map,action,randomId,die=Math.random) {
       reveal(result,map,target.id);
     }
     result.world+=HOUR;
-    entry(result,map,action.command,forage?'Пропитание':'Поиск локаций',{rows,dc,revealed:action.reveal ?? null});
+    entry(result,map,action.command,forage?'Пропитание':'Поиск локаций',{...(forage?{harvestId:randomId()}:{}),rows,dc,revealed:action.reveal ?? null});
     break;
   }
   case 'reveal':

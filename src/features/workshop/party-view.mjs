@@ -92,7 +92,7 @@ export function renderParty(party, details) {
   const totals = summarizeParty(active);
   const levels = totals.min === totals.max ? totals.min : `${totals.min}–${totals.max}`;
   return `<section class="panel party-panel" aria-labelledby="party-title">
-    <div class="party-heading"><h2 id="party-title">Группа</h2>
+    <div class="party-heading"><h2 id="party-title">Группа</h2><button class="button" type="button" data-supply="open">Снабжение</button>
       <div class="actions">
         <button class="button" type="button" data-party-action="import-ttg">Импорт по ссылке TTG</button>
         <button class="button" type="button" data-party-action="import-json">Импорт из JSON</button>

@@ -1,7 +1,7 @@
 import { $, encode, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
 
-const modules={quests:'Квесты',map:'Карта путешествия',clock:'Время',calendar:'Календарь',npc:'NPC',stock:'Арты и раздатки',combat:'Бой'};
-const glyphs={quests:'check',map:'pin',clock:'clock',calendar:'calendar',npc:'npc',stock:'scene',combat:'swords'};
+const modules={supplies:'Снабжение',quests:'Квесты',map:'Карта путешествия',clock:'Время',calendar:'Календарь',npc:'NPC',stock:'Арты и раздатки',combat:'Бой'};
+const glyphs={supplies:'group',quests:'check',map:'pin',clock:'clock',calendar:'calendar',npc:'npc',stock:'scene',combat:'swords'};
 const states={empty:'Нет текущего показа',removed:'Панель убрана',hidden:'Скрыто',combat:'Временно перекрыто боем',
   behind:'Другой материал на экране',shown:'На экране'};
 
@@ -41,7 +41,7 @@ export function setupHubConsole({api,getCampaign,showError}) {
       aria-label="${encode(label)}" title="${encode(label)}">${icon(glyph)}</button>`;
     rows.innerHTML=data.map(({id,state,locked})=>{
       const name=modules[id];
-      const fixed=id==='clock'||id==='quests'||id==='calendar';
+      const fixed=id==='supplies'||id==='clock'||id==='quests'||id==='calendar';
       const shown=state==='shown'||state==='combat';
       const empty=state==='empty';
       const removed=state==='removed';

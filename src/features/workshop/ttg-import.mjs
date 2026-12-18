@@ -1,3 +1,4 @@
+import {readPack,packLabel} from '../supplies/inventory.mjs';
 import { integer } from '../../state/validation.mjs';
 import { partyLists } from './party-model.mjs';
 import { getStat, setStat, statFields } from './party-stats.mjs';
@@ -108,7 +109,7 @@ function readFields(sheet, sourceId, name) {
   const feats = Array.isArray(sheet.features) ? sheet.features.slice(0, 200) : [];
   const has = (name, pattern) => feats.some(feat => (typeof feat?.name === 'string' && feat.name.trim().toLowerCase() === name) ||
     (typeof feat?.id === 'string' && pattern.test(feat.id)));
-  return { sourceId: sourceId.toLowerCase(), fields, stats,
+  return { sourceId: sourceId.toLowerCase(), fields, stats, pack:readPack(sheet,stats),
     avatar: typeof sheet.avatarUrl === 'string' && sheet.avatarUrl.length <= 1_398_200 ? sheet.avatarUrl : undefined,
     initiative: {
       ...(integer(initiative, -30, 50) ? { sourceModifier: initiative } : {}),
@@ -118,7 +119,7 @@ function readFields(sheet, sourceId, name) {
   };
 }
 
-export function planTtgImport(profile, id, { sourceId, fields, stats, initiative }) {
+export function planTtgImport(profile, id, { sourceId, fields, stats, initiative, pack }) {
   const party = profile.party ?? [];
   const sources = profile.ttgCharacterIds ?? {};
   const target = id === null ? null : party.find(member => member.id === id);
@@ -151,7 +152,11 @@ export function planTtgImport(profile, id, { sourceId, fields, stats, initiative
   for (const [key, after] of Object.entries(initiativeChanges)) {
     differences.push({ label: initiativeLabels[key], before: previousInitiative[key] ?? null, after: after === true ? 'Да' : after });
   }
-  return { id, sourceId, fields, differences, statChanges, initiativeChanges, firstLink: Boolean(target && !knownId) };
+  const oldPack=profile.partyDetails?.[id]?.pack;
+  if(pack&&JSON.stringify(pack)!==JSON.stringify(oldPack)){
+    differences.push({label:'Инвентарь TTG · личные вещи и монеты, без пополнения общих запасов',before:packLabel(oldPack),after:packLabel(pack)});
+  }
+  return { id, sourceId, fields, ...(pack?{pack}:{}), differences, statChanges, initiativeChanges, firstLink: Boolean(target && !knownId) };
 }
 
 export function applyTtgImport(profile, plan) {
@@ -173,5 +178,6 @@ export function applyTtgImport(profile, plan) {
     }
     if (Object.keys(initiativeChanges ?? {}).length) Object.assign(detail.initiative ??= {}, initiativeChanges);
   }
+  if(plan.pack) ((profile.partyDetails??={})[member.id]??={}).pack=plan.pack;
   return member;
 }

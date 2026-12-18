@@ -1,3 +1,4 @@
+import {setupSupplies} from '../features/supplies/controller.mjs';
 import { $, ipcMessage } from './ui/markup.mjs';
 import {setupRoom} from '../features/room/controller.mjs';
 import { entryDialog } from './ui/entry-dialog.mjs';
@@ -79,6 +80,7 @@ const gameCalendar=setupGameCalendar({view,entry,getCampaign,getProfile,api,chan
 const hubConsole=setupHubConsole({api,getCampaign,showError});
 setupQuests({view,entry,getCampaign,getProfile,change,render,isBusy});
 const pointcrawl=setupPointcrawl({view,getState,getProfile,api,entry,change,render,artwork,npcs,stock,audio:()=>audio,showError});
+const supplyUI=setupSupplies({view,getProfile,getCampaign,change,entry,render,isBusy});
 setupParty({ view, getCampaign, getProfile, change, render, entry, profileApi: api.profile, partyFile: api.partyFile, runExclusive, isBusy, showError });
 const sessions = setupSessions({ view, getState, getCampaign, getProfile, change, render, entry, isBusy, getTiming: workTimer.totals });
 const campaigns = setupCampaigns({
@@ -150,6 +152,7 @@ function render(focus) {
   const body=pages[page]?.(campaign,getProfile());
   view.innerHTML=['home','prep','battle','travel'].includes(page)?body:playPage(page,campaign,getProfile(),artwork,body);
   workshop.mount();
+  supplyUI.mount();
   npcs.sync();
   reputation.sync();
   stock.sync();
@@ -286,6 +289,11 @@ function go(target) {
 document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button || !state) return;
+  if (button.hasAttribute('data-sup-due')&&!busy) {
+    supplyUI.select();
+    if(page==='party')render();else go('party');
+    return;
+  }
   if (button.dataset.go) go(button.dataset.go);
   if (button.hasAttribute('data-close')) button.closest('dialog').close();
   if (!busy && button.dataset.jump) {

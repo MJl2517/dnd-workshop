@@ -183,7 +183,7 @@ function draw(){
     main.innerHTML=travel();
     if(d.travel) mountMap(main.querySelector('.map-viewport'),d.travel.scene);
   }
-  else main.innerHTML='<h1>'+tabs[tab]+'</h1>'+(tab===1?roster(d.group):tab===3?roster(d.npcs):
+  else main.innerHTML='<h1>'+tabs[tab]+'</h1>'+(tab===1?((d.supplies?'<article><h2>Снабжение</h2>'+d.supplies.map(r=>'<p>'+esc(r.label)+' · '+esc(r.value)+(r.days==null?'':' · '+esc(r.days)+' дн.')+'</p>').join('')+'</article>':'')+roster(d.group)):tab===3?roster(d.npcs):
     d.quests.map(quest).join('')||'Нет открытых заданий');
   const attention=user.exchange?.pending?.incoming||user.initiative&&!user.initiative.roll;
   nav.classList.toggle('ready',Boolean(attention&&tab!==6));
