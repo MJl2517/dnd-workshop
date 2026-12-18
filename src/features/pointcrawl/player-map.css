@@ -1,0 +1,37 @@
+.map-viewport {
+  position:relative;overflow:hidden;touch-action:none;user-select:none;isolation:isolate;
+}
+.map-viewport > :first-child {transform-origin:0 0;pointer-events:none;}
+.map-viewport.zoomed {cursor:grab;}
+.map-viewport.panning {cursor:grabbing;}
+.map-viewport:focus-visible {outline:2px solid #ffd795;outline-offset:-3px;}
+.map-tools {
+  display:flex;position:absolute;bottom:.5rem;right:.55rem;border:1px solid #e8c28777;
+  border-radius:.6rem;overflow:hidden;background:#0d1919ee;box-shadow:0 2px 12px #0006;
+}
+.map-tools button {
+  color:#ffe4b2;font:600 1.3rem/1 system-ui;min-width:2.35rem;min-height:2.35rem;padding:0;
+  margin:0;border:0;border-radius:0;background:transparent;cursor:pointer;width:auto;
+}
+.map-tools button:nth-child(2) {font-size:.92rem;font-variant-numeric:tabular-nums;min-width:3.5rem;}
+.map-tools button:is(:hover,:focus-visible) {background:#394e47;outline-offset:-3px;}
+.march-strip {
+  display:flex;align-items:center;gap:.45rem .8rem;flex-wrap:wrap;padding:.55rem .85rem;
+  font:600 clamp(1rem,2.7cqw,1.4rem)/1.1 system-ui;font-variant-numeric:tabular-nums;
+  background:linear-gradient(100deg,#273930,#122420);color:#e0eade;--fill:#edb65f;
+}
+.march-strip strong {color:#ffe0a6;font-size:1.38em;font-weight:700;}
+.march-strip span:last-child {margin-left:auto;}
+.march-strip progress {
+  display:block;appearance:none;flex:1 0 30%;height:clamp(14px,2cqw,22px);margin:0;
+  background:#495851;border:0;border-radius:5px;overflow:hidden;
+  mask:repeating-linear-gradient(to right,#000 0 calc(12.5% - 3px),transparent calc(12.5% - 3px) 12.5%);
+}
+.march-strip progress::-webkit-progress-bar {background:transparent;}
+.march-strip progress::-webkit-progress-value {background:var(--fill);}
+.march-strip progress::-moz-progress-bar {background:var(--fill);}
+.march-strip[data-overtime=true] {background:#46251e;color:#ffc7a6;--fill:#ff875d;}
+@container (max-width:620px) {
+  .march-strip progress {order:1;flex-basis:100%;}
+}
+@media(pointer:coarse) {.map-tools button {min-width:44px;min-height:44px;}}

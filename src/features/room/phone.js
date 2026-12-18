@@ -35,12 +35,13 @@ function quest(q){
     ${q.tasks.map(t=>`<p>${t.done?'✓':'○'}　${esc(t.description)}</p>`).join('')}
     <small>${esc(q.timing?.remaining)}</small></details>`;
 }
+const mountMap=createMapViewer();
 function map(t){
   const n=t.nodes[t.current], size=t.width/45;
-  return `<div class="map">${photo(t.background)}<svg viewBox="0 0 ${t.width} ${t.height}" aria-label="Открытые пути">
+  return `<div class="map map-viewport"><div>${photo(t.background)}<svg viewBox="0 0 ${t.width} ${t.height}" aria-label="Открытые пути">
     ${t.routes.map(r=>`<polyline fill="none" stroke="#efd39e" stroke-width="${size/7}" points="${[t.nodes[r.from],...r.bends,t.nodes[r.to]].map(p=>p.x+','+p.y).join(' ')}"/>`).join('')}
     ${t.nodes.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="${p===n?size*.73:size*.4}" fill="${p===n?'#ffcd72':'#a2dbcb'}" stroke="#102029" stroke-width="4"/>
-      <text x="${p.x}" y="${p.y-size}" font-size="${size*1.35}" text-anchor="middle">${esc(p.title)}</text>`).join('')}</svg></div>`;
+      <text x="${p.x}" y="${p.y-size}" font-size="${size*1.35}" text-anchor="middle">${esc(p.title)}</text>`).join('')}</svg></div></div>`;
 }
 const number=(name,label,min=-100,max=200)=>`<label>${label}<input type="number" min="${min}" max="${max}" required name="${name}"></label>`;
 function activity(t){
@@ -122,7 +123,10 @@ function travel(){
   const t=data.travel;
   if(!t) return '<h1>Путешествие</h1>Карта появится, когда мастер покажет её игрокам.';
   return `<small>${esc(t.title)} · ${user.guide?'Вы проводник':'В пути'}</small><h2>${esc(t.nodes[t.current].title)}</h2>
-   ${map(t)}<section>Марш · ${Math.floor(t.walked/3600)} ч ${Math.floor(t.walked%3600/60)} мин<progress max="28800" value="${t.walked}"></progress>
+   <div class="march-strip" data-overtime="${t.walked>28800}"><span>Марш</span>
+   <strong>${Math.floor(t.walked/3600)} ч ${Math.floor(t.walked%3600/60)} мин</strong>
+   <progress aria-label="Марш после долгого отдыха" max="28800" value="${Math.min(t.walked,28800)}"></progress>
+   <span>${t.walked>28800?'Сверх нормы':'из 8 ч'}</span></div>${map(t)}<section>
    <small>${esc(t.status||user.result)}</small>${activity(t)}</section>`;
 }
 let personal=true, entries=[], mine=[], editing;
@@ -175,7 +179,10 @@ function draw(){
   else if(tab===4) main.innerHTML=journal();
   else if(tab===7) openLookup();
   else if(tab===6) drawCombat();
-  else if(tab===5) main.innerHTML=travel();
+  else if(tab===5) {
+    main.innerHTML=travel();
+    if(d.travel) mountMap(main.querySelector('.map-viewport'),d.travel.scene);
+  }
   else main.innerHTML='<h1>'+tabs[tab]+'</h1>'+(tab===1?roster(d.group):tab===3?roster(d.npcs):
     d.quests.map(quest).join('')||'Нет открытых заданий');
   const attention=user.exchange?.pending?.incoming||user.initiative&&!user.initiative.roll;

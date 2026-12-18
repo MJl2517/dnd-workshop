@@ -61,3 +61,6 @@ nav.ready button:after{content:"";position:absolute;top:0;right:0;width:12px;hei
 .lookup-row{display:block;width:100%;margin-top:9px;text-align:left}
 #results{margin-top:16px}
 #detail h3{color:#ebc58f}
+
+main {container-type:inline-size;}
+.map-viewport svg {width:100%;display:block;}

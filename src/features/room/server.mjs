@@ -7,7 +7,8 @@ import {readFileSync} from 'node:fs';
 import {statusIcons} from '../battle/effects.mjs';
 import QRCode from './qr/index.js';
 
-const files=new Map([['/','phone.html','text/html'],['/phone.css','phone.css','text/css'],['/phone.js','phone.js','text/javascript'],['/lookup.js','lookup.js','text/javascript']].map(
+const files=new Map([['/','phone.html','text/html'],['/phone.css','phone.css','text/css'],['/player-map.js','../pointcrawl/player-map.js','text/javascript'],
+  ['/player-map.css','../pointcrawl/player-map.css','text/css'],['/phone.js','phone.js','text/javascript'],['/lookup.js','lookup.js','text/javascript']].map(
   ([url,name,mime])=>[url,[mime+'; charset=utf-8',readFileSync(new URL(name,import.meta.url))]]));
 for (const icon of new Set(Object.values(statusIcons))) {
   const path = new URL('../battle/statuses/' + icon + '.svg', import.meta.url);

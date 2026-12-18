@@ -36,9 +36,9 @@ async function open(project=release) {
   await expect(page.getByRole('heading',{name:'Стол мастера'})).toBeVisible();
 }
 async function shot(name,root=page) {
-  if(!evidence) return;
+  if(!evidence || (process.env.WORKSHOP_MAP_SHOTS&&!['Марш.png','Приближение.png'].includes(name))) return;
   fs.mkdirSync(evidence,{recursive:true});
-  await root.screenshot({path:path.join(evidence,name),animations:'disabled'});
+  await root.screenshot({timeout:30000,path:path.join(evidence,name),animations:'disabled'});
 }
 async function chooseFile(filename) {
   await app.evaluate(({dialog},filename)=>{
@@ -823,6 +823,21 @@ async function inspectCanvas(width,height,zoom) {
   assert.deepEqual(await player.evaluate(()=>Object.keys(window.travelPlayer)),['request','fullscreen','panel']);
   await assert.rejects(player.evaluate(()=>window.travelPlayer.request('00000000-0000-0000-0000-000000000000')),/недоступен/);
   await expect(player.locator('.march-strip strong')).toHaveText('00:00:00');
+  const viewport=player.locator('.map-viewport');
+  const mapTransform=()=>viewport.locator('svg').evaluate(el=>el.style.transform);
+  await expect(viewport).toBeVisible();
+  assert.ok((await player.locator('.march-strip progress').boundingBox()).height>=14);
+  const area=await viewport.boundingBox();
+  const mx=area.x+area.width*.45,my=area.y+area.height*.5;
+  await player.mouse.move(mx,my);
+  await player.mouse.wheel(0,-120);
+  await expect(viewport.locator('.map-tools')).toContainText('120%');
+  const initialZoom=await mapTransform();
+  await player.mouse.down();await player.mouse.move(mx+24,my+12,{steps:5});await player.mouse.up();
+  assert.notEqual(await mapTransform(),initialZoom);
+  assert.deepEqual(await viewport.boundingBox(),area);
+  await viewport.focus();await player.keyboard.press('0');
+  await expect(viewport.locator('.map-tools')).toContainText('100%');
   const imageURL=()=>player.locator('.pc-svg > image').getAttribute('href');
   const original=await imageURL();
   await point(1240,520);
@@ -910,6 +925,7 @@ async function inspectCanvas(width,height,zoom) {
   await click('Каменная застава');
   await expect(find('[data-pc-request]')).toContainText('Заявка со слов игроков');
   await click('Отклонить заявку');
+  await find('[data-hub-console-toggle]').click();
   await click('Частное событие');
   await form('title').fill('Сигнал у переправы');
   await form('body').fill('На противоположном берегу зажёгся фонарь.');
@@ -930,6 +946,7 @@ async function inspectCanvas(width,height,zoom) {
   await expect(player.locator('#shared-art')).not.toHaveAttribute('src',/.+/);
   assert.deepEqual(await player.evaluate(()=>Object.keys(globalThis.lastProjection.payload)),['name','image']);
   assert.doesNotMatch(await player.evaluate(()=>JSON.stringify(globalThis.lastProjection.payload.name)),/GM_NPC|Сторож/);
+  await find('[data-hub-console-toggle]').click();
   await deskCommand('npc','remove').click();
   await expect(deskRow('npc')).toHaveAttribute('data-module-state','empty');
   await expect(player.locator('#shared-npc')).toBeHidden();
@@ -988,6 +1005,7 @@ async function inspectCanvas(width,height,zoom) {
   assert.deepEqual((await read()).profiles[campaign].battle,fighter);
   await expect(player.locator('.hub-clock-label').first()).toBeHidden();
   await deskCommand('clock','show').click();
+  await find('[data-hub-console-toggle]').click();
   await player.locator('#player-quests [data-hub-collapse]').click();
   await shot('03 Пульт мастера.png');
   await expect.poll(async()=>(await read()).profiles[campaign].hubLayout.panels).toEqual(placement);
@@ -1016,6 +1034,12 @@ async function inspectCanvas(width,height,zoom) {
   const camp=(await read()).profiles[campaign].pointcrawl;
   assert.equal(camp.walked,28800);
   await expect(player.locator('.march-strip strong')).toHaveText('08:00:00');
+  await player.evaluate(()=>window.getSelection().removeAllRanges());
+  await shot('Марш.png',player);
+  await viewport.locator('button').last().click();
+  await viewport.locator('button').last().click();
+  await shot('Приближение.png',player);
+  await viewport.locator('button').nth(1).click();
   assert.equal(camp.positions[baseline.id],baseline.nodes[0].id);
   await click('Задать игровую дату и время');
   await form('date').fill('2024-03-31');

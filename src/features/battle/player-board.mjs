@@ -53,7 +53,8 @@ let clockInterval;
 let introTimeout;
 const cards = new Map();
 const rows = new Map();
-let mapSerial;
+const mountMap=createMapViewer();
+let mapSerial,fitViewport;
 let mapProjection, departure;
 let shownKind;
 const mapSize=new ResizeObserver(([entry])=>{
@@ -62,6 +63,7 @@ const mapSize=new ResizeObserver(([entry])=>{
   const {background,current}=mapProjection;
   const scale=Math.min(width/mapProjection.width,height/mapProjection.height);
   if(scale<=0) return;
+  fitViewport?.();
   entry.target.innerHTML=drawMap(mapProjection,{background,current,
     labelRatio:Math.max(1,.66/(Math.max(mapProjection.width,mapProjection.height)/1000*scale)),
     partyMinimum:.7/scale,routeOffset:37});
@@ -391,7 +393,7 @@ window.addEventListener('workshop:show', event => {
   paintHub(hub);
   paintClocks(time);
   if(kind!==shownKind) {document.querySelector('.hub-stage').scrollTop=0;shownKind=kind;}
-  if(!map) {document.querySelector('#hub-map-title').textContent='Карта путешествия';mapSize.disconnect();mapScreen.replaceChildren();mapSerial=mapProjection=undefined;}
+  if(!map) {document.querySelector('#hub-map-title').textContent='Карта путешествия';mapSize.disconnect();mapScreen.replaceChildren();fitViewport=mapSerial=mapProjection=undefined;}
   mapPanelAvailable(kind==='pointcrawl');
   if(kind==='pointcrawl'&&map.serial!==mapSerial) {
     mapSize.disconnect();
@@ -410,7 +412,7 @@ window.addEventListener('workshop:show', event => {
       <span>Марш</span><strong>${clockText(walked)}</strong>
       <progress aria-label="Марш после долгого отдыха" value="${Math.min(walked,WALK_LIMIT)}" max="${WALK_LIMIT}"></progress>
       <span>${walked>WALK_LIMIT?'Сверх нормы +'+clockText(walked-WALK_LIMIT):'из 8 ч'}</span></div>
-      <svg class="pc-svg" viewBox="0 0 ${width} ${height}" aria-label="Открытая карта"></svg>
+      <div class="map-viewport"><svg class="pc-svg" viewBox="0 0 ${width} ${height}" aria-label="Открытая карта"></svg></div>
       <div class="travel-tray">
       <p role="status" data-travel-status>${encode(status ?? '')}</p>
       ${departures?.length?`<section class="pc-departures"><h2>Переход</h2><div>${departures.map(({title,token})=>
@@ -420,6 +422,7 @@ window.addEventListener('workshop:show', event => {
         `<h2>${encode(row.title)}</h2><p>${encode(row.description)}</p>`).join('')}</details>
       ${events.length?`<section><h2>События · ${events.length}</h2><h3>${encode(events.at(-1).title)}</h3>
         <p>${encode(events.at(-1).body)}</p></section>`:''}</div>`;
+    fitViewport=mountMap(mapScreen.querySelector('.map-viewport'),JSON.stringify([hub.key,title,width,height]));
     mapSize.observe(mapScreen.querySelector('svg'));
     mapScreen.parentElement.scrollTop=scroll;
   }

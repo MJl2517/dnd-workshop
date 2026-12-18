@@ -119,11 +119,6 @@ body[data-hub-motion=false] #player-hub-neutral::before,body[data-hub-motion=fal
   grid-template-rows:auto minmax(7rem,1fr) auto;grid-template-columns:minmax(0,1fr);
 }
 #player-pointcrawl .pc-svg {height:100%;max-height:none;background:#101815;}
-.march-strip {display:flex;align-items:center;gap:.55rem;padding:.38rem .7rem;
-  color:#bed1c2;font-size:clamp(.85rem,2.4cqw,1.15rem);font-variant-numeric:tabular-nums;}
-.march-strip strong {color:#ffe0a6;}
-.march-strip progress {height:.55rem;flex:1;min-width:1rem;accent-color:#e4b575;}
-.march-strip[data-overtime=true] {color:#ffb799;}
 .travel-tray {display:flex;align-items:baseline;gap:.2rem .8rem;flex-wrap:wrap;max-height:32cqh;overflow:auto;scrollbar-width:thin;padding:.32rem 2rem .42rem .65rem;overflow-wrap:anywhere;}
 .travel-tray details:not([open]) {margin-left:auto;}
 .travel-tray details[open],.travel-tray section:not(.pc-departures) {flex-basis:100%;}
@@ -140,7 +135,7 @@ body[data-hub-motion=false] #player-hub-neutral::before,body[data-hub-motion=fal
   #player-hub-clock {gap:.3rem .8rem;}
 }
 
-#player-pointcrawl .pc-svg {grid-area:2/1}
+#player-pointcrawl .map-viewport {grid-area:2/1;min-height:0;}
 #player-pointcrawl .travel-tray {grid-area:3/1}
 .pc-arrival {grid-area:2/1;align-self:start;justify-self:center;z-index:1;pointer-events:none;
   margin-top:3cqh;text-align:center;padding:1.6cqh 8cqw;max-width:96%;overflow-wrap:anywhere;
