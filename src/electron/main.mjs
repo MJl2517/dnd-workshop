@@ -51,7 +51,7 @@ if (!app.requestSingleInstanceLock()) {
       notify(snapshot);
       dialog.showErrorBox('D&D Мастерская', 'Не удалось сохранить время. Повторите закрытие, чтобы сохранить замер.');
     });
-    registerHandlers(window, database, backgroundFiles(database, ogmaDir), timer, app.getPath('userData'));
+    registerHandlers(window, database, backgroundFiles(database, ogmaDir, path.join(app.getPath('documents'), 'New project', 'oghma_themes')), timer, app.getPath('userData'));
     return window.loadFile(fileURLToPath(documentUrl));
   }).catch(error => {
     dialog.showErrorBox('D&D Мастерская', `Не удалось открыть приложение.\n${error.message}`);

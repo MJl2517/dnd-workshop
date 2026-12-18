@@ -162,8 +162,10 @@ async function seedScenario() {
 }
 
 async function verifyArt(local) {
+  const {art}=await page.evaluate(()=>window.workshop.load());
+  const expected=[art.play,art.workshop].map(image=>[true,String(local||Boolean(image.themes&&image.url))]);
   await expect.poll(() => node('.portal .art').evaluateAll(imgs =>
-    imgs.map(img => [img.naturalWidth > 0, img.dataset.local]))).toEqual([[true, String(local)], [true, String(local)]]);
+    imgs.map(img => [img.naturalWidth > 0, img.dataset.local]))).toEqual(expected);
   if (!local) return;
   await button('Настройки').click();
   await button('Фоны главной').click();
