@@ -306,3 +306,10 @@ api.load().then(data => {
   view.querySelector('p').textContent = 'Не удалось открыть мастерскую.';
   showError(error.message);
 });
+
+$('#bar-more').addEventListener('click',event=>{
+  if(event.target.closest('button')){
+    event.currentTarget.hidePopover();
+    $('[popovertarget=bar-more]').focus({preventScroll:true});
+  }
+},true);

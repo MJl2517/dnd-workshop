@@ -44,3 +44,18 @@ test('date changes leave the active trip and counters intact; clock advances sur
   assert.equal(profile.pointcrawl.world,700);
   assert.equal(gameTime(profile).time,'10:23');
 });
+
+test('Харптос · праздники, Встреча Щитов и границы года',()=>{
+  const p={};
+  const at=date=>updateGameTime(p,{command:'set',calendar:'harptos',date,time:'23:55'});
+  at('1492-07-30'); advance(p,600);
+  assert.match(publicGameTime(p).label,/Середина лета/);
+  advance(p,86400);assert.match(gameTime(p).label,/Встреча Щитов/);
+  advance(p,86400);assert.equal(gameTime(p).date,'1492-08-01');
+  assert.throws(()=>at('1493-25-01'));
+  assert.throws(()=>at('1493-02-31'));
+  at('1493-07-30');advance(p,86400);advance(p,86400);
+  assert.equal(gameTime(p).date,'1493-08-01');
+  at('1492-12-30');advance(p,600);assert.equal(gameTime(p).date,'1493-01-01');
+  at('1500-01-30');advance(p,600);assert.match(gameTime(p).label,/Середина зимы/);
+});

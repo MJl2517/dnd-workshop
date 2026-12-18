@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { clipboard, dialog } from 'electron';
+import { clipboard, dialog, nativeImage } from 'electron';
 import { open, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { selection } from '../campaigns/context.mjs';
@@ -11,6 +11,7 @@ import { fogRaster } from './fog.mjs';
 import { artJobs } from './art-job.mjs';
 
 const limit=5_000_000;
+const fileLimit=12_000_000;
 const pngLimit=10_000_000;
 const safeName = name => name.replace(/[<>:"/\\|?*\p{Cc}]/gu,' ').trim().slice(0,100) || 'Сцена путешествия';
 const attachKey = item => item.kind+':'+item.id;
@@ -70,7 +71,7 @@ async function readJson(filename) {
   const file=await open(filename,'r');
   try {
     const stat=await file.stat();
-    if(!stat.isFile() || stat.size<2 || stat.size>limit) throw new Error('Выберите JSON до 5 МБ.');
+    if(!stat.isFile() || stat.size<2 || stat.size>fileLimit) throw new Error('Выберите JSON до 12 МБ.');
     const buffer=Buffer.alloc(stat.size+1);
     let length=0;
     while(length<buffer.length) {
@@ -86,6 +87,7 @@ async function readJson(filename) {
 
 export function pointcrawlMain(window,database,getState,display) {
   const artwork=artJobs(window,database);
+  let pending;
   let offers=new Map();
   const check = campaignId => {
     const context=selection(getState());
@@ -118,6 +120,19 @@ export function pointcrawlMain(window,database,getState,display) {
         : journey.requestStatus?.mapId===map.id&&journey.requestStatus.status==='rejected'?'Мастер отклонил заявку':''};
   }
   return {
+    // Only the confirmed import may insert an image, in the same transaction as the scene.
+    prepareImport(action,state) {
+      if(!pending||pending.token!==action.importToken||pending.campaign!==action.campaignId||action.id!==null)
+        throw new Error('Выберите сцену заново.');
+      const {map,picture}=pending;
+      const outcome=updatePointcrawl(state,{...action,map:{...map,title:action.map.title}},database);
+      if(!picture)return {outcome};
+      const scene=mapsFor(state).find(row=>row.id===outcome);
+      scene.background=randomUUID();
+      return {outcome,image:{...picture,id:scene.background,scope:'setting',owner:state.context.setting,
+        name:safeName(scene.title),category:'map',tags:['Pointcrawl']}};
+    },
+    committed(){pending=undefined;},
     playerRequest(event,token) {
       const offer=typeof token==='string' && token.length===36 && offers.get(token);
       if(!offer || !display.acceptsMapRequest(event,offer.mapId)) throw new Error('Переход больше недоступен.');
@@ -154,11 +169,37 @@ export function pointcrawlMain(window,database,getState,display) {
         }
         return display.toggleMap(map.id,projection(map,setting,campaign));
       }
-      if(action.type==='choose-map') {
-        const result=await dialog.showOpenDialog(window,{title:'Импорт схемы pointcrawl',properties:['openFile'],
-          filters:[{name:'JSON pointcrawl',extensions:['json']}]});
-        if(result.canceled) return null;
-        const imported=importMap(await readJson(result.filePaths[0]));
+      if(action.type==='choose-map'||action.type==='copy-scene') {
+        pending=undefined;
+        let imported,picture;
+        if(action.type==='choose-map'){
+          const result=await dialog.showOpenDialog(window,{title:'Импорт сцены путешествия',properties:['openFile'],
+            filters:[{name:'JSON pointcrawl',extensions:['json']}]});
+          if(result.canceled)return null;
+          const file=await readJson(result.filePaths[0]);
+          imported=importMap(file);
+          if(file.backgroundJPEG!=null){
+            const raw=file.backgroundJPEG;
+            if(typeof raw!=='string'||raw.length>7000000||!/^[a-zA-Z0-9+/]+=*$/.test(raw))
+              throw new Error('Повреждена подложка сцены.');
+            const bytes=Buffer.from(raw,'base64');
+            if(!safeDimensions(rasterSize(bytes,'.jpg')))throw new Error('Некорректная подложка JPEG.');
+            const image=nativeImage.createFromBuffer(bytes);
+            if(image.isEmpty()||!safeDimensions(image.getSize()))throw new Error('Не удалось открыть подложку.');
+            const width=Math.min(480,image.getSize().width);
+            picture={image:image.toJPEG(90),thumbnail:image.resize({width}).toJPEG(80)};
+            imported.background=null;
+          }
+        }else{
+          const source=getState().settings.find(row=>row.id===action.settingId&&row.id!==setting.id);
+          const scene=source?.travelScenes?.find(row=>row.id===action.id);
+          if(!scene)throw new Error('Исходная сцена не найдена.');
+          imported=importMap(exportMap(scene));
+          if(scene.background&&database.stockItem(scene.background,source.id,null)){
+            picture={image:database.stockImage(scene.background,false),thumbnail:database.stockImage(scene.background,true)};
+            imported.background=null;
+          }
+        }
         check(campaign.id);
         const allowed = new Set([
           ...imported.nodes.map(row=>'location:'+row.id),
@@ -176,7 +217,9 @@ export function pointcrawlMain(window,database,getState,display) {
         if(imported.background && !database.stockItem(imported.background,setting.id,campaign.id)) {
           omitted++; imported.background=null; imported.backgroundPublic=false;
         }
-        return {map:imported,omitted};
+        imported.backgroundPublic=false;
+        pending={campaign:campaign.id,map:imported,picture,token:randomUUID()};
+        return {map:imported,omitted,token:pending.token,hasImage:Boolean(picture||imported.background)};
       }
       if(action.type==='background') {
         const bytes=await pickCover(window,'Выберите подложку карты');
@@ -201,7 +244,13 @@ export function pointcrawlMain(window,database,getState,display) {
           filters:[{name:'JSON',extensions:['json']}]});
         if(file.canceled) return false;
         check(campaign.id);
-        await writeFile(file.filePath,JSON.stringify(exportMap(map),null,2)+'\n','utf8');
+        const payload=exportMap(map);
+        if(map.background&&database.stockItem(map.background,setting.id,campaign.id))
+          payload.backgroundJPEG=Buffer.from(database.stockImage(map.background,false)).toString('base64');
+        let json=JSON.stringify(payload,null,2);
+        if(Buffer.byteLength(json)>=fileLimit)json=JSON.stringify(payload);
+        if(Buffer.byteLength(json)>=fileLimit)throw new Error('Файл с подложкой превышает 12 МБ.');
+        await writeFile(file.filePath,json+'\n','utf8');
         return true;
       }
       if(action.type==='png' || action.type==='brief') {

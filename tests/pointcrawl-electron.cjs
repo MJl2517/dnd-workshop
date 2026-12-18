@@ -302,6 +302,84 @@ async function inspectCanvas(width,height,zoom) {
   const initial=await read();
   const {campaign,setting}=initial.context;
   const sibling=initial.campaigns.find(row=>row.settingId===setting&&row.id!==campaign).id;
+  if(process.env.WORKSHOP_TRANSFER_TEST){
+    await chooseFile(testRaster);
+    const background=await files({type:'background',name:'Карта переправы'});
+    const {outcome:id}=await save({type:'pointcrawl-save',id:null,map:{title:'Старый тракт',width:1600,height:1000,north:'up',
+      background,backgroundPublic:true,context:'Запись мастера',regions:[],nodes:[
+        {id:'a',title:'Постоялый двор',x:200,y:300},{id:'b',title:'Пристань',x:600,y:340}],
+      routes:[{id:'ab',from:'a',to:'b',seconds:5400,road:true,bends:[{x:400,y:310}]}]}});
+    await save({type:'pointcrawl-journey',mapId:id,revision:0,command:'position',to:'a'});
+    await app.close();app=null;await open();
+    await prep();
+    const json=path.join(profileRoot,'export.json');
+    await saveFile(json);
+    await click('Экспорт JSON');
+    await expect.poll(()=>fs.existsSync(json)&&fs.statSync(json).size>0).toBe(true);
+    const exported=JSON.parse(fs.readFileSync(json));
+    assert.ok(exported.backgroundJPEG);
+    const branch=(await save({type:'create',level:'setting',parent:initial.context.system,name:'Новая земля',detail:''})).state.context.setting;
+    const dest=(await save({type:'create',level:'campaign',parent:branch,name:'Путь',detail:''})).state.context.campaign;
+    await page.reload();await prep();
+    await click('Импорт сцены');
+    await find('[data-scenes-query]').fill('тракт');
+    await shot('Миры.png');
+    await find('[data-source]').filter({hasText:'Старый тракт'}).click();
+    await click('Импортировать');
+    await expect(find('[data-pc-card]')).toHaveCount(1);
+    const bad=path.join(profileRoot,'bad.json');
+    fs.writeFileSync(bad,JSON.stringify({...exported,backgroundJPEG:'abcd'}));
+    await chooseFile(bad);
+    await assert.rejects(files({type:'choose-map'}),/JPEG/);
+    await chooseFile(json);await click('Импорт сцены');await click('Из файла JSON…');
+    await form('title').fill('Из файла');
+    await click('Импортировать');
+    await expect(find('[data-pc-card]')).toHaveCount(2);
+    await expect(find('.pc-card-image img:visible')).toHaveCount(2);
+    await shot('Сцены.png');
+    await click('Мастерская');await click('Игровой календарь');
+    const calendar=find('[data-game-calendar]');
+    await calendar.locator('[name=calendar]').selectOption('harptos');
+    await calendar.locator('[name=date-year]').fill('1492');
+    await calendar.locator('[name=date-period]').selectOption('7');
+    await calendar.locator('[name=date-day]').fill('30');
+    await calendar.locator('[name=time]').fill('23:55');
+    await click('Сохранить игровое время');
+    await expect(find('.game-calendar-reading')).toContainText('Флеймрул');
+    await shot('Харптос.png');
+    await calendar.locator('[name=calendar]').selectOption('gregorian');
+    await calendar.locator('[name=calendar]').selectOption('harptos');
+    await expect(calendar.locator('[name=date-day]')).toHaveValue('30');
+    await expect(calendar.locator('[name=date-period]')).toHaveValue('7');
+    for(const width of [1366,1092,1920]){
+      await page.setViewportSize({width,height:768});
+      assert.ok(await find('.bar-inner').evaluate(bar=>bar.scrollWidth<=bar.clientWidth+1&&bar.clientHeight<80),'header '+width);
+    }
+    await page.setViewportSize({width:1366,height:768});
+    await button('Ещё').first().click();await expect(find('#quick-npcs')).toBeVisible();
+    await shot('Меню.png');await page.keyboard.press('Escape');
+    await click('Квесты');await click('Новый квест');await form('title').fill('Сигнальные огни');
+    await form('mode').selectOption('date');await form('due-date-period').selectOption('25');
+    await expect(find('[data-quest-preview]')).toContainText('Встреча Щитов');
+    await click('Сохранить квест');await expect(find('#entry-dialog')).toBeHidden();
+    await click('На игре');await click('+10 мин');
+    await expect(find('#game-play-bar')).toContainText('Середина лета');
+    await click('+1 день');await expect(find('#game-play-bar')).toContainText('Встреча Щитов');
+    await app.close();app=null;await open();
+    const state=await read();
+    assert.equal(state.profiles[dest].gameCalendar.calendar,'harptos');
+    assert.equal(state.profiles[campaign].pointcrawl.positions[id],'a');
+    const scenes=setOf(state,branch).travelScenes;
+    assert.equal(new Set([id,...scenes.map(s=>s.id)]).size,3);
+    for(const map of scenes){
+      assert.deepEqual(map.routes,exported.scene.routes);assert.deepEqual(map.nodes,exported.scene.nodes);
+      assert.equal(map.context,'Запись мастера');assert.ok(map.background&&map.background!==background);
+      assert.equal(map.backgroundPublic,false);assert.ok(!state.profiles[dest].pointcrawl.positions[map.id]);
+    }
+    await click('На игре');await expect(find('#game-play-bar')).toContainText('Встреча Щитов');
+    assert.deepEqual(pageErrors,[]);
+    console.log('Transfer from 0.3.7, background x2, calendar, header, restart OK');return;
+  }
   const legacyRegions=canSeedOverlap?[
     {id:'old-a',title:'Старый лес',terrain:'forest',points:[{x:150,y:210},{x:450,y:210},{x:450,y:380},{x:150,y:380}]},
     {id:'old-b',title:'Старые холмы',terrain:'hills',points:[{x:380,y:245},{x:620,y:245},{x:620,y:445},{x:380,y:445}]}
@@ -984,8 +1062,8 @@ async function inspectCanvas(width,height,zoom) {
     const before=fs.readFileSync(legacy);
     await chooseFile(legacy);
     await prep();
-    await click('Новая сцена');
-    await click('Импорт JSON…');
+    await click('Импорт сцены');
+    await click('Из файла JSON…');
     await click('Импортировать');
     await expect(find('[data-pc-card]')).toHaveCount(1);
     const imported=setOf(await read(),otherSetting).travelScenes[0];

@@ -130,6 +130,7 @@ async function seedScenario() {
   await expect(node('.tile-2 strong')).toHaveText('1');
   await expect(node('.tile-5 strong')).toHaveText('1 ч');
 
+  await page.locator('[popovertarget=bar-more]').click();
   await button('Профиль и настройки').click();
   await node('#profile-sheet-name').fill(oldSheetName);
   await node('#profile-sheet-url').fill(demoSheet);
@@ -196,6 +197,7 @@ async function exerciseProfile() {
   });
   const browserCalls = () => app.evaluate(() => globalThis.browserCalls);
   const openProfile = button('Профиль и настройки');
+  await page.locator('[popovertarget=bar-more]').click();
   await openProfile.focus();
   await page.keyboard.press('Enter');
   await expect(node('#profile')).toBeVisible();
@@ -220,7 +222,7 @@ async function exerciseProfile() {
   await expect.poll(browserCalls).toEqual([ttgPage, demoSheet]);
   await page.keyboard.press('Escape');
   await expect(node('#profile')).toBeHidden();
-  await expect(openProfile).toBeFocused();
+  await expect(page.locator('[popovertarget=bar-more]')).toBeFocused();
   await assertRunning(true);
   await hp('19 / 25 ОЗ');
   await expect(node('.turn-card .eyebrow')).toContainText('Раунд 2');
@@ -539,6 +541,7 @@ async function run() {
   await addPartyMember('Проверка изоляции');
   await expect(node('#party-link option')).toHaveCount(1);
   await button('Отмена').click();
+  await page.locator('[popovertarget=bar-more]').click();
   await button('Профиль и настройки').click();
   await expect(node('#profile-campaign')).toHaveText('Кампания «Вторая»');
   await expect(node('#profile-empty-links')).toBeVisible();
@@ -580,6 +583,7 @@ async function run() {
   await button('Карточка кампании: Первая').click();
   await expect(node('#context-card-image')).toHaveAttribute('src', covers.firstCover);
   await button('Закрыть карточку').click();
+  await page.locator('[popovertarget=bar-more]').click();
   await button('Профиль и настройки').click();
   await expect(node('#profile-name')).toHaveValue('Мастер тестовой кампании');
   await expect(button('Открыть лист: Тестовый лист')).toBeVisible();
@@ -599,6 +603,7 @@ async function run() {
   await expect(partyCard('Фарра').getByRole('button', { name: 'Обновить из TTG' })).toBeVisible();
   await button('Главная').click();
   await addContext('Добавить систему', 'Создать систему', 'Система без кампаний', '1');
+  await page.locator('[popovertarget=bar-more]').click();
   await button('Профиль и настройки').click();
   await expect(node('#profile-campaign')).toContainText('Выберите кампанию');
   await expect(node('#profile-campaign-links')).toBeHidden();

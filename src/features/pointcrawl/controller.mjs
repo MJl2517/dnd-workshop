@@ -28,8 +28,8 @@ export function setupPointcrawl({view,getState,getProfile,api,entry,change,rende
       ...sounds.playlists.map(row=>({kind:'playlist',id:row.id,title:row.name,category:'Плейлист'}))
     ];
   }
-  function changeMap(map,onSuccess) {
-    return change({type:'pointcrawl-save',id:map.id,map},onSuccess,message=>{if(!entry.reportError(message))showError(message);});
+  function changeMap(map,onSuccess,importToken) {
+    return change({type:'pointcrawl-save',id:map.id,map,importToken},onSuccess,message=>{if(!entry.reportError(message))showError(message);});
   }
   const editor=setupEditor({entry,files,getProfile,render,catalog,readBackground,showError,getSaved,changeMap,onBlur:api.onBlur,
     close() {const id=editorId;editorId=undefined;render(`[data-pc-card="${id}"]`);}});
@@ -45,38 +45,79 @@ export function setupPointcrawl({view,getState,getProfile,api,entry,change,rende
     }
   });
 
-  function saveNew(map) {
-    changeMap(map,id=>{entry.close();render(`[data-pc-card="${id}"]`);});
+  function saveNew(map,token) {
+    changeMap(map,id=>{entry.close();render(`[data-pc-card="${id}"]`);},token);
   }
   function newScene() {
     entry.open({title:'Новая сцена',caption:'Создать сцену',
       fields:`<label class="monster-field">Название<input name="title" maxlength="200" required></label>
         <label class="monster-field">Короткое описание<textarea name="summary" maxlength="500" rows="3"></textarea></label>`,
-      leadingAction:'<button class="button" type="button" data-import-scene>Импорт JSON…</button>',
       submit:values=>saveNew({...blankMap(values.get('title').trim()),summary:values.get('summary').trim()})});
-    $('#entry-form [data-import-scene]').addEventListener('click',async event=>{
-      const button=event.currentTarget;
-      button.disabled=true;
-      try {
-        const item=await files({type:'choose-map'});
-        if(!item||!button.isConnected) return;
-        entry.open({title:'Импортировать как новую сцену?',context:item.map.title,caption:'Импортировать',
-          fields:`<p>Локации: ${item.map.nodes.length} · пути: ${item.map.routes.length} · регионы: ${item.map.regions.length}</p>
-            ${item.omitted?`<p>Недоступных привязок пропущено: ${item.omitted}.</p>`:''}`,
-          submit:()=>saveNew(item.map)});
-      } catch(error){entry.reportError(ipcMessage(error));}
-      finally {button.disabled=false;}
+  }
+  async function importScene(action,button){
+    button.disabled=true;
+    try{
+      const item=await files(action);
+      if(!item||!button.isConnected||button.closest('dialog:not([open])'))return;
+      const {map,omitted,hasImage,token}=item;
+      entry.open({title:'Импорт сцены',context:'Новая копия · '+selection(getState()).setting.name,caption:'Импортировать',
+        fields:`<label class="monster-field">Название<input name="title" required maxlength="200" value="${encode(map.title)}"></label>
+          <p>Локации · ${map.nodes.length}　Пути · ${map.routes.length}　Регионы · ${map.regions.length}</p>
+          <p class="caption">${hasImage?'С подложкой.':'Без подложки.'} Заметки мастера сохранятся. Прогресс партии не переносится. Показ карты игрокам выключен.</p>
+          ${omitted?`<p>Пропущено недоступных привязок · ${omitted}</p>`:''}`,
+        submit:values=>saveNew({...map,title:values.get('title').trim()},token)});
+    }catch(error){if(!entry.reportError(ipcMessage(error)))showError(ipcMessage(error));}
+    finally{button.disabled=false;}
+  }
+  function importOptions(){
+    const state=getState();
+    const options=state.settings.filter(s=>s.id!==state.context.setting).flatMap(s=>{
+      const system=state.systems.find(row=>row.id===s.systemId);
+      return (s.travelScenes??[]).map(map=>({id:map.id,settingId:s.id,title:map.title,source:system.name+' / '+s.name}));
     });
+    entry.open({title:'Импорт сцены',context:'В мир «'+selection(state).setting.name+'»',caption:'Из файла JSON…',
+      fields:`<label class="monster-field">Из другого мира<input type="search" placeholder="Система, мир или сцена" data-scenes-query></label>
+        <div class="pc-source-list"></div>`,submit:()=>{}});
+    const search=$('[data-scenes-query]');
+    const list=$('.pc-source-list');
+    const file=$('#entry-form button[type=submit]');
+    file.type='button';
+    file.onclick=()=>importScene({type:'choose-map'},file);
+    function draw(count=20){
+      const term=search.value.trim().toLowerCase();
+      const matches=options.filter(row=>(row.source+' '+row.title).toLowerCase().includes(term));
+      list.innerHTML=matches.slice(0,count).map((row,i)=>`<button class="button" type="button" data-source="${i}"><strong>${encode(row.title)}</strong><span class="caption">${encode(row.source)}</span></button>`).join('')||
+        '<p class="caption">В других мирах подходящих сцен нет.</p>';
+      if(count<matches.length)list.insertAdjacentHTML('beforeend','<button class="button" type="button" data-more>Ещё</button>');
+      list.onclick=event=>{
+        const button=event.target.closest('button');
+        if(!button)return;
+        if(button.hasAttribute('data-more'))return draw(count+20);
+        const {id,settingId}=matches[button.dataset.source];
+        importScene({type:'copy-scene',settingId,id},button);
+      };
+    }
+    search.oninput=()=>draw();
+    draw();
   }
   function overview(host,scenes) {
     host.innerHTML=`<section class="panel pc-overview">
-      <header class="pc-head"><h2>Сцены путешествия</h2><button class="button primary" type="button" data-pc-new>${icon('plus')}Новая сцена</button></header>
-      ${scenes.length?`<div class="pc-card-grid">${scenes.map(map=>`<button class="pc-scene-card" type="button" data-pc-card="${encode(map.id)}">
+      <header class="pc-head"><h2>Сцены путешествия</h2><div class="actions"><button type="button" class="button" data-import-scene>${icon('upload')}Импорт сцены</button><button class="button primary" type="button" data-pc-new>${icon('plus')}Новая сцена</button></div></header>
+      ${scenes.length?`<div class="pc-card-grid">${scenes.map(map=>`<div class="pc-card-wrap"><button class="pc-scene-card" type="button" data-pc-card="${encode(map.id)}">
         <span class="pc-card-image">${icon('scene')}${map.background?'<img alt="" hidden>':''}</span>
         <span class="pc-card-text"><strong>${encode(map.title)}</strong>${map.summary?`<span>${encode(map.summary)}</span>`:''}</span>
-      </button>`).join('')}</div>`:'<p class="caption">Создайте сцену, чтобы открыть редактор карты.</p>'}
+      </button><button type="button" class="plain" data-export-scene="${encode(map.id)}" title="Включает заметки мастера и доступную подложку">Экспорт JSON</button></div>`).join('')}</div>`:'<p class="caption">Создайте сцену, чтобы открыть редактор карты.</p>'}
     </section>`;
     host.querySelector('[data-pc-new]').addEventListener('click',newScene);
+    host.querySelector('[data-import-scene]').onclick=importOptions;
+    for(const button of host.querySelectorAll('[data-export-scene]')){
+      button.onclick=async()=>{
+        button.disabled=true;
+        try{await files({type:'json',id:button.dataset.exportScene});}
+        catch(error){showError(ipcMessage(error));}
+        finally{button.disabled=false;}
+      };
+    }
     for(const card of host.querySelectorAll('[data-pc-card]')) {
       const map=getSaved(card.dataset.pcCard);
       card.addEventListener('click',()=>{editorId=map.id;editor.open(map);render();});

@@ -131,6 +131,8 @@ async function exerciseCards({ app, page, expect, dataDir, addContext, addCampai
 }
 
 async function checkQuickRules(page, expect) {
+  const more=page.locator('[popovertarget=bar-more]');
+  await more.click();
   const button = page.getByRole('button', { name: 'Особые правила', exact: true });
   const card = page.locator('#context-card');
   await button.click();
@@ -140,7 +142,7 @@ async function checkQuickRules(page, expect) {
   await expect(card.getByRole('button', { name: 'Добавить правило' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(card).toBeHidden();
-  await expect(button).toBeFocused();
+  await expect(more).toBeFocused();
   await expect(page.locator('#timer-toggle')).toHaveAttribute('aria-pressed', 'true');
 }
 

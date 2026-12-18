@@ -117,3 +117,8 @@ html:has(#view:not([hidden]) .pc-full-editor),#app-surface:has(#view:not([hidden
   .pc-editor-status {bottom:7rem;}
   .pc-full-editor .pc-inspect {top:8rem;}
 }
+
+.pc-card-wrap{display:grid;grid-template-rows:1fr auto;gap:.45rem;min-width:0}
+.pc-card-wrap [data-export-scene]{justify-self:end;padding:.35rem .7rem;color:var(--gold);font-size:.87rem}
+.pc-source-list{display:grid;gap:.5rem;max-height:38vh;overflow:auto}
+.pc-source-list .button{display:grid;justify-items:start;gap:.1rem;justify-content:stretch;white-space:normal;text-align:left;overflow-wrap:anywhere}

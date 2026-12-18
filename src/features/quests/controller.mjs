@@ -1,5 +1,6 @@
 import { $, encode, icon } from '../../renderer/ui/markup.mjs';
 import {holdToConfirm} from '../../renderer/ui/hold-to-confirm.mjs';
+import {dateFields,readDate} from '../game-calendar/date-fields.mjs';
 import {gameTime, readingAt} from '../game-calendar/model.mjs';
 import {deadlineFor, maxTasks, questProgress, questsOf, questTiming} from './model.mjs';
 import {questMeters} from './progress.mjs';
@@ -38,13 +39,13 @@ function row(task={}) {
 }
 
 function deadlineValues(data) {
-  return {mode:data.get('mode'),date:data.get('due-date'),time:data.get('due-time'),
+  return {mode:data.get('mode'),date:readDate(data,'due-date'),time:data.get('due-time'),
     amount:Number(data.get('amount')),unit:data.get('unit')};
 }
 
 function deadlineFields(profile, quest) {
   const now=gameTime(profile);
-  const due=readingAt(quest?.deadline?.due);
+  const due=readingAt(quest?.deadline?.due,now?.calendar);
   return `<fieldset class="quest-deadline"><legend>Срок</legend>
     <p class="caption">${now ? `Сейчас в мире ${encode(now.label)} · ${encode(now.time)}` : 'Для нового срока сначала задайте игровое время в Мастерской.'}</p>
     <label class="monster-field">Способ задания<select name="mode">
@@ -53,7 +54,7 @@ function deadlineFields(profile, quest) {
       <option value="date" ${now?'':'disabled'}>Дата и время</option>
       <option value="duration" ${now?'':'disabled'}>Через указанную длительность</option></select></label>
     <div class="quest-deadline-inputs" data-quest-due="date" hidden>
-      <label class="monster-field">Дата срока<input name="due-date" type="date" min="0001-01-01" max="9999-12-31" value="${due?.date ?? now?.date ?? ''}"></label>
+      ${dateFields(due??now,'due-date')}
       <label class="monster-field">Время срока<input name="due-time" type="time" step="60" value="${due?.time ?? now?.time ?? ''}"></label>
     </div>
     <div class="quest-deadline-inputs" data-quest-due="duration" hidden>
@@ -118,7 +119,7 @@ export function setupQuests({view,getProfile,getCampaign,entry,change,render,isB
       }
       const output=editorRoot.querySelector('[data-quest-preview]');
       try {
-        const due=readingAt(deadlineFor(profile,deadlineValues(new FormData(form)),quest?.deadline)?.due);
+        const due=readingAt(deadlineFor(profile,deadlineValues(new FormData(form)),quest?.deadline)?.due,gameTime(profile)?.calendar);
         output.textContent=due?`Срок · ${due.label} · ${due.time}`:'';
       } catch(error) { output.textContent=error.message; }
     }

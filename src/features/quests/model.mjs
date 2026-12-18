@@ -19,14 +19,14 @@ export function deadlineFor(profile, fields, previous=null) {
   const now=gameTime(profile);
   if(!now) throw new Error('Сначала задайте дату и время в игровом календаре.');
   let due;
-  if(mode==='date') due=calendarEpoch(fields.date,fields.time);
+  if(mode==='date') due=calendarEpoch(fields.date,fields.time,now.calendar);
   else {
     const unit=Object.hasOwn(deadlineUnits,fields.unit) ? deadlineUnits[fields.unit] : 0;
     const amount=fields.amount;
     if(!Number.isSafeInteger(amount)||amount<1||amount>10000||!unit) throw new Error('Введите целую длительность от 1 до 10 000.');
     due=now.epoch+amount*unit;
   }
-  if(due<=now.epoch||!readingAt(due)) throw new Error('Срок должен быть позже текущего игрового времени и в пределах календаря.');
+  if(due<=now.epoch||!readingAt(due,now.calendar)) throw new Error('Срок должен быть позже текущего игрового времени и в пределах календаря.');
   return {start:now.epoch,due};
 }
 
@@ -45,7 +45,7 @@ function remainingLabel(milliseconds) {
 
 export function questTiming(quest, now) {
   const deadline=quest.deadline;
-  const due=readingAt(deadline?.due);
+  const due=readingAt(deadline?.due,now?.calendar);
   if(!due) return null;
   const label=`${due.label} · ${due.time}`;
   if(!now) return {label,status:'unknown',remaining:'Игровое время не задано',percent:null};

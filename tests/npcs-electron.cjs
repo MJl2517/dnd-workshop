@@ -215,6 +215,7 @@ async function exerciseStock(campaignId) {
     BrowserWindow.getAllWindows().find(window => window.getTitle() === 'Экран игроков').id), displayId);
   const stockArt = await playerState();
   await button('Закрыть изображение').click();
+  await page.locator('[popovertarget=bar-more]').click();
   await button('Открыть список NPC').click();
   await tile('Марен Смотритель').click();
   await button('Показать игрокам').click();
@@ -281,6 +282,7 @@ async function run() {
   await node('#timer-toggle').click();
   await expect(node('#timer-toggle')).toHaveAttribute('aria-pressed', 'true');
   const battle = (await bytes()).state.profiles[home].battle;
+  await page.locator('[popovertarget=bar-more]').click();
   await button('Открыть список NPC').click();
   await node('#npc-dialog [data-npc-query]').fill('марен');
   await tile('Марен Смотритель').click();
@@ -330,6 +332,7 @@ async function run() {
 
   await button('Главная').click();
   await node('#campaign-select').selectOption(sibling.id);
+  await page.locator('[popovertarget=bar-more]').click();
   await button('Открыть список NPC').click();
   await expect(tile('Марен Смотритель')).toBeVisible();
   await expect(tile('Яна Проводник')).toHaveCount(0);
@@ -351,6 +354,7 @@ async function run() {
   await node('#campaign-name').fill('Чужая кампания');
   await node('#campaign-form').getByRole('button', { name: 'Создать кампанию' }).click();
   await expect(node('#campaign-select option:checked')).toHaveText('Чужая кампания');
+  await page.locator('[popovertarget=bar-more]').click();
   await button('Открыть список NPC').click();
   await expect(tile('Марен Смотритель')).toHaveCount(0);
   await expect(node('#npc-dialog')).toContainText('Здесь пока нет NPC');
@@ -383,6 +387,7 @@ async function run() {
   await button('Удалить изображение…').click();
   await button('Удалить изображение').click();
   await expect(imageTile('Записка проводника')).toHaveCount(0);
+  await page.locator('[popovertarget=bar-more]').click();
   await button('Открыть список NPC').click();
   await tile('Марен Смотритель').click();
   await expect(node('#npc-dialog')).toContainText('Следит за северным проходом.');

@@ -322,6 +322,7 @@ async function run() {
   await expectImage(viewer.locator('.player-order-row').filter({ hasText: 'Скрытый волк' }).locator('img.player-order-token'));
   await hidden.getByRole('button', { name: 'Скрыть', exact: true }).click();
   await expect(viewer.locator('main')).not.toContainText('Скрытый волк');
+  await page.locator('[popovertarget=bar-more]').click();
   await button('Открыть список NPC').click();
   await button('Открыть NPC Посланник').click();
   await node('#npc-dialog [data-npc-display]').click();

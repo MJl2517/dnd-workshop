@@ -4,7 +4,7 @@
   .bar-inner { gap: 12px; }
   #modes .mode { padding-inline: 10px; }
 }
-@media (max-width: 1250px) {
+@media (max-width: 960px) {
   .bar-inner { height: auto; padding-block: 8px; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
   #modes { grid-row: 2; grid-column: 1 / -1; flex-wrap: wrap; }
 }
@@ -41,3 +41,14 @@
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .hold.holding::before { transition: transform 1100ms steps(4, jump-start) !important; }
 }
+
+.bar-inner {grid-template-columns:auto 1fr auto;gap:14px}
+#modes{justify-content:center}
+#settings-open{padding-inline:10px}
+[popovertarget="bar-more"]{anchor-name:--bar-more}
+[popovertarget="bar-more"] svg{transform:rotate(90deg)}
+#bar-more{position-anchor:--bar-more;inset:auto;top:anchor(bottom);right:anchor(right);margin:7px 0 0;padding:6px;border:1px solid #494741;background:#171b1b;color:inherit;border-radius:12px;box-shadow:0 12px 42px #0009}
+#bar-more button{width:100%;justify-content:flex-start;padding:12px;border-radius:7px}
+#bar-more button:hover{background:#ffffff0d}
+@media(max-width:1180px){.brand strong,.search-button span,.search-button kbd{display:none}.bar-inner{gap:7px}#modes{gap:0}}
+@media(max-width:960px){.bar-inner{grid-template-columns:1fr auto}.bar-actions{grid-row:1;grid-column:2}}

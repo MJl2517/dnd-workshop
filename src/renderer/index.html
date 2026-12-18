@@ -102,12 +102,11 @@
   <div id="app-surface">
   <header class="titlebar" aria-hidden="true"><svg><use href="#i-mark"/></svg> D&amp;D Мастерская</header>
   <div class="topbar"><div class="frame bar-inner">
-    <button class="brand plain" data-go="home" aria-label="На главную">
+    <button class="brand plain" data-go="home" aria-label="Главная" title="На главную">
       <span class="brand-mark"><svg aria-hidden="true"><use href="#i-mark"/></svg></span>
-      <span><strong>D&amp;D Мастерская</strong><small>ПРИЛОЖЕНИЕ МАСТЕРА</small></span>
+      <span><strong>D&amp;D Мастерская</strong></span>
     </button>
     <nav id="modes" aria-label="Рабочие режимы">
-      <button data-go="home" class="mode">Главная</button>
       <button data-go="play" class="mode">На игре</button>
       <button data-go="prep" class="mode">Мастерская</button>
       <button id="reference-open" class="mode" type="button" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-book"/></svg>Справочник</button>
@@ -116,11 +115,14 @@
     </nav>
     <div class="bar-actions">
       <button class="button search-button" id="search-open" aria-label="Поиск"><svg aria-hidden="true"><use href="#i-search"/></svg><span>Поиск</span><kbd aria-hidden="true">/</kbd></button>
-      <button class="button" id="settings-open" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-settings"/></svg>Настройки</button>
-      <button class="button icon-button" id="quick-context-rules" type="button" aria-label="Особые правила" title="Особые правила" aria-haspopup="dialog" disabled><svg aria-hidden="true"><use href="#i-book"/></svg></button>
-      <button class="button icon-button" id="quick-npcs" type="button" aria-label="Открыть список NPC" title="Неигровые персонажи" aria-haspopup="dialog" disabled><svg aria-hidden="true"><use href="#i-npc"/></svg></button>
+      <button class="button" id="settings-open" title="Настройки" aria-label="Настройки" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-settings"/></svg></button>
       <button class="button icon-button" id="audio-restore" type="button" aria-label="Вернуть плеер" title="Вернуть плеер" hidden><svg aria-hidden="true"><use href="#i-music"/></svg></button>
-      <button class="button icon-button" id="profile-open" type="button" aria-label="Профиль и настройки" aria-haspopup="dialog" title="Профиль и настройки"><svg aria-hidden="true"><use href="#i-profile"/></svg></button>
+      <button class="button" popovertarget="bar-more">Ещё <svg aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <div id="bar-more" popover>
+      <button class="plain" id="quick-npcs" type="button" aria-label="Открыть список NPC" title="Неигровые персонажи" aria-haspopup="dialog" disabled><svg aria-hidden="true"><use href="#i-npc"/></svg>Неигровые персонажи</button>
+      <button class="plain" id="quick-context-rules" type="button" aria-label="Особые правила" title="Особые правила" aria-haspopup="dialog" disabled><svg aria-hidden="true"><use href="#i-book"/></svg>Особые правила</button>
+      <button class="plain" id="profile-open" type="button" aria-label="Профиль и настройки" aria-haspopup="dialog" title="Профиль и настройки"><svg aria-hidden="true"><use href="#i-profile"/></svg>Профиль</button>
+      </div>
     </div>
   </div></div>
   <aside class="frame calendar-reminder" id="session-reminder" aria-label="Ближайшая игра" hidden></aside>
@@ -159,7 +161,7 @@
       </section>
     </div>
   </main>
-  <footer class="frame app-footer"><span>D&amp;D Мастерская · 0.3.7</span><span id="save-status" role="status"><i></i> Хранение на этом компьютере</span></footer>
+  <footer class="frame app-footer"><span>D&amp;D Мастерская · 0.3.8</span><span id="save-status" role="status"><i></i> Хранение на этом компьютере</span></footer>
   </div>
   <aside class="timer-dock" id="work-timer" aria-label="Учёт времени" hidden>
     <button class="button" type="button" id="timer-toggle" aria-pressed="false" aria-labelledby="timer-label" aria-describedby="timer-clock timer-action">

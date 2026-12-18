@@ -89,7 +89,7 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
     let importedSheet;
     let importedAvatar;
     let updatedPortrait;
-    let outcome;
+    let outcome,sceneImage;
     if (action?.type === 'apply-party-json') {
       const { campaignId, previewId } = action;
       const profile = next.profiles[campaignId];
@@ -118,7 +118,9 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
       if(action.command==='settings' && gameTime(activeProfile()) && action.world!==(activeProfile().pointcrawl?.world ?? 0)) {
         throw new Error('Измените дату и время в игровом календаре.');
       }
-      outcome=updatePointcrawl(next,action,database);
+      if(action.type==='pointcrawl-save'&&action.importToken){
+        ({outcome,image:sceneImage}=pointcrawl.prepareImport(action,next));
+      }else outcome=updatePointcrawl(next,action,database);
     } else if(action?.type==='game-time') {
       if(!action.campaignId || action.campaignId!==state.context.campaign) throw new Error('Выберите текущую кампанию.');
       updateGameTime(next.profiles[action.campaignId],action);
@@ -153,7 +155,9 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
     if (importedAvatar) combatPictures.push(importedAvatar);
     const images=action.type==='workshop-record'&&action.op==='save'
       ?stock.prepareRecord(action,next.profiles[action.campaignId][action.kind].find(row=>row.id===outcome)):[];
+    if(sceneImage)images.push(sceneImage);
     database.saveState(next, importedSheet, updatedPortrait, combatPictures,images);
+    if(action.importToken)pointcrawl.committed();
     stock.committed(images);
     combatArt.committed(combatPictures);
     if (updatedPortrait) display.close('npc',updatedPortrait.id)?.catch(()=>{});

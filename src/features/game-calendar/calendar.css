@@ -13,3 +13,10 @@
 .game-play-increments,.game-play-presentation {gap:.4rem;}
 .game-play-presentation {margin-left:auto;}
 #game-play-bar .button {min-height:2.1rem;padding-block:.35rem;}
+
+.date-parts{display:contents}
+.game-calendar-fields .monster-field[hidden],.quest-deadline-inputs .monster-field[hidden]{display:none}
+.game-calendar-fields:has([data-period]),.quest-deadline-inputs:has([data-period]):not([hidden]){grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+@media(min-width:1200px){
+  [data-game-calendar] .game-calendar-fields:has([data-period]){grid-template-columns:1.55fr .82fr 1.65fr .7fr 1fr}
+}

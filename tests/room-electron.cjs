@@ -186,6 +186,7 @@ async function shot(name,root=page) {
   await go(3);
   const mobileList=phone.locator('main article');
   await expect(mobileList).toHaveCount(0);
+  await find('[popovertarget=bar-more]').click();
   await find('#quick-npcs').click();
   await click('Открыть NPC Дозорный');
   await find('[data-npc-display]').click();

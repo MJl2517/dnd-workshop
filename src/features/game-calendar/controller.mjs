@@ -1,9 +1,14 @@
 import { $, encode, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
-import {gameTime} from './model.mjs';
+import {dateFields,readDate} from './date-fields.mjs';
+import {gameTime,readingAt,calendarEpoch} from './model.mjs';
 
 function fields(reading) {
   return `<div class="game-calendar-fields">
-    <label class="monster-field">Игровая дата<input name="date" type="date" min="0001-01-01" max="9999-12-31" required value="${encode(reading?.date ?? '')}"></label>
+    <label class="monster-field">Календарь<select name="calendar">
+      <option value="gregorian">Григорианский</option>
+      <option value="harptos" ${reading?.calendar==='harptos'?'selected':''}>Фаэрун · Харптос</option>
+    </select></label>
+    <div class="date-parts" data-calendar="${reading?.calendar??'gregorian'}">${dateFields(reading)}</div>
     <label class="monster-field">Игровое время<input name="time" type="time" step="60" required value="${encode(reading?.time ?? '')}"></label>
   </div>`;
 }
@@ -12,7 +17,7 @@ export function calendarPage(profile) {
   const reading=gameTime(profile);
   return `<section class="panel game-calendar">
     <header><h2>Игровой календарь</h2>
-      <p class="caption">Григорианская дата и время этой кампании.</p></header>
+      <p class="caption">Календарь кампании. Смена календаря сохраняет момент времени и сроки квестов.</p></header>
     <div class="game-calendar-reading"><span>В мире</span><strong>${reading?encode(reading.time):'Не задано'}</strong>
       ${reading?`<span>${encode(reading.label)}</span>`:''}</div>
     <form data-game-calendar>${fields(reading)}
@@ -48,8 +53,20 @@ export function setupGameCalendar({view,entry,getCampaign,getProfile,api,change,
     </div>`;
     if(focus) Array.from(bar.querySelectorAll('button')).find(button=>button.dataset.gameAction===focus)?.focus({preventScroll:true});
   }
+  document.addEventListener('change',({target})=>{
+    if(!target.matches('.game-calendar-fields [name=calendar]'))return;
+    const parts=target.form.querySelector('.date-parts');
+    const data=new FormData(target.form);
+    let next;
+    try{
+      const epoch=calendarEpoch(readDate(data),data.get('time')||'00:00',parts.dataset.calendar);
+      next=readingAt(epoch,target.value);
+    }catch{ /* A new form may have no date yet. */ }
+    parts.dataset.calendar=target.value;
+    parts.innerHTML=dateFields(next??{calendar:target.value});
+  });
   function setTime(data,done) {
-    change({type:'game-time',command:'set',date:data.get('date'),time:data.get('time')},()=>{
+    change({type:'game-time',command:'set',calendar:data.get('calendar'),date:readDate(data),time:data.get('time')},()=>{
       done?.();
       render();
     });
