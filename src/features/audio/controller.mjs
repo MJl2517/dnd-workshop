@@ -1,6 +1,6 @@
 import { requestArt } from '../../renderer/ui/card-art.mjs';
 import { $, encode, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
-import { catalogPage, drawPaging, pagingFields } from './catalog.mjs';
+import { audioBrowser } from './browser.mjs';
 import { emptyLibrary } from './model.mjs';
 import { knownTags } from '../../state/tags.mjs';
 import { setupAudioPlayer } from './player.mjs';
@@ -9,11 +9,6 @@ import { setupTagPicker, tagPickerFields } from '../../renderer/ui/tag-picker.mj
 
 export function setupAudio({ api, entry, view, updateNavigation, beforeOpen }) {
   const screen = $('#audio-library');
-  const filter = $('#audio-filter');
-  const tracks = $('#audio-tracks');
-  tracks.insertAdjacentHTML('afterend', pagingFields('audio-catalog-pager'));
-  const paging = $('#audio-catalog-pager');
-  const playlists = $('#audio-playlists');
   const note = $('#audio-library-status');
   const showPlayer = $('#audio-show-player');
   const restore = $('#audio-restore');
@@ -21,16 +16,18 @@ export function setupAudio({ api, entry, view, updateNavigation, beforeOpen }) {
   let loaded = false;
   let busy = false;
   let draft;
-  let trackPage = 0;
+
   const getTrack = id => library.tracks.find(track => track.id === id);
   const coverFor = track => track && (library.covers[track.id] ?? library.thumbnailUrls?.[track.id]);
   const coverMarkup = (url, className) => url ? `<img class="${className}" src="${encode(url)}" alt="">` :
     `<span class="${className} audio-thumb-empty" aria-hidden="true">${icon('music')}</span>`;
 
+  const browser = audioBrowser({ screen, coverFor, editTrack, editPlaylist, busy: () => busy,
+    play: (...args) => player.start(...args) });
   const player = setupAudioPlayer({
     api, getTrack,
     savePreference(action) { api(action).catch(error => report(ipcMessage(error))); },
-    onSelection(active, dockVisible) { showPlayer.hidden = restore.hidden = !active || dockVisible; }
+    onSelection(active, dockVisible, id) { browser.select(id); showPlayer.hidden = restore.hidden = !active || dockVisible; }
   });
 
   function report(message = '', failed = false) {
@@ -38,42 +35,8 @@ export function setupAudio({ api, entry, view, updateNavigation, beforeOpen }) {
     note.dataset.error = failed;
   }
 
-  function renderTracks() {
-    const current = catalogPage(library.tracks, filter.value, [], trackPage);
-    trackPage = current.page;
-    tracks.innerHTML = current.tracks.map(track => {
-      const { id, title, tags, kind } = track;
-      return `<article class="audio-track" data-audio-track="${encode(id)}">
-        ${coverMarkup(coverFor(track), 'audio-thumb')}
-        <div class="audio-track-info"><h3>${encode(title)}</h3>
-          <p class="caption">${kind === 'youtube' ? 'YouTube' : encode(track.format.toUpperCase())}${tags.length ? ` · ${encode(tags.join(' · '))}` : ''}</p>
-        </div>
-        <div class="audio-track-actions">
-          <button type="button" class="button" data-track-action="play">${icon('play')}Воспроизвести</button>
-          <button type="button" class="button" data-track-action="edit">${icon('edit')}Изменить</button>
-        </div>
-      </article>`;
-    }).join('') || `<p class="caption">${library.tracks.length ? 'Совпадений нет.' : 'Добавьте ссылку YouTube или локальный аудиофайл.'}</p>`;
-    drawPaging(paging, current);
-  }
-
-  function renderPlaylists() {
-    playlists.innerHTML = library.playlists.map(playlist => `<article class="audio-playlist" data-audio-playlist="${encode(playlist.id)}">
-      <h3>${encode(playlist.name)}</h3>
-      <div class="audio-track-actions">
-        <button type="button" class="button" data-playlist-action="start" ${playlist.tracks.length ? '' : 'disabled'}>${icon('play')}С начала</button>
-        <button type="button" class="button" data-playlist-action="edit">${icon('edit')}Изменить список</button>
-      </div>
-      ${playlist.tracks.length ? `<ol>${playlist.tracks.map((id, index) => {
-        const track = getTrack(id);
-        return track ? `<li><button type="button" class="plain" data-playlist-start="${index}" aria-label="Начать с трека ${encode(track.title)}">${encode(track.title)}</button></li>` : '';
-      }).join('')}</ol>` : '<p class="caption">В плейлисте пока нет треков.</p>'}
-    </article>`).join('') || '<p class="caption">Создайте список и добавьте в него треки.</p>';
-  }
-
-  function render() {
-    renderTracks();
-    renderPlaylists();
+  function render(action) {
+    browser.update(library, action);
     player.refreshTitle();
   }
 
@@ -88,7 +51,7 @@ export function setupAudio({ api, entry, view, updateNavigation, beforeOpen }) {
       library = data;
       if (close) entry.close();
       if (player.currentId && !getTrack(player.currentId)) player.stop();
-      render();
+      render(action);
       report(message);
       return true;
     } catch (error) {
@@ -254,35 +217,11 @@ export function setupAudio({ api, entry, view, updateNavigation, beforeOpen }) {
   $('#audio-add-link').addEventListener('click', () => { if (!busy) editTrack(); });
   $('#audio-import').addEventListener('click', () => mutate({ type: 'import-local' }, 'Копия аудиофайла сохранена.'));
   $('#audio-new-playlist').addEventListener('click', () => { if (!busy) editPlaylist(); });
-  filter.addEventListener('input', () => { trackPage = 0; renderTracks(); });
-  paging.addEventListener('click', event => {
-    const delta = Number(event.target.closest('button')?.dataset.pageDelta);
-    if (!delta) return;
-    trackPage += delta;
-    renderTracks();
-  });
   showPlayer.addEventListener('click', () => player.showDock());
   restore.addEventListener('click', () => {
     player.showDock();
     $('#audio-play').focus({ preventScroll: true });
   });
-  tracks.addEventListener('click', event => {
-    const button = event.target.closest('button[data-track-action]');
-    const track = getTrack(button?.closest('[data-audio-track]').dataset.audioTrack);
-    if (!track || busy) return;
-    if (button.dataset.trackAction === 'play') player.start([track.id]);
-    else editTrack(track);
-  });
-  playlists.addEventListener('click', event => {
-    const button = event.target.closest('button');
-    const playlist = library.playlists.find(item => item.id === button?.closest('[data-audio-playlist]').dataset.audioPlaylist);
-    if (!playlist || busy) return;
-    if (button.dataset.playlistAction === 'edit') editPlaylist(playlist);
-    else if (button.dataset.playlistAction === 'start' || button.hasAttribute('data-playlist-start')) {
-      player.start(playlist.tracks, Number(button.dataset.playlistStart ?? 0), playlist.name);
-    }
-  });
-
   $('#audio-open').addEventListener('click', async () => {
     beforeOpen?.();
     view.hidden = true;

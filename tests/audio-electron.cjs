@@ -134,11 +134,49 @@ async function exerciseLargeCatalog() {
     tags: ['Фон', index === 1087 ? 'Сумеречный Зал' : `Эпизод ${index}`]
   }));
   current.tracks.push(...extra);
+  const names = ['Врата цитадели','Дом у озера','Бал в замке','Лесные тропы','Тени порта','Глубины','На привале','Таверна','Туман','Руины','Море','Летопись','Засада'];
+  current.playlists.push(...names.map((name,i)=>({id:crypto.randomUUID(),name,
+    tracks:current.tracks.slice(i,i+(i===12?65:3+i)).map(t=>t.id)})));
+  console.log('Demo:',data);
   db.prepare('UPDATE audio_library SET value=? WHERE id=1').run(JSON.stringify(current));
   db.close();
   await open(root);
   await button('Аудио').click();
   await expect(node('.audio-track')).toHaveCount(24);
+  await page.screenshot({path:path.join(data,'music.png'),animations:'disabled'});
+  await node('[data-source="local"]').click();
+  await expect(node('.audio-track')).toHaveCount(3);
+  await node('.sound-tags button').first().click();
+  await expect(node('.audio-track')).toHaveCount(2);
+  await node('#audio-reset').click();
+  await node('#audio-sort').click();
+  await expect(node('#audio-sort')).toHaveAttribute('aria-pressed','true');
+  await node('#audio-filter').fill('NO_MATCH_731');
+  await expect(node('#audio-tracks')).toContainText('Совпадений нет');
+  await node('#audio-reset').click();
+  await node('#lists-tab').click();
+  await expect(node('.audio-playlist')).toHaveCount(12);
+  await node('#audio-filter').fill('ночь');
+  await expect(node('.audio-playlist')).toHaveCount(3);
+  await node('#audio-filter').clear();
+  await page.screenshot({path:path.join(data,'lists.png'),animations:'disabled'});
+  await node('#audio-bottom-pager [data-page="1"]').first().click();
+  await expect(node('.audio-playlist')).toHaveCount(2);
+  assert(await page.evaluate(()=>document.scrollingElement.scrollTop===0));
+  await button('Открыть плейлист Засада').click();
+  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1.25));
+  await page.waitForTimeout(200);
+  assert(await page.evaluate(()=>document.querySelector('#audio-library').scrollWidth<=document.querySelector('#audio-library').clientWidth+1));
+  assert(await page.evaluate(()=>document.querySelector('#audio-detail').getBoundingClientRect().right<=innerWidth));
+  const shot=await app.evaluate(async ({BrowserWindow})=>(await BrowserWindow.getAllWindows()[0].webContents.capturePage()).toPNG().toString('base64'));
+  fs.writeFileSync(path.join(data,'detail.png'),Buffer.from(shot,'base64'));
+  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1));
+  await expect(node('.audio-track')).toHaveCount(24);
+  await node('#audio-catalog-pager [data-page="2"]').click();
+  await expect(node('.audio-track')).toHaveCount(17);
+  await node('#audio-detail [data-list=back]').click();
+  await expect(node('.audio-playlist')).toHaveCount(2);
+  await node('#music-tab').click();
   await node('#audio-catalog-pager').getByRole('button', { name: 'Дальше' }).click();
   await expect(node('#audio-catalog-pager span')).toContainText('2 /');
   await node('#audio-filter').fill('АРХИВ mistral');
@@ -181,8 +219,10 @@ async function exerciseLargeCatalog() {
   await close();
   await open(root);
   await button('Аудио').click();
-  const playlist = node('.audio-playlist').filter({ has: page.getByRole('heading', { name: 'Поиск по каталогу', exact: true }) });
-  await expect(playlist.locator('li')).toHaveText([last, 'Фон 0000']);
+  await node('#lists-tab').click();
+  await node('#audio-filter').fill('поиск по каталогу');
+  await button('Открыть плейлист Поиск по каталогу').click();
+  await expect(node('.audio-track h3')).toHaveText([last, 'Фон 0000']);
   const saved = await audio({ type: 'library' });
   assert.equal(saved.tracks.length, current.tracks.length);
   console.log(`Audio Electron: seeded ${saved.tracks.length} SQLite tracks, rendered 24 per page, found and filtered track #${saved.tracks.length}, saved selection and order after restart.`);
@@ -284,7 +324,7 @@ async function run() {
   await button('Добавить выбранные (3)').click();
   await button('Переместить выше: Вторая запись').click();
   await button('Сохранить плейлист').click();
-  await expect(node('.audio-playlist ol li')).toHaveText(['Вторая запись', 'Первая запись', 'Третья запись']);
+  await expect(node('.audio-track h3')).toHaveText(['Вторая запись', 'Первая запись', 'Третья запись']);
   await button('С начала').click();
   await active(local[1]);
   await expect.poll(async () => (await clock()).seconds).toBeGreaterThan(0.1);
@@ -336,6 +376,7 @@ async function run() {
   assert(layout);
   await button('Аудио').click();
   await button('На игре').click();
+  await button('Бой').click();
   await expect(node('.turn-card .eyebrow')).toHaveText(before);
 
   await button('Аудио').click();
@@ -350,6 +391,7 @@ async function run() {
       console.log(`Actual Electron decode: ${ext}`);
     }
   }
+  await node('#music-tab').click();
   await fakeYouTube();
   await range('#audio-volume', 0);
   await track('Пример YouTube').getByRole('button', { name: 'Воспроизвести' }).click();
@@ -382,7 +424,8 @@ async function run() {
   if (previous) {
     await open(previous);
     await button('На игре').click();
-    await expect(node('.turn-card .eyebrow')).toHaveText(before);
+    await button('Бой').click();
+  await expect(node('.turn-card .eyebrow')).toHaveText(before);
     await close();
   }
   await open(root);
@@ -390,7 +433,9 @@ async function run() {
   await expect(node('#audio-dock')).toBeHidden();
   await expect(track(local[0]).locator('img')).toBeVisible();
   await expect(track(local[0])).toContainText('ночь');
-  await expect(node('.audio-playlist ol li')).toHaveText(['Вторая запись', 'Первая запись', 'Третья запись']);
+  await node('#lists-tab').click();
+  await button('Открыть плейлист Ночная очередь').click();
+  await expect(node('.audio-track h3')).toHaveText(['Вторая запись', 'Первая запись', 'Третья запись']);
   const saved = await audio({ type: 'library' });
   assert.equal(saved.volume, 32);
   assert.equal(saved.repeat, 'list');

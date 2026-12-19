@@ -1,17 +1,5 @@
 #audio-library[hidden], #view[hidden], #audio-dock[hidden], #audio-dock [hidden], #audio-library [hidden], #audio-restore[hidden] { display: none; }
-.audio-heading { align-items: end; flex-wrap: wrap; }
-.audio-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 16px; }
-.audio-section-head, .audio-track-actions, .audio-dock-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.audio-section-head { margin-bottom: 12px; }
-.audio-section-head h2 { margin: 0 auto 0 0; }
-.audio-section-head label { color: var(--muted); font-size: .86rem; }
-.audio-section-head input { width: min(100%, 210px); }
-.audio-track, .audio-playlist { border-top: 1px solid var(--line); padding-block: 10px; }
-.audio-track { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 10px; align-items: center; }
-.audio-track-actions { grid-column: 2; }
-.audio-track-info { overflow-wrap: anywhere; }
-.audio-track-info h3, .audio-playlist h3 { font-size: 19px; margin-bottom: 3px; }
-.audio-thumb { width: 120px; height: 72px; border-radius: 6px; object-fit: cover; background: #1b2420; }
+.audio-track-actions, .audio-dock-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .audio-thumb-empty { display: grid; place-items: center; color: var(--jade); }
 #entry-dialog.entry-track-layout { width: min(810px, calc(100% - 44px)); }
 .track-editor { display: grid; grid-template-columns: minmax(155px, .75fr) minmax(0, 1.65fr); align-items: start; gap: 18px; }
@@ -38,10 +26,7 @@
   .track-editor { grid-template-columns: 1fr; gap: 11px; }
   .track-editor-art { grid-template-columns: minmax(75px, 135px) 1fr; align-items: end; }
 }
-.audio-playlist { margin-top: 5px; }
-.audio-playlist li { color: var(--muted); padding-block: 2px; overflow-wrap: anywhere; }
-.audio-playlist li button { text-align: left; }
-.audio-playlist ol, #audio-playlist-order { margin: 8px 0 0; padding-left: 22px; }
+#audio-playlist-order { margin: 8px 0 0; padding-left: 22px; }
 #audio-library-status:not(:empty) { margin-bottom: 10px; }
 #audio-library-status[data-error="true"], #audio-status[data-error="true"] { color: #ffc9b6; }
 #audio-playlist-order li { margin-bottom: 7px; }

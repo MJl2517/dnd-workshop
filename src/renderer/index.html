@@ -36,6 +36,7 @@
   <link rel="stylesheet" href="../features/reference/reference.css">
   <link rel="stylesheet" href="../features/context-cards/cards.css">
   <link rel="stylesheet" href="../features/audio/audio.css">
+  <link rel="stylesheet" href="../features/audio/browser.css">
   <link rel="stylesheet" href="./ui/tags.css">
   <link rel="stylesheet" href="../features/npcs/npcs.css">
   <link rel="stylesheet" href="../features/media/stock.css">
@@ -138,7 +139,7 @@
   </main>
   <main id="audio-library" class="frame" hidden>
     <header class="masthead audio-heading">
-      <h1 id="audio-library-title" tabindex="-1">Аудио</h1>
+      <h1 id="audio-library-title" tabindex="-1">Аудиотека</h1>
       <div class="audio-track-actions">
         <button id="audio-show-player" type="button" class="button" hidden>Показать плеер</button>
         <button id="audio-add-link" type="button" class="button"><svg aria-hidden="true"><use href="#i-link"/></svg>Добавить YouTube</button>
@@ -146,23 +147,27 @@
       </div>
     </header>
     <p id="audio-library-status" class="caption" role="status"></p>
-    <div class="audio-grid">
-      <section class="panel" aria-labelledby="audio-tracks-title">
-        <div class="audio-section-head"><h2 id="audio-tracks-title">Треки</h2>
-          <label for="audio-filter">Название или тег</label>
-          <input type="search" id="audio-filter" autocomplete="off">
-        </div>
-        <div id="audio-tracks"></div>
-      </section>
-      <section class="panel" aria-labelledby="audio-playlists-title">
-        <div class="audio-section-head"><h2 id="audio-playlists-title">Плейлисты</h2>
-        <button type="button" class="button" id="audio-new-playlist"><svg aria-hidden="true"><use href="#i-playlist"/></svg>Создать плейлист</button>
-        </div>
-        <div id="audio-playlists"></div>
-      </section>
+    <div class="sound-nav">
+      <nav aria-label="Аудиотека">
+        <button id="music-tab" aria-pressed="true"><svg aria-hidden="true"><use href="#i-music"/></svg>Вся музыка <span></span></button>
+        <button id="lists-tab" aria-pressed="false"><svg aria-hidden="true"><use href="#i-playlist"/></svg>Плейлисты <span></span></button>
+      </nav>
+      <button type="button" class="button" id="audio-new-playlist"><svg aria-hidden="true"><use href="#i-plus"/></svg>Создать плейлист</button>
     </div>
+    <div id="audio-detail" hidden></div>
+    <div class="sound-tools">
+      <label class="sound-search"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="audio-filter" autocomplete="off"></label>
+      <div id="audio-source" role="group" aria-label="Источник">
+        <button data-source="">Все</button><button data-source="local">На устройстве</button><button data-source="youtube">YouTube</button>
+      </div>
+      <button class="button" id="audio-sort" aria-pressed="false" title="По алфавиту">А → Я</button>
+      <button class="plain" id="audio-reset" hidden>Сбросить</button>
+      <span class="caption" id="audio-count" role="status"></span>
+    </div>
+    <div id="audio-tracks"></div>
+    <div id="audio-playlists" hidden></div>
   </main>
-  <footer class="frame app-footer"><span>D&amp;D Мастерская · 0.3.16</span><span id="save-status" role="status"><i></i> Хранение на этом компьютере</span></footer>
+  <footer class="frame app-footer"><span>D&amp;D Мастерская · 0.3.17</span><span id="save-status" role="status"><i></i> Хранение на этом компьютере</span></footer>
   </div>
   <aside class="timer-dock" id="work-timer" aria-label="Учёт времени" hidden>
     <button class="button" type="button" id="timer-toggle" aria-pressed="false" aria-labelledby="timer-label" aria-describedby="timer-clock timer-action">

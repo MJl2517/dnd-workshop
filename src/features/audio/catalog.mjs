@@ -2,7 +2,7 @@ import { tagKey } from '../../state/tags.mjs';
 
 const pageSize = 24;
 
-export function catalogPage(tracks, query, tags, requested) {
+export function catalogPage(tracks, query, tags, requested, size = pageSize) {
   const words = tagKey(query).split(' ').filter(Boolean);
   const wanted = tags.map(tagKey);
   // Keep the search over the entire local catalog and render only the current page.
@@ -12,9 +12,9 @@ export function catalogPage(tracks, query, tags, requested) {
     return wanted.every(tag => keys.includes(tag)) && words.every(word => text.includes(word));
   });
   const count = matches.length;
-  const pages = Math.max(1, Math.ceil(count / pageSize));
+  const pages = Math.max(1, Math.ceil(count / size));
   const page = Math.max(0, Math.min(requested, pages - 1));
-  return { page, pages, count, tracks: matches.slice(page * pageSize, (page + 1) * pageSize) };
+  return { page, pages, count, tracks: matches.slice(page * size, (page + 1) * size) };
 }
 
 export function pagingFields(id) {

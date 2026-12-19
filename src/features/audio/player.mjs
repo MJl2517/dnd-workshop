@@ -87,7 +87,7 @@ export function setupAudioPlayer({ api, getTrack, savePreference, onSelection })
       progress.value = String(Math.min(seconds, duration));
     }
     $('#audio-clock').textContent = `${time(seeking ? Number(progress.value) : seconds)} / ${time(duration)}`;
-    onSelection(Boolean(current), !dock.hidden);
+    onSelection(Boolean(current), !dock.hidden, current?.id);
   }
 
   function measure() {
