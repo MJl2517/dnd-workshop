@@ -1,6 +1,7 @@
 import {encode as e} from '../../renderer/ui/markup.mjs';
 import {gameTime,readingAt} from '../game-calendar/model.mjs';
-import {sizes,packLabel,suggest} from './inventory.mjs';
+import {guide,helpButton,editFields,setupSettings} from './settings.mjs';
+import {packLabel,suggest} from './inventory.mjs';
 import {roster,summary,goods,keys,overdue,harvests,round,modes,dayMs} from './model.mjs';
 import {restWait} from './rest.mjs';
 
@@ -8,7 +9,6 @@ const btn=(action,text,id='',style='')=>`<button type="button" class="button ${s
 const tag=(name,text,checked)=>`<label class="combat-temp"><input type="checkbox" role="switch" name="${name}" ${checked?'checked':''}>${text}</label>`;
 const num=(name,label,value='',attrs='')=>`<label>${label}<input type="number" step="0.001" min="0" name="${name}" value="${e(value??'')}" ${attrs}></label>`;
 const select=(name,label,options,value)=>`<label>${label}<select name="${name}">${Object.entries(options).map(([k,v])=>`<option value="${e(k)}" ${String(value??'')===k?'selected':''}>${e(v)}</option>`).join('')}</select></label>`;
-const sizeField=(name,label,value,auto)=>select(name,label,[['',auto],...sizes.entries()].reduce((o,[k,v])=>({...o,[k]:v}),{}),value);
 const types={hero:'Герой',pet:'Питомец',companion:'Спутник',store:'Хранилище'};
 const inventory=r=>keys.filter(k=>r.stock[k]).map(k=>goods[k][0]+' '+r.stock[k]+' '+goods[k][1]).join(' · ');
 const load=r=>`${r.conflict?'<p class="sup-warn">Стопка TTG изменилась. Сверьте остаток вручную, общие запасы сохранены.</p>':''}
@@ -19,14 +19,14 @@ function rowView(r,p){
   const wait=restWait(p.pointcrawl??{world:0},r.id);
   return `<article class="sup-row" data-lookup="${e(r.name.toLowerCase())}">
     <div><small>${types[r.kind]} · ${r.available?'В пути':'Вне похода'}</small><h3>${e(r.name)}</h3>
-    <p>${caption(r)}</p>${wait?'<p>До отдыха '+Math.ceil(wait/60)+' мин.</p>':''}
+    <p>${r.kind==='store'?'':'За сутки · '+caption(r)}</p>${wait?'<p>До отдыха '+Math.ceil(wait/60)+' мин.</p>':''}
     ${r.health.fast?'<strong>Без пищи · '+r.health.fast+' дн.</strong>':''}
     ${r.health.hunger||r.health.thirst?'<p class="sup-warn">Восстановление истощения ограничено · '+[r.health.hunger?'голод':'',r.health.thirst?'жажда':''].filter(Boolean).join(', ')+'</p>':''}</div>
     <div><small>${modes[r.mode]} · припасы ${r.weight} фнт.</small>
     <strong class="${over(r)?'sup-warn':''}">${load(r)}${over(r)?' · Перегруз':''}</strong>
     ${r.capacity?`<progress value="${r.total}" max="${r.capacity}"></progress>`:''}
     <p>${inventory(r)||'Нет общих запасов'}${r.waterLimit!=null?' · ёмкости '+r.waterLimit+' гал.':''}</p>
-    ${r.incomplete?'<small>Неполный вес · обновите TTG или задайте базу</small>':''}</div>
+    ${r.kind==='hero'?'<small>'+(r.config.base!=null?'Вес вещей задан вручную':!r.pack?'Нет инвентаря TTG · учтены только припасы':r.incomplete?'Неполный вес TTG · проверьте инвентарь':'Вес по последнему импорту TTG')+'</small>':''}</div>
     <div class="actions">${btn('add','+ Запасы',r.id)}${btn('edit','Настроить',r.id)}
       ${inventory(r)?btn('transfer','Передать',r.id)+btn('use','Потратить',r.id):''}
       ${r.pack?btn('pack','Лист TTG',r.id):''}</div></article>`;
@@ -35,7 +35,7 @@ export function supplyPage(p){
   const rows=roster(p),s=p.supplies, {totals,needs}=summary(p),pending=overdue(p);
   const choices=harvests(p);
   return `<section class="panel supplies"><header class="party-heading"><h2>Снабжение</h2><div class="actions">
-    ${btn('back','Персонажи')}${btn('publish',s?.published?'Скрыть от игроков':'Показать игрокам')}</div></header>
+    ${helpButton}${btn('back','Персонажи')}${btn('publish',s?.published?'Скрыть от игроков':'Показать игрокам')}</div></header>
     <div class="sup-metrics">${keys.map(k=>`<div><small>${goods[k][0]}</small><strong>${totals[k]} ${goods[k][1]}</strong>
     ${needs[k]?`<span class="${totals[k]<needs[k]?'sup-warn':''}">${Math.floor(totals[k]/needs[k])} дн. · ${needs[k]}/сут.</span>`:''}</div>`).join('')}</div>
     <div class="sup-strip">${!gameTime(p)?'Для учёта дней задайте игровой календарь.':s?.day==null?btn('start','Начать учёт с сегодняшнего дня'):
@@ -43,29 +43,13 @@ export function supplyPage(p){
       ${btn('companion','+ Спутник')}${btn('horse','+ Лошадь')}${btn('store','+ Хранилище')}
       ${rows.length?btn('buy','Купить')+btn('split','Распределить'):''}
       ${choices.length&&rows.length?btn('harvest','Забрать добычу · '+choices.length):''}</div>
-    <p class="caption">Зелья лечения указаны по видам. В сводке только доступные общие запасы. Вещи и монеты TTG входят в вес по последнему обновлению листа. Для уже учтённых вещей используйте резерв.</p>
+    <p class="caption">Зелья лечения указаны по видам. В сводке только доступные общие запасы. Вещи и монеты TTG входят в вес по последнему обновлению листа. Передайте конкретную стопку через «Лист TTG → В запасы…». Резерв нужен только для заранее выделенного веса.</p>
     ${rows.length>6?'<input type="search" data-sup-search placeholder="Найти носителя или хранилище" aria-label="Поиск носителя">':''}
     <div data-sup-list></div>
     ${!rows.length?'<p>Добавьте героя в «Группе», спутника или хранилище для первых запасов.</p>':''}
     <details class="sup-log"${s?.history?.[0]?.details?.some(line=>line.includes('истощение +'))?' open':''}><summary>Журнал снабжения · ${s?.history?.length??0}</summary>
     ${s?.undo?btn('undo','Отменить последнюю операцию'):''}
     ${(s?.history??[]).map(h=>`<p><small>${e(h.date)}</small> ${e(h.title)}<br>${h.details.map(e).join('<br>')}</p>`).join('')}</details></section>`;
-}
-function editFields(r,kind){
-  const horse=kind==='horse',store=kind==='store',c=r?.config??(horse?{strength:16,size:3,diet:'feed',ration:10}:{});
-  const name=store||horse||kind==='companion'?`<label>Название<input name="name" maxlength="90" value="${e(r?.name??(horse?'Верховая лошадь':''))}" required></label>`:'';
-  return `<div class="sup-form"><div class="sup-fields">${name}${tag('away',store?'Недоступно в путешествии':'Не путешествует с группой',c.away)}</div>
-  ${store?'':`<fieldset><legend>Потребности за сутки</legend><div class="sup-fields">
-    ${sizeField('size','Размер',c.size,'По листу / Средний')}${select('diet','Питание',{food:'Еда',feed:'Фураж',none:'Не требуется'},c.diet??'food')}
-    ${tag('dry','Не нужна вода',c.dry)}${sizeField('dietSize','Размер для питания',c.dietSize,'По размеру')}
-    ${num('portion','Норма питания · фнт.',c.portion)}${num('ration','Выдача · фнт.',c.ration)}${num('water','Своя норма · гал.',c.water)}
-    ${kind==='hero'?num('rest','Особый отдых · ч',c.rest,'placeholder="8"'):''}</div></fieldset>`}
-  <fieldset><legend>Нагрузка · фунты</legend><div class="sup-fields">
-    ${select('mode','Учёт припасов',modes,c.mode??(store?'separate':'dynamic'))}
-    ${num('capacity','Свой предел',c.capacity)}${num('skins','Бурдюки вне TTG · шт.',c.skins)}${num('waterLimit','Прочие ёмкости · гал.',c.waterLimit)}${num('reserve','Резерв в TTG',c.reserve)}
-    ${num('base','Вес до припасов',c.base,`placeholder="${r?.pack?.weight??'Снаряжение и всадник'}"`)}
-    ${store?'':num('strength','Сила',c.strength)+sizeField('loadSize','Размер для груза',c.loadSize,'По листу / размеру')}
-    </div><p class="caption">Бурдюк весит 1 фнт. и вмещает ½ галлона. Галлон воды — 8 фнт. Если тара уже есть в базе, укажите её объём в прочих ёмкостях. Без заданных ёмкостей объём не ограничен. Пустые поля используют данные листа и нормы по размеру. Резерв уже входит в вес TTG. Независимое хранилище имеет собственный предел.</p></fieldset></div>`;
 }
 function daily(p,rows){
   const time=gameTime(p);
@@ -110,6 +94,7 @@ export function setupSupplies({view,getProfile,getCampaign,change,entry,render,i
     draw();
   }
   view.addEventListener('click',event=>{
+    if(event.target.closest('[data-sup-guide]')) return guide();
     const button=event.target.closest('[data-supply]');
     if(!button||isBusy())return;
     const {supply:cmd,id}=button.dataset;
@@ -137,9 +122,10 @@ export function setupSupplies({view,getProfile,getCampaign,change,entry,render,i
     if(['edit','horse','store','companion'].includes(cmd)){
       const kind=r?.kind??cmd;
       const remove=r&&s?.extras.some(x=>x.id===id);
-      open(r?'Настройки':cmd==='store'?'Новое хранилище':'Новый спутник',editFields(r,kind),
+      open(r?'Настройки снабжения':cmd==='store'?'Новое хранилище':'Новый спутник',editFields(r,kind),
         data=>save('edit',{...Object.fromEntries(data),kind:kind==='horse'?'companion':kind}),'Сохранить',true,false,
         remove?'<button type="button" class="button danger" data-sup-remove>Удалить…</button>':'');
+      setupSettings(p,r,kind);
       if(remove)document.querySelector('[data-sup-remove]').onclick=()=>open('Убрать из экспедиции?','<p>Можно убрать только пустое хранилище или спутника без груза.</p>',()=>save('remove'),'Убрать',false,true);
       return;
     }

@@ -8,6 +8,7 @@ export const goods={
 };
 export const keys=Object.keys(goods);
 export const modes={dynamic:'По весу',reserved:'Резерв в TTG',separate:'Независимое'};
+export const dailyNeeds=[.25,1,1,4,16,64];
 export const dayMs=86400000;
 export const round=n=>Math.round(n*1000)/1000;
 const need=(ok,message='Проверьте значения.')=>{if(!ok)throw Error(message);};
@@ -24,35 +25,47 @@ export function overdue(p){
   const today=worldDay(p), start=p.supplies?.day;
   return today==null||start==null?0:Math.max(0,today-start);
 }
+function carrier(s,actor,kind,available,pack,stats,config) {
+  const id=actor.id;
+  const store=kind==='store';
+  const size=config.size??pack?.physical??2;
+  const strength=config.strength??stats?.abilities?.strength?.score;
+  const capacity=config.capacity??(config.strength==null&&config.loadSize==null?pack?.capacity:null)??(strength?strength*15*capacityFactor[config.loadSize??pack?.loadSize??size]:null);
+  const stock=s.stock[id]??{};
+  const skins=config.skins??0;
+  const weight=skins+keys.reduce((sum,k)=>sum+(stock[k]??0)*goods[k][2],0);
+  const mode=config.mode??(store?'separate':'dynamic');
+  const adopted=(s.adopted??[]).filter(a=>a.owner===id);
+  const matches=adopted.map(a=>pack?.items.find(i=>i.id===a.id&&i.name===a.name));
+  const conflict=matches.some((item,i)=>!item||item.quantity!==adopted[i].quantity||item.weight!==adopted[i].weight);
+  // A managed stack remains local across refreshes. Exclude its current sheet mass exactly once.
+  const managed=matches.reduce((n,item)=>n+(item?.weight??0)*(item?.quantity??0),0);
+  const base=config.base??(pack?Math.max(0,round(pack.weight-managed)):undefined);
+  const total=round((base??0)+(mode==='reserved'?0:weight));
+  const reserve=config.reserve??0;
+  const limit=mode==='reserved'?reserve:capacity;
+  const free=limit==null?null:round(limit-(mode==='reserved'?weight:total));
+  const norm=dailyNeeds[config.dietSize??size];
+  const diet=config.diet??'food';
+  const portion=store||diet==='none'?0:config.portion??norm;
+  const water=store||config.dry?0:config.water??norm;
+  return {conflict,adopted,name:actor.name,id,kind,available:available&&config.away!==true,config,stock,pack,
+    size,strength,capacity,base,total,mode,ration:portion?(config.ration??portion):0,waterLimit:config.waterLimit!=null||skins?round((config.waterLimit??0)+skins*.5):null,weight:round(weight),free,diet,portion,water,
+    incomplete:kind==='hero'&&config.base==null&&(base==null||pack?.incomplete),health:s.health[id]??{}};
+}
+
+// Reuse the saved calculation while editing, without changing any campaign data.
+export function previewCarrier(profile,row,kind,fields) {
+  const config=settings(fields);
+  const id=row?.id??'';
+  const details=profile.partyDetails?.[id];
+  return carrier(profile.supplies??empty(),{id},kind,true,row?.pack,details?.stats,config);
+}
+
 export function roster(profile){
   const s=profile.supplies??empty(), entries=[];
   function append(actor,kind,available=true,pack,stats){
-    const id=actor.id, config=s.people[id]??{};
-    const store=kind==='store';
-    const size=config.size??pack?.physical??2;
-    const strength=config.strength??stats?.abilities?.strength?.score;
-    const capacity=config.capacity??(config.strength==null&&config.loadSize==null?pack?.capacity:null)??(strength?strength*15*capacityFactor[config.loadSize??pack?.loadSize??size]:null);
-    const stock=s.stock[id]??{};
-    const skins=config.skins??0;
-    const weight=skins+keys.reduce((sum,k)=>sum+(stock[k]??0)*goods[k][2],0);
-    const mode=config.mode??(store?'separate':'dynamic');
-    const adopted=(s.adopted??[]).filter(a=>a.owner===id);
-    const matches=adopted.map(a=>pack?.items.find(i=>i.id===a.id&&i.name===a.name));
-    const conflict=matches.some((item,i)=>!item||item.quantity!==adopted[i].quantity||item.weight!==adopted[i].weight);
-    // A managed stack remains local across refreshes. Exclude its current sheet mass exactly once.
-    const managed=matches.reduce((n,item)=>n+(item?.weight??0)*(item?.quantity??0),0);
-    const base=config.base??(pack?Math.max(0,round(pack.weight-managed)):undefined);
-    const total=round((base??0)+(mode==='reserved'?0:weight));
-    const reserve=config.reserve??0;
-    const limit=mode==='reserved'?reserve:capacity;
-    const free=limit==null?null:round(limit-(mode==='reserved'?weight:total));
-    const norm=[.25,1,1,4,16,64][config.dietSize??size];
-    const diet=config.diet??'food';
-    const portion=store||diet==='none'?0:config.portion??norm;
-    const water=store||config.dry?0:config.water??norm;
-    entries.push({conflict,adopted,name:actor.name,id,kind,available:available&&config.away!==true,config,stock,pack,
-      size,strength,capacity,base,total,mode,ration:portion?(config.ration??portion):0,waterLimit:config.waterLimit!=null||skins?round((config.waterLimit??0)+skins*.5):null,weight:round(weight),free,diet,portion,water,
-      incomplete:kind==='hero'&&config.base==null&&(base==null||pack?.incomplete),health:s.health[id]??{}});
+    entries.push(carrier(s,actor,kind,available,pack,stats,s.people[actor.id]??{}));
   }
   for(const hero of profile.party??[]){
     const d=profile.partyDetails?.[hero.id]??{};
