@@ -59,3 +59,19 @@ test('Харптос · праздники, Встреча Щитов и гра�
   at('1492-12-30');advance(p,600);assert.equal(gameTime(p).date,'1493-01-01');
   at('1500-01-30');advance(p,600);assert.match(gameTime(p).label,/Середина зимы/);
 });
+
+test('Отмотка до начала счётчика, через полночь и праздник Харптоса',()=>{
+  const p={pointcrawl:{...initialJourney(),world:90,walked:90,previous:[initialJourney()]}};
+  set(p,'2024-03-01','00:00');
+  advance(p,-60);
+  assert.equal(gameTime(p).date,'2024-02-29');
+  assert.equal(gameTime(p).time,'23:59');
+  assert.equal(p.pointcrawl.walked,90);
+  assert.equal(p.pointcrawl.previous[0].world,0);
+  assert.throws(()=>advance(p,-86400));
+  updateGameTime(p,{command:'set',calendar:'harptos',date:'1492-08-01',time:'00:05'});
+  advance(p,-600);
+  assert.match(gameTime(p).label,/Встреча Щитов/);
+  set(p,'0001-01-01','00:00');
+  assert.throws(()=>advance(p,-3600),/пределы/);
+});

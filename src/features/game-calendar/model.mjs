@@ -3,7 +3,7 @@ import { initialJourney } from '../pointcrawl/journey.mjs';
 
 const datePattern=/^(?!0000)\d{4}-\d{2}-\d{2}$/;
 const timePattern=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
-export const increments=new Map([[60,'+1 мин'],[600,'+10 мин'],[3600,'+1 ч'],[86400,'+1 день']]);
+export const increments=new Map([[-3600,'−1 ч'],[-600,'−10 мин'],[-60,'−1 мин'],[60,'+1 мин'],[600,'+10 мин'],[3600,'+1 ч'],[86400,'+1 день']]);
 const dateLabel=new Intl.DateTimeFormat('ru-RU',{year:'numeric',month:'long',day:'numeric',timeZone:'UTC'});
 const validWorld=value=>Number.isSafeInteger(value)&&value>=0;
 
@@ -45,15 +45,20 @@ export function updateGameTime(profile,action) {
     profile.gameCalendar={calendar,epoch:preserve?now.epoch:epoch,world:profile.pointcrawl?.world ?? 0};
     return;
   }
-  if(action.command!=='advance'||!increments.has(action.seconds)||!gameTime(profile)) {
-    throw new Error('Сначала задайте игровую дату и время.');
-  }
+  const now=gameTime(profile);
+  if(!now) throw new Error('Сначала задайте игровую дату и время.');
+  if(action.command!=='advance'||!increments.has(action.seconds)) throw new Error('Неизвестный шаг времени.');
   const journey=profile.pointcrawl ?? initialJourney();
-  const world=journey.world+action.seconds;
-  if(!validWorld(world)||!gameTime({...profile,pointcrawl:{...journey,world}})) throw new Error('Дата выходит за пределы календаря.');
-  // An explicit clock adjustment survives an undo of a previous travel action.
+  const base=action.time==null?now.epoch:calendarEpoch(now.date,action.time,profile.gameCalendar.calendar);
+  const target=base+action.seconds*1000;
+  if(!readingAt(target,profile.gameCalendar.calendar)) throw new Error('Дата выходит за пределы календаря.');
+  // Travel and undo snapshots cannot go below zero. Keep any earlier date in the calendar anchor.
+  const step=Math.max(action.seconds,-journey.world,...journey.previous.map(snapshot=>-snapshot.world));
+  const world=journey.world+step;
+  if(!validWorld(world)) throw new Error('Дата выходит за пределы календаря.');
+  profile.gameCalendar={...profile.gameCalendar,epoch:target,world};
   profile.pointcrawl={...journey,world,revision:journey.revision+1,
-    previous:journey.previous.map(snapshot=>({...snapshot,world:snapshot.world+action.seconds}))};
+    previous:journey.previous.map(snapshot=>({...snapshot,world:snapshot.world+step}))};
 }
 
 export function publicGameTime(profile) {

@@ -41,9 +41,18 @@ const profile=()=>gm.evaluate(async()=>{const {state}=await window.workshop.load
  await action('add');await gm.locator('#entry-form [name=amount]').fill('8');await submit();
  const horse=(await profile()).supplies.extras[0].id;
  for(const good of ['water','feed']) await act('supply',{command:'add',id:horse,fields:{good,amount:20}});
- for(const [label,time] of [['+1 мин','23:56'],['+10 мин','00:06'],['+1 ч','01:06']]){
+ const clock=gm.locator('[data-clock-input]');
+ await clock.fill('25:00');await clock.press('Enter');
+ await expect(player.locator('#public-game-time')).toHaveText('23:55');
+ await clock.press('Escape');
+ await expect(clock).toHaveValue('23:55');
+ await clock.fill('22:40');await clock.press('Enter');
+ await expect(player.locator('#public-game-time')).toHaveText('22:40');
+ await clock.fill('23:55');await click('.game-quick-time button');
+ await expect(player.locator('#public-game-time')).toHaveText('23:55');
+ for(const [label,time] of [['+1 мин','23:56'],['+10 мин','00:06'],['+1 ч','01:06'],['−1 ч','00:06'],['−10 мин','23:56'],['−1 мин','23:55'],['+10 мин','00:05']]){
    await gm.getByRole('button',{name:label,exact:true}).click();
-   await expect(gm.locator('.game-play-reading strong')).toHaveText(time);
+   await expect(clock).toHaveValue(time);
    await expect(player.locator('#public-game-time')).toHaveText(time);
  }
  await action('publish');await submit();

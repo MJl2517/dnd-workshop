@@ -31,18 +31,35 @@ export function setupGameCalendar({view,entry,getCampaign,getProfile,api,change,
   const bar=$('#game-play-bar');
   let live=false;
   let display;
-  function draw() {
+  function enteredTime(input){
+    const value=input.value.replace(/^(\d{1,2})(\d{2})$/,'$1:$2').padStart(5,'0');
+    if(!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)){
+      input.setCustomValidity('Введите время от 00:00 до 23:59.');
+      input.reportValidity();
+      return;
+    }
+    return value;
+  }
+  function draw(keepInput=false) {
     bar.hidden=!live;
     if(!live) return;
     const time=gameTime(getProfile());
     const focus=document.activeElement?.dataset.gameAction;
+    const previous=keepInput?bar.querySelector('[data-clock-input]'):null;
+    const editing=previous&&document.activeElement===previous;
+    const step=seconds=>`<button type="button" class="button" data-game-action="${seconds}">${increments.get(seconds)}</button>`;
     bar.innerHTML=`<div class="game-play-reading"><span>В мире</span>
-      <strong>${time?encode(time.time):'Не задано'}</strong>
-      ${time?`<span class="caption">${encode(time.label)}</span>`:''}
+      ${time?'<span class="caption">'+encode(time.label)+'</span>':'<strong>Не задано</strong>'}
       <button class="button icon-button" data-game-action="edit" aria-label="Задать игровую дату и время" title="Задать игровую дату и время">${icon('edit')}</button>
+      ${time?step(86400):''}
     </div>
-    ${time?`<div class="actions game-play-increments" aria-label="Прибавить игровое время">
-      ${Array.from(increments,([seconds,label])=>`<button type="button" class="button" data-game-action="${seconds}">${label}</button>`).join('')}
+    ${time?`<div class="actions game-play-increments" role="group" aria-label="Изменить игровое время">
+      ${[-3600,-600,-60].map(step).join('')}
+      <form class="game-quick-time">
+        <input data-clock-input aria-label="Время в мире" title="ЧЧ:ММ · Enter — применить, Esc — отменить" type="text" maxlength="5" autocomplete="off" placeholder="ЧЧ:ММ" required value="${encode(time.time)}">
+        <button type="submit" class="plain" aria-label="Применить время" title="Применить время" hidden>${icon('check')}</button>
+      </form>
+      ${[60,600,3600].map(step).join('')}
     </div>`:''}
     <div class="actions game-play-presentation">
       ${overdue(getProfile())?'<button class="button sup-warn" data-sup-due>Припасы · '+overdue(getProfile())+' дн.</button>':''}
@@ -51,6 +68,27 @@ export function setupGameCalendar({view,entry,getCampaign,getProfile,api,change,
       ${display?.hasMap&&!['pointcrawl','combat'].includes(display.kind)?'<button class="button" data-game-action="return-map">Вернуться к карте</button>':''}
       ${display&&display.kind!=='hub'?`<button class="button" data-game-action="hide">${display.kind==='combat'?'Выйти из боевого показа':'Скрыть показ'}</button>`:''}
     </div>`;
+    const input=bar.querySelector('[data-clock-input]');
+    if(input){
+      const confirm=input.form.querySelector('button');
+      const dirty=()=>{confirm.hidden=input.value===input.defaultValue;input.setCustomValidity('');};
+      input.oninput=dirty;
+      input.onfocus=()=>input.select();
+      input.onkeydown=event=>{
+        if(event.key==='Escape'){event.preventDefault();input.value=input.defaultValue;dirty();input.blur();}
+      };
+      input.form.onsubmit=event=>{
+        event.preventDefault();
+        const value=enteredTime(input);
+        if(!value) return;
+        if(value===time.time){input.value=value;dirty();return;}
+        change({type:'game-time',command:'set',calendar:time.calendar,date:time.date,time:value},()=>render());
+      };
+      if(previous?.defaultValue===input.defaultValue&&previous.value!==previous.defaultValue){
+        input.value=previous.value;dirty();
+      }
+    }
+    if(editing&&input){input.focus({preventScroll:true});input.setSelectionRange(previous.selectionStart,previous.selectionEnd);}
     if(focus) Array.from(bar.querySelectorAll('button')).find(button=>button.dataset.gameAction===focus)?.focus({preventScroll:true});
   }
   document.addEventListener('change',({target})=>{
@@ -85,8 +123,12 @@ export function setupGameCalendar({view,entry,getCampaign,getProfile,api,change,
         fields:fields(gameTime(getProfile())),submit:data=>setTime(data,()=>entry.close())});
     } else if(['open','hide','return-map'].includes(action)) {
       api.playerHub({type:action,campaignId}).catch(error=>showError(ipcMessage(error)));
-    } else change({type:'game-time',command:'advance',seconds:Number(action)},()=>render());
+    } else {
+      const input=bar.querySelector('[data-clock-input]');
+      const time=enteredTime(input);
+      if(time) change({type:'game-time',command:'advance',seconds:Number(action),time:time===input.defaultValue?undefined:time},()=>render());
+    }
   });
-  api.onPlayerDisplay(next=>{display=next;draw();});
+  api.onPlayerDisplay(next=>{display=next;draw(true);});
   return {sync(allowed){live=allowed;draw();}};
 }
