@@ -3,7 +3,7 @@ import { initialJourney } from '../pointcrawl/journey.mjs';
 
 const datePattern=/^(?!0000)\d{4}-\d{2}-\d{2}$/;
 const timePattern=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
-const increments=new Set([600,3600,86400]);
+export const increments=new Map([[60,'+1 мин'],[600,'+10 мин'],[3600,'+1 ч'],[86400,'+1 день']]);
 const dateLabel=new Intl.DateTimeFormat('ru-RU',{year:'numeric',month:'long',day:'numeric',timeZone:'UTC'});
 const validWorld=value=>Number.isSafeInteger(value)&&value>=0;
 

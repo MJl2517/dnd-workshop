@@ -41,7 +41,11 @@ const profile=()=>gm.evaluate(async()=>{const {state}=await window.workshop.load
  await action('add');await gm.locator('#entry-form [name=amount]').fill('8');await submit();
  const horse=(await profile()).supplies.extras[0].id;
  for(const good of ['water','feed']) await act('supply',{command:'add',id:horse,fields:{good,amount:20}});
- await act('game-time',{command:'advance',seconds:600});
+ for(const [label,time] of [['+1 мин','23:56'],['+10 мин','00:06'],['+1 ч','01:06']]){
+   await gm.getByRole('button',{name:label,exact:true}).click();
+   await expect(gm.locator('.game-play-reading strong')).toHaveText(time);
+   await expect(player.locator('#public-game-time')).toHaveText(time);
+ }
  await action('publish');await submit();
  await expect(gm.locator('[data-sup-due]')).toBeVisible();
  await action('settle');await submit();

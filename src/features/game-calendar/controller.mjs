@@ -1,7 +1,7 @@
 import {overdue} from '../supplies/model.mjs';
 import { $, encode, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
 import {dateFields,readDate} from './date-fields.mjs';
-import {gameTime,readingAt,calendarEpoch} from './model.mjs';
+import {gameTime,readingAt,calendarEpoch,increments} from './model.mjs';
 
 function fields(reading) {
   return `<div class="game-calendar-fields">
@@ -42,9 +42,7 @@ export function setupGameCalendar({view,entry,getCampaign,getProfile,api,change,
       <button class="button icon-button" data-game-action="edit" aria-label="Задать игровую дату и время" title="Задать игровую дату и время">${icon('edit')}</button>
     </div>
     ${time?`<div class="actions game-play-increments" aria-label="Прибавить игровое время">
-      <button class="button" data-game-action="600">+10 мин</button>
-      <button class="button" data-game-action="3600">+1 ч</button>
-      <button class="button" data-game-action="86400">+1 день</button>
+      ${Array.from(increments,([seconds,label])=>`<button type="button" class="button" data-game-action="${seconds}">${label}</button>`).join('')}
     </div>`:''}
     <div class="actions game-play-presentation">
       ${overdue(getProfile())?'<button class="button sup-warn" data-sup-due>Припасы · '+overdue(getProfile())+' дн.</button>':''}
