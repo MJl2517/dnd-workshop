@@ -35,6 +35,29 @@ import { setupProfile } from '../features/profile/controller.mjs';
 import { setupSettings } from '../features/profile/settings.mjs';
 
 const api = window.workshop;
+
+$('#whats-new').onclick=()=>{
+  const notes=$('#release-notes');
+  notes.hidden=!notes.hidden;
+  $('#whats-new').setAttribute('aria-expanded',String(!notes.hidden));
+};
+function displayUpdate(status) {
+  if(!status) return;
+  $('#update-settings').hidden=false;
+  $('#update-message').textContent=status.message;
+  $('#next-release').hidden=!status.ready;
+  if(status.ready){
+    $('#next-heading').textContent='Скачано · '+status.ready;
+    $('#next-notes').textContent=status.notes||'Для этого релиза нет описания.';
+  }
+  $('#update-check').disabled=status.busy===true;
+  $('#update-ready').hidden=$('#update-show').hidden=!status.ready;
+  if(status.ready) $('#update-ready').textContent='Обновление '+status.ready+' · Открыть папку';
+}
+api.onUpdate(displayUpdate);
+api.updates('status').then(displayUpdate);
+$('#update-check').onclick=()=>api.updates('check').then(displayUpdate);
+$('#update-ready').onclick=$('#update-show').onclick=()=>api.updates('show').then(displayUpdate);
 const view = $('#view');
 const surface = $('#app-surface');
 const saveStatus = $('#save-status');
@@ -313,6 +336,7 @@ document.addEventListener('click', event => {
 });
 
 api.load().then(data => {
+  $('#current-version').textContent=data.version;
   hubConsole.sync(data.playerDisplay);
   ({ demo, state } = data);
   workTimer.accept(data.timing);

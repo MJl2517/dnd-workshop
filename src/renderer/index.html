@@ -167,7 +167,7 @@
     <div id="audio-tracks"></div>
     <div id="audio-playlists" hidden></div>
   </main>
-  <footer class="frame app-footer"><span>D&amp;D Мастерская · 0.3.20</span><span id="save-status" role="status"><i></i> Хранение на этом компьютере</span></footer>
+  <footer class="frame app-footer"><span>D&amp;D Мастерская · 0.3.21</span><button class="button" type="button" id="update-ready" hidden></button><span id="save-status" role="status"><i></i> Хранение на этом компьютере</span></footer>
   </div>
   <aside class="timer-dock" id="work-timer" aria-label="Учёт времени" hidden>
     <button class="button" type="button" id="timer-toggle" aria-pressed="false" aria-labelledby="timer-label" aria-describedby="timer-clock timer-action">
@@ -333,6 +333,23 @@
       <button class="button" type="button" data-settings-section="stats">Статистика</button>
       <button class="button" type="button" id="background-settings-open">Фоны главной</button>
     </nav>
+    <div class="actions" id="version-info">
+      <strong>Текущая версия · <span id="current-version"></span></strong>
+      <button class="button" type="button" id="whats-new" aria-expanded="false" aria-controls="release-notes">Что нового</button>
+    </div>
+    <section id="release-notes" class="panel" hidden>
+      <div id="next-release" hidden><strong id="next-heading"></strong><p id="next-notes"></p></div>
+      <strong>В этой версии</strong>
+      <ul>
+        <li>Карта для генератора теперь учитывает границы открытых регионов. Описания подключаются отдельно.</li>
+        <li>Установленная Мастерская сама скачивает новые версии с GitHub и проверяет SHA-256. Установка остаётся за вами.</li>
+      </ul>
+    </section>
+    <div id="update-settings" hidden><div class="actions">
+      <span class="caption" role="status" id="update-message"></span>
+      <button class="button" type="button" id="update-check">Проверить обновления</button>
+      <button class="button" type="button" id="update-show" hidden>Открыть папку</button>
+    </div></div>
     <section id="settings-body" class="panel"></section>
   </dialog>
   <dialog id="statistics-confirm" aria-labelledby="statistics-title">

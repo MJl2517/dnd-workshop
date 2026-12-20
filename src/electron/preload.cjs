@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('workshop', {
+  updates: action => ipcRenderer.invoke('workshop:updates',action),
+  onUpdate: callback => { ipcRenderer.on('workshop:update-status',(_,state)=>callback(state)); },
   load: () => ipcRenderer.invoke('workshop:load'),
   act: action => ipcRenderer.invoke('workshop:act', action),
   art: (slot, operation) => ipcRenderer.invoke('workshop:art', slot, operation),

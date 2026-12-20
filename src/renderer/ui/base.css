@@ -52,3 +52,11 @@ main { flex: 1 0 auto; padding-block: clamp(24px, 4.15vh, 47px) 25px; }
 select, input, textarea { color: var(--ink); background: #141517; border: 1px solid #ffffff2d; border-radius: 6px; padding: 9px 11px; }
 select { padding-right: 22px; min-width: 220px; }
 .portals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 1.65vw, 26px); }
+#update-ready[hidden], #update-show[hidden], #update-settings[hidden] { display: none; }
+#update-settings { margin-block: 12px; }
+#update-settings .caption { flex: 1 1 230px; }
+#update-ready { padding: 4px 10px; min-height: 30px; color: var(--gold); }
+#version-info { margin-block: 12px; justify-content: space-between; }
+#release-notes[hidden], #next-release[hidden] { display: none; }
+#release-notes { max-height: 32vh; overflow: auto; line-height: 1.5; }
+#next-notes { white-space: pre-wrap; overflow-wrap: anywhere; }

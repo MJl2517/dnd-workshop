@@ -1,6 +1,7 @@
+import {setupUpdates} from './update-controller.mjs';
 import {publicSupplies,updateSupply} from '../features/supplies/model.mjs';
 import {gameRoom} from '../features/room/room.mjs';
-import { ipcMain, shell } from 'electron';
+import { app, ipcMain, shell } from 'electron';
 import demo from '../demo/campaigns.mjs';
 import { documentUrl } from './window.mjs';
 import { handleAction } from '../state/workshop.mjs';
@@ -69,8 +70,9 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
     };
   }
 
+  ipcMain.handle('workshop:updates',fromWindow(setupUpdates(window,dataDir)));
   ipcMain.handle('workshop:load', fromWindow(() => ({
-    demo, state, timing: timer.snapshot(), playerDisplay:display.status(),
+    version: app.getVersion(), demo, state, timing: timer.snapshot(), playerDisplay:display.status(),
     art: { play: backgrounds.load('play'), workshop: backgrounds.load('workshop') }
   })));
   const room=gameRoom(window,()=>state,database,display,combatArt,(action,plan)=>{
