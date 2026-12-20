@@ -515,13 +515,16 @@ export function setupEditor({entry, getProfile, files, changeMap, render, catalo
   function ensureSaved() {if(dirty||!draft.id) {show('Сначала сохраните схему.');return false;}return true;}
   function brief() {
     if(!ensureSaved()) return;
-    const candidates=illustrationBrief(draft,'',draft.nodes.map(node=>node.id));
+    const candidates=illustrationBrief(draft,'',draft.nodes.map(node=>node.id),{},getProfile().pointcrawl);
     let picked, preparation, candidate, running=false;
     const mapId=draft.id;
     entry.open({title:'Сгенерировать изображение',context:'Бриф иллюстрации',caption:'Скачать JSON',wideLayout:true,
       fields:area('Стиль и видимый ландшафт','style','',5000)+
+        (candidates.regions.length ? `<div class="actions">
+          ${check('Границы и названия регионов · '+candidates.regions.length,'contours',true)}
+          ${check('Описания регионов','regionDescriptions',false)}</div>` : '')+
         attachFields('pc-brief-nodes','Точки, которые попадут в бриф','Название узла')+
-        `<p class="caption">В Codex отправятся только выбранные описания, стиль и схема точек. Формат и состав доступны для проверки до запуска.</p>
+        `<p class="caption">Синие контуры задают форму местности, точки — положение локаций. Скрытые области и заметки мастера исключены.</p>
         <div class="actions">
           <button type="button" class="button" data-pc-art-prepare>Сгенерировать через Codex CLI</button>
           <button type="button" class="button" data-pc-art-cancel hidden>Отменить генерацию</button>
@@ -533,12 +536,14 @@ export function setupEditor({entry, getProfile, files, changeMap, render, catalo
       leadingAction:'<button class="button" type="button" data-pc-copy-prompt>Скопировать промпт</button>',
       onClose:()=>{if(running)files({type:'art-cancel',id:mapId}).catch(()=>{});},
       submit:async values=>{
-        try {if(await files({type:'brief',id:mapId,nodeIds:picked.values(),style:values.get('style')})) $('[data-pc-art-status]').textContent='Бриф сохранён.';}
+        try {if(await files({type:'brief',id:mapId,...selection(),style:values.get('style')})) $('[data-pc-art-status]').textContent='Бриф сохранён.';}
         catch(error){entry.reportError(ipcMessage(error));}
       }
     });
     picked=setupAttachments('pc-brief-nodes',candidates.items.map(item=>({id:item.id,title:item.text,category:'Узел'})),[],1000);
     const form=$('#entry-form');
+    const selection=()=>({nodeIds:picked.values(),contours:!!form.elements.contours?.checked,
+      regionDescriptions:!!form.elements.regionDescriptions?.checked});
     const panel=form.querySelector('[data-pc-art-send]');
     const tray=form.querySelector('[data-pc-art-result]');
     const status=form.querySelector('[data-pc-art-status]');
@@ -549,13 +554,15 @@ export function setupEditor({entry, getProfile, files, changeMap, render, catalo
       prepare.disabled=true;
       status.textContent='';
       try {
-        preparation=await files({type:'art-prepare',id:mapId,nodeIds:picked.values(),style:form.elements.style.value,
+        preparation=await files({type:'art-prepare',id:mapId,...selection(),style:form.elements.style.value,
           previous:form.elements.previous.checked?candidate?.id:null});
         if(!panel.isConnected) return;
         panel.innerHTML=`<h3>Состав отправки</h3><p class="pc-text">${attr(preparation.style)}</p>
+          ${preparation.regions.length?`<details><summary>Регионы · ${preparation.regions.length}</summary><ul>${preparation.regions.map(r=>
+            `<li><strong>${attr(r.title)}</strong>${r.description?`<p class="pc-text">${attr(r.description)}</p>`:''}</li>`).join('')}</ul></details>`:''}
           <ul>${preparation.items.map(item=>`<li><strong>${attr(item.text)}</strong> · ${item.x}, ${item.y}
             ${item.description?`<p class="pc-text">${attr(item.description)}</p>`:''}</li>`).join('')}</ul>
-          <div class="pc-columns"><img alt="Схема выбранных точек" src="${preparation.reference}">
+          <div class="pc-columns">${preparation.regions.length||preparation.items.length?`<img alt="Схема регионов и точек" src="${preparation.reference}">`:'<p>Без ориентиров. Выберите точки или включите контуры открытых регионов.</p>'}
             ${preparation.previous?`<img alt="Предыдущий вариант" src="${preparation.previous}">`:''}</div>
           <button class="button primary" type="button" data-pc-art-run>Отправить в Codex</button>`;
         panel.hidden=false;
@@ -565,6 +572,11 @@ export function setupEditor({entry, getProfile, files, changeMap, render, catalo
     const invalidate=()=>{preparation=undefined;panel.hidden=true;};
     form.elements.style.addEventListener('input',invalidate);
     form.elements.previous.addEventListener('change',invalidate);
+    form.elements.contours?.addEventListener('change',()=>{
+      form.elements.regionDescriptions.disabled=!form.elements.contours.checked;
+      invalidate();
+    });
+    form.elements.regionDescriptions?.addEventListener('change',invalidate);
     form.querySelector('#pc-brief-nodes').addEventListener('click',event=>{
       if(event.target.closest('[data-pc-add],[data-pc-remove]')) {preparation=undefined;panel.hidden=true;}
     });
@@ -594,7 +606,7 @@ export function setupEditor({entry, getProfile, files, changeMap, render, catalo
     });
     $('[data-pc-copy-prompt]').addEventListener('click',async()=>{
       try {
-        await files({type:'copy-prompt',id:mapId,nodeIds:picked.values(),style:form.elements.style.value});
+        await files({type:'copy-prompt',id:mapId,...selection(),style:form.elements.style.value});
         status.textContent='Промпт скопирован.';
       } catch(error){entry.reportError(ipcMessage(error));}
     });

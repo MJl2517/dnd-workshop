@@ -19,10 +19,29 @@ function chunk(kind,bytes) {
 
 export function briefPng(brief) {
   const scale=Math.min(1,1000/Math.max(brief.canvas.width,brief.canvas.height));
-  const width=Math.round(brief.canvas.width*scale),height=Math.round(brief.canvas.height*scale);
+  const width=Math.max(1,Math.round(brief.canvas.width*scale)),height=Math.max(1,Math.round(brief.canvas.height*scale));
   const stride=1+3*width;
   const pixels=Buffer.alloc(stride*height,240);
   for(let y=0;y<height;y++) pixels[y*stride]=0;
+  // Sample each edge at pixel spacing. Draw locations last so a boundary never covers a marker.
+  for(const {points} of brief.regions ?? []) {
+    let a=points.at(-1);
+    for(const b of points) {
+      const dx=(b.x-a.x)*scale,dy=(b.y-a.y)*scale;
+      const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))));
+      for(let i=0;i<=steps;i++) {
+        const x=Math.min(width-1,Math.round(a.x*scale+dx*i/steps));
+        const y=Math.min(height-1,Math.round(a.y*scale+dy*i/steps));
+        for(let row=Math.max(0,y-1);row<=Math.min(height-1,y+1);row++) {
+          for(let col=Math.max(0,x-1);col<=Math.min(width-1,x+1);col++) {
+            const offset=row*stride+1+col*3;
+            pixels[offset]=60;pixels[offset+1]=111;pixels[offset+2]=168;
+          }
+        }
+      }
+      a=b;
+    }
+  }
   for(const {x,y} of brief.items) {
     const cx=Math.min(width-1,Math.round(x*scale));
     const cy=Math.min(height-1,Math.round(y*scale));

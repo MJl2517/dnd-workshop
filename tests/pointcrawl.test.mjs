@@ -6,6 +6,7 @@ import {allowedPaces,duration,HOUR,leg,walk} from '../src/features/pointcrawl/ru
 import {blankMap,exportMap,illustrationBrief,importMap,readMap} from '../src/features/pointcrawl/graph.mjs';
 import {activeScene,applyJourney,availableRoutes,initialJourney,publicDepartures,publicMap,travelQuote} from '../src/features/pointcrawl/journey.mjs';
 import {briefPng} from '../src/features/pointcrawl/brief-png.mjs';
+import {inflateSync} from 'node:zlib';
 import {chatGptLogin,completed,runProcess} from '../src/features/pointcrawl/codex-process.mjs';
 
 const square=x=>[{x,y:50},{x:x+550,y:50},{x:x+550,y:500},{x,y:500}];
@@ -19,6 +20,24 @@ const map=readMap({...blankMap('Перевалы'),id:'map',context:'GM_PRIVATE'
   routes:[{id:'road',from:'a',to:'b',seconds:HOUR,road:true,risk:true,bends:[{x:700,y:250}]},
     {id:'lost',from:'b',to:'a',seconds:10*HOUR,oneWay:true,risk:true},
     {id:'hidden',from:'a',to:'secret',seconds:HOUR,hidden:true}]});
+
+test('Бриф без узлов передаёт только открытые контуры и замыкает их на PNG',()=>{
+  const scene=structuredClone(map);
+  Object.assign(scene.regions[0],{notes:'GM_PRIVATE',description:'Берёзы'});
+  const brief=illustrationBrief(scene,'',[]);
+  assert.deepEqual(brief.regions[0],{title:'Лес',points:square(50)});
+  assert.doesNotMatch(JSON.stringify(brief),/GM_PRIVATE|Берёзы|Огонёк|mountains/);
+  const png=briefPng(brief);
+  const pixels=inflateSync(png.subarray(41,41+png.readUInt32BE(33)));
+  const red=(x,y)=>pixels[y*3001+1+x*3];
+  assert.equal(red(31,130),60);
+  assert.equal(red(120,130),240);
+  assert.deepEqual(illustrationBrief(scene,'',[],{contours:false}).regions,[]);
+  assert.equal(illustrationBrief(scene,'',[],{regionDescriptions:true}).regions[0].description,'Берёзы');
+  scene.regions[1].parentId='forest';
+  const hidden=illustrationBrief(scene,'',['a','b'],{},{concealed:{map:['forest']}});
+  assert.deepEqual([hidden.regions,hidden.items],[[],[]]);
+});
 
 test('направление, дороги, арктика, полёт, транспорт и точность времени',async()=>{
   const forest=map.regions[0], mountains=map.regions[1], arctic={terrain:'arctic',maxPace:'fast'};

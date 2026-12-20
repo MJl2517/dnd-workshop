@@ -163,10 +163,17 @@ export function closedRegions(map,revealed=new Set(),concealed=new Set()) {
     return false;
   });
 }
-export function illustrationBrief(map,style,nodeIds) {
-  const closed=closedRegions(map);
+export function illustrationBrief(map,style,nodeIds,options={},journey) {
+  // Campaign fog may further restrict the scene, never unhide a private template.
+  const concealed=new Set(journey?.concealed?.[map.id]);
+  const closed=closedRegions(map,new Set(),concealed);
+  const regions=options.contours===false?[]:map.regions.filter(row=>!closed.includes(row))
+    .map(({title,points,description})=>({
+      title,points:points.map(({x,y})=>({x,y})),
+      ...(options.regionDescriptions===true && description ? {description} : {})
+    }));
   return {format:briefFormat,version:1,title:map.title,canvas:{width:map.width,height:map.height,north:'up'},
-    context:text(style,5000),items:map.nodes.filter(node=>!node.hidden && nodeIds.includes(node.id) &&
+    regions,context:text(style,5000),items:map.nodes.filter(node=>!node.hidden && !concealed.has(node.id) && nodeIds.includes(node.id) &&
       !closed.some(region=>region.id===node.regionId || contains(region.points,node)))
       .map(node=>({id:node.id,kind:'node',text:node.title,description:node.description,x:node.x,y:node.y})),edges:[]};
 }

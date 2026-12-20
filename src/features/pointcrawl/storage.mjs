@@ -187,7 +187,8 @@ export function pointcrawlMain(window,database,getState,display) {
         return display.returnMap(map.id);
       }
       const map=mapsFor(getState()).find(row=>row.id===action.id);
-      if(typeof action.type==='string' && action.type.startsWith('art-')) return artwork(action,campaign,setting,map);
+      const journey=getState().profiles[campaign.id].pointcrawl;
+      if(typeof action.type==='string' && action.type.startsWith('art-')) return artwork(action,campaign,setting,map,journey);
       if(action.type==='preview-map'&&map) return projection(map,setting,campaign,true);
       if(action.type==='show-map') {
         if(!map) throw new Error('Сцена недоступна.');
@@ -260,10 +261,10 @@ export function pointcrawlMain(window,database,getState,display) {
       if(!map) throw new Error('Сохраните сцену перед экспортом.');
       if(action.type==='copy-prompt') {
         if(!Array.isArray(action.nodeIds)||action.nodeIds.length>1000) throw new Error('Проверьте выбранные точки.');
-        const brief=illustrationBrief({...map,title:'Черновик карты'},action.style,action.nodeIds);
+        const brief=illustrationBrief({...map,title:'Черновик карты'},action.style,action.nodeIds,action,journey);
         const items=brief.items.map(({text,description,x,y})=>({text,description,x,y}));
-        clipboard.writeText('Создай иллюстрацию карты для настольной игры. Используй размеры и расположение указанных мест. Без подписей, сетки и линий путей.\n\n'+
-          JSON.stringify({canvas:brief.canvas,style:brief.context,items},null,2));
+        clipboard.writeText('Создай иллюстрацию карты для настольной игры. Сохрани пропорции и расположение мест. В regions указаны замкнутые контуры областей в пикселях от левого верхнего угла, X вправо, Y вниз. Соблюдай границы и пространство за ними, передай переходы естественным рельефом. Без обводки, маркеров, подписей, сетки и линий путей.\n\n'+
+          JSON.stringify({canvas:brief.canvas,style:brief.context,regions:brief.regions,items},null,2));
         return true;
       }
       if(action.type==='json') {
@@ -286,7 +287,7 @@ export function pointcrawlMain(window,database,getState,display) {
             filters:[{name:'JSON',extensions:['json']}]});
           if(file.canceled) return false;
           if(!Array.isArray(action.nodeIds)||action.nodeIds.length>1000) throw new Error('Проверьте выбранные точки.');
-          const brief=illustrationBrief({...map,title:'Черновик карты'},action.style,action.nodeIds);
+          const brief=illustrationBrief({...map,title:'Черновик карты'},action.style,action.nodeIds,action,journey);
           brief.items=brief.items.map((row,index)=>({...row,id:'place-'+(index+1)}));
           check(campaign.id);
           await writeFile(file.filePath,JSON.stringify(brief,null,2)+'\n','utf8');
