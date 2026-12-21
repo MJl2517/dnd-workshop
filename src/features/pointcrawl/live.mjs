@@ -1,3 +1,4 @@
+import {generatorButton} from '../generators/button.mjs';
 import {forecastSupply,overdue} from '../supplies/model.mjs';
 import {restWait,restHours} from '../supplies/rest.mjs';
 import { $, encode, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
@@ -70,6 +71,7 @@ export function setupTravel({entry,getProfile,files,changeMap,render,commit,read
       ${obscured?`<p class="caption">${icon('eye-off')} Скрыто туманом${found&&targetType==='region'?' · сначала откройте родительский регион':''}</p>`:''}
       ${mapItem.description?`<p class="pc-text">${encode(mapItem.description)}</p>`:''}
       ${mapItem.notes?`<details><summary>Заметки мастера</summary><p class="pc-text">${encode(mapItem.notes)}</p></details>`:''}
+      ${region?generatorButton('region',region.id,map.id):''}
       <div class="actions pc-place-actions">
         ${node&&here&&activeScene(journal)===map.id&&!journal.active&&!journal.pending&&!atTarget?
           button('Телепортация…','teleport',mapItem.id)+
@@ -232,7 +234,7 @@ export function setupTravel({entry,getProfile,files,changeMap,render,commit,read
     entry.open({title:'Частное событие',context:from().title,caption:'Записать мастеру',
       fields:`<label class="monster-field">Источник<select name="table"><option value="">Вручную</option>${tables.map((table,index)=>
         `<option value="${index}">${encode(table.name)} · к${table.total}</option>`).join('')}</select></label>
-        <div data-pc-event-manual>${field('Заголовок','title','','maxlength="200"')}<label class="monster-field">Текст
+        <div data-pc-event-manual>${currentRegion().id?generatorButton('region',currentRegion().id,map.id):''}${field('Заголовок','title','','maxlength="200"')}<label class="monster-field">Текст
           <textarea name="body" maxlength="20000" rows="4"></textarea></label></div>
         <div data-pc-event-roll hidden>${field('Итог бумажного броска','roll','','type="number" min="1"')}<p class="caption">Пустое поле бросит кубик в приложении.</p></div>`,
       submit:values=>send('event',{table:num(values,'table'),roll:num(values,'roll'),title:values.get('title'),text:values.get('body')},true)});

@@ -1,0 +1,28 @@
+.gen-dialog { width:min(860px,94vw); max-height:90vh; }
+.gen-dialog[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:14px; overflow:hidden; }
+.gen-body { overflow:auto; min-width:0; padding:4px 8px 4px 4px; }
+.gen-body,.gen-catalog { display:flex; flex-direction:column; gap:14px; align-self:start; min-width:0; }
+.gen-body { align-self:stretch; }
+.gen-body>* { flex:none; }
+.gen-guide,.gen-catalog .pc-head,.gen-list article,.gen-result,.gen-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.gen-catalog p,.gen-result p { margin:4px 0; }
+.gen-list article { padding:14px 0; border-top:1px solid var(--line); }
+.gen-list article>div:first-child,.gen-result>div { flex:1 1 175px; min-width:0; overflow-wrap:anywhere; }
+.gen-name { line-height:1.35; font-size:1.05rem; font-weight:600; color:var(--gold); padding:0; text-align:left; overflow-wrap:anywhere; }
+.gen-name:hover { text-decoration:underline; }
+.gen-search,.gen-line :is(input,textarea),.gen-body .monster-field :is(input,textarea) { width:100%; min-width:0; padding:9px; }
+.gen-top { display:grid; grid-template-columns: minmax(0,1fr) minmax(130px,26%); gap:12px; }
+.gen-line { display:grid; grid-template-columns:clamp(90px,18%,145px) minmax(0,1fr) 40px; align-items:start; gap:10px; margin-bottom:6px; }
+.gen-line textarea { min-height:44px; resize:vertical; }
+.gen-table { width:100%; border-collapse:collapse; text-align:left; }
+.gen-table :is(td,th) { white-space:pre-wrap; overflow-wrap:anywhere; padding:10px; vertical-align:top; border-bottom:1px solid var(--line); }
+.gen-table th:first-child { width:20%; }
+.gen-table td:first-child,.gen-table th { color:var(--gold); }
+.gen-result { border:1px solid #89c3b058; background:#172a27; border-radius:10px; padding:14px; }
+.gen-result[hidden] { display:none; }
+.gen-result .pc-text { max-height:26vh; overflow:auto; white-space:pre-wrap; }
+.gen-foot { border-top:1px solid var(--line); padding-top:12px; }
+.gen-foot .inline-error { flex:1 1 130px; }
+.gen-foot .actions { margin-left:auto; }
+
+[data-gen-filter] [aria-pressed=true] { border-color:#92cab9; color:#b0e6d5; background:#1b332f; }

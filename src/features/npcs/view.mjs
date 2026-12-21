@@ -1,3 +1,4 @@
+import {generatorButton} from '../generators/button.mjs';
 import { encode, icon } from '../../renderer/ui/markup.mjs';
 import { tagPickerFields } from '../../renderer/ui/tag-picker.mjs';
 import { cropFields } from '../../renderer/ui/crop-editor.mjs';
@@ -79,7 +80,8 @@ export function npcDetails(npc, fromCatalog, factions) {
     ${npc.description?'<label class="combat-temp"><input type="checkbox" role="switch" checked data-share-description>С описанием</label>':''}
     <button class="button" type="button" data-npc-display></button>
     <button class="button" type="button" data-npc-favorite aria-pressed="${npc.favorite}">${npc.favorite ? '★ В избранном' : '☆ В избранное'}</button>
-    <button class="button primary" type="button" data-npc-edit>${icon('edit')}Редактировать NPC</button>
+    ${generatorButton('npc',npc.id)}
+      <button class="button primary" type="button" data-npc-edit>${icon('edit')}Редактировать NPC</button>
   </div><p class="caption art-status" data-npc-display-status role="status"></p>`;
 }
 

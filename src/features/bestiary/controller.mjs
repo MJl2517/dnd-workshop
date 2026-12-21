@@ -1,3 +1,4 @@
+import {generatorButton} from '../generators/button.mjs';
 import { $, encode, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
 import { loadPortraits } from '../../renderer/ui/portrait.mjs';
 import { setupTagPicker, tagPickerFields } from '../../renderer/ui/tag-picker.mjs';
@@ -253,6 +254,7 @@ export function setupBestiary({ getState, entry, change, reference, showPage, hi
     content.innerHTML = `<div class="actions monster-detail-actions">
       <button class="button" type="button" data-monster-back>К списку</button>
       ${picker && canUse ? '<button class="button primary" type="button" data-monster-add>Добавить в состав</button>' : ''}
+      ${block.source==='homebrew'&&!picker?generatorButton('monster',block.id):''}
       ${block.source === 'homebrew' && !picker ? '<button class="button" type="button" data-monster-edit>Редактировать</button>' : ''}
       ${canUse && context().setting && !picker ? '<button class="button" type="button" data-monster-copy>Создать копию как хоумбрю</button>' : ''}
       ${block.source === 'ttg' ? '<button class="button" type="button" data-monster-site>Открыть на TTG Club</button>' : ''}

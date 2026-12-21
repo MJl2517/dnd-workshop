@@ -1,3 +1,4 @@
+import {setupGenerators} from '../features/generators/controller.mjs';
 import {setupSupplies} from '../features/supplies/controller.mjs';
 import { $, ipcMessage } from './ui/markup.mjs';
 import {setupRoom} from '../features/room/controller.mjs';
@@ -101,6 +102,7 @@ const workshop = setupWorkshop({ view, stock, getState, getCampaign, getProfile,
 setupRoom(api,getCampaign,entry);
 const gameCalendar=setupGameCalendar({view,entry,getCampaign,getProfile,api,change,render,showError});
 const hubConsole=setupHubConsole({api,getCampaign,showError});
+const mountGenerators=setupGenerators({view,getState,getDemo:()=>demo,change,api,isBusy,showError});
 setupQuests({view,entry,getCampaign,getProfile,change,render,isBusy});
 const pointcrawl=setupPointcrawl({view,getState,getProfile,api,entry,change,render,artwork,npcs,stock,audio:()=>audio,showError});
 const supplyUI=setupSupplies({view,getProfile,getCampaign,change,entry,render,isBusy});
@@ -184,6 +186,7 @@ function render(focus) {
   const body=pages[page]?.(campaign,getProfile());
   view.innerHTML=['home','prep','battle','travel'].includes(page)?body:playPage(page,campaign,getProfile(),artwork,body);
   workshop.mount();
+  mountGenerators();
   supplyUI.mount();
   npcs.sync();
   reputation.sync();

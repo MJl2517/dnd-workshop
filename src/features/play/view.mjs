@@ -1,3 +1,4 @@
+import {generatorButton} from '../generators/button.mjs';
 import {recordImages} from '../workshop/record-art.mjs';
 import { currentScene } from '../workshop/records.mjs';
 import { btn, encode, icon } from '../../renderer/ui/markup.mjs';
@@ -9,7 +10,8 @@ export function renderScene(campaign, profile, artwork) {
   const battle = profile.battle;
   return `<div class="layout warm">
       <article class="panel"><p class="eyebrow">${campaign.preset ? 'Прочитать игрокам' : 'На игре'}</p><h2>${encode(title)}</h2>
-        ${recordImages(artIds,id)}
+        ${id?generatorButton('scenes',id):''}
+      ${recordImages(artIds,id)}
         <p class="scene-text">${encode(text || 'Подготовьте текст сцены в Мастерской.')}</p>
         ${secret ? `<div class="side-note"><h3>${encode(secretTitle)}</h3><p class="muted">${encode(secret)}</p></div>` : ''}
       </article>

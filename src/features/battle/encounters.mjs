@@ -1,3 +1,5 @@
+import {diceFormula as hitDiceFormula} from '../../state/dice.mjs';
+export {hitDiceFormula};
 import { selection } from '../campaigns/context.mjs';
 import { hasCombatStats, readBlock } from '../bestiary/model.mjs';
 import { integer, nonemptyText } from '../../state/validation.mjs';
@@ -78,16 +80,6 @@ function bonus(block) {
 
 function initiativeFor(group, roll) {
   return initiativeRoll(bonus(group.block), group.advantage, group.alwaysReady, roll);
-}
-
-export function hitDiceFormula(value) {
-  if (typeof value !== 'string' || value.length > 80) return null;
-  const shape = /^\s*(\d+)\s*[dkк]\s*(\d+)(?:\s*([+\-−])\s*(\d+))?\s*$/i.exec(value);
-  if (!shape) return null;
-  const [, dice, faces, sign, bonus = '0'] = shape;
-  const [count, sides, modifier] = [Number(dice), Number(faces), Number(bonus) * (sign === '-' || sign === '−' ? -1 : 1)];
-  return integer(count, 1, 100) && integer(sides, 2, 100) && integer(modifier, -9999, 9999) ?
-    { count, sides, modifier } : null;
 }
 
 function hitPoints(group, { rollHp = Math.random, preview, rollMonsters } = {}) {

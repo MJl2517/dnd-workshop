@@ -1,3 +1,4 @@
+import {generatorButton} from '../generators/button.mjs';
 import {artFields,setupRecordArt,recordImages,mountImages} from './record-art.mjs';
 import {encode,icon} from '../../renderer/ui/markup.mjs';
 import {tagPickerFields,setupTagPicker} from '../../renderer/ui/tag-picker.mjs';
@@ -38,7 +39,8 @@ export function setupRecords({view,stock,getProfile,getCampaign,entry,change}) {
         <h3>${encode(row.title)}</h3><div class="pc-text">${encode(row.text)}</div>
         ${row.notes?`<details><summary>Заметки мастера</summary><div class="pc-text">${encode(row.notes)}</div></details>`:''}
         <div class="actions">${scene&&row.id!==current?.id?'<button class="button" data-op="use">Сделать текущей</button>':''}
-        <button class="button" data-op="edit">${icon('edit')}Изменить</button>
+        ${generatorButton(kind,row.id)}
+      <button class="button" data-op="edit">${icon('edit')}Изменить</button>
         <button class="button" data-op="delete" title="Удалить" aria-label="Удалить">${icon('trash')}</button></div>
         </article>`).join('') || `<p class="muted">${list().length?'Совпадений нет.':scene?'Добавьте первую сцену кампании.':'Добавьте первый предмет кампании.'}</p>`;
       mountImages(grid,stock);

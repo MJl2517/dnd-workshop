@@ -1,4 +1,8 @@
 import {setupUpdates} from './update-controller.mjs';
+import {clipboard} from 'electron';
+import {selection as selectedContext} from '../features/campaigns/context.mjs';
+import {generatorJob} from '../features/generators/codex.mjs';
+import {updateGenerators} from '../features/generators/model.mjs';
 import {publicSupplies,updateSupply} from '../features/supplies/model.mjs';
 import {gameRoom} from '../features/room/room.mjs';
 import { app, ipcMain, shell } from 'electron';
@@ -70,6 +74,14 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
     };
   }
 
+  const createTable=generatorJob(window);
+  ipcMain.handle('workshop:generator',fromWindow(action=>{
+    if(action?.op!=='copy') return createTable(action);
+    const table=selectedContext(state).setting?.generators?.find(t=>t.id===action.id);
+    const row=table?.rows.find(r=>Number.isSafeInteger(action.total)&&r.from<=action.total&&action.total<=r.to);
+    if(!row) throw Error('Результат недоступен.');
+    clipboard.writeText(row.description);
+  }));
   ipcMain.handle('workshop:updates',fromWindow(setupUpdates(window,dataDir)));
   ipcMain.handle('workshop:load', fromWindow(() => ({
     version: app.getVersion(), demo, state, timing: timer.snapshot(), playerDisplay:display.status(),
@@ -157,6 +169,8 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
       if(action.type==='pointcrawl-save'&&action.importToken){
         ({outcome,image:sceneImage}=pointcrawl.prepareImport(action,next));
       }else outcome=updatePointcrawl(next,action,database);
+    } else if(action?.type==='generator') {
+      outcome=updateGenerators(next,demo,action);
     } else if(action?.type==='supply') {
       if(!action.campaignId||action.campaignId!==state.context.campaign)throw Error('Выберите текущую кампанию.');
       updateSupply(next.profiles[action.campaignId],action);

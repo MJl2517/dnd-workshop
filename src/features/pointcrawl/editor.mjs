@@ -1,3 +1,4 @@
+import {generatorButton} from '../generators/button.mjs';
 import { $, encode, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
 import { illustrationBrief, readMap } from './graph.mjs';
 import { fitRegion } from './fit.mjs';
@@ -132,6 +133,7 @@ export function setupEditor({entry, getProfile, files, changeMap, render, catalo
       ${selected.kind==='region'?`<p class="caption">${terrains[row.terrain].name} · ${row.points.length} вершин</p>`:''}
       ${selected.kind==='route'?`<p class="caption">${row.seconds===null?'Время ещё не задано':row.seconds/60+' мин'} · ${row.road?'Дорога':'Без дороги'}</p>`:''}
       <div class="actions"><button class="button" type="button" data-pc-editor="edit">${icon('edit')}Свойства</button>
+      ${selected.kind==='region'&&draft.id?generatorButton('region',row.id,draft.id):''}
       ${selected.kind==='region'&&existingConflicts.some(pair=>pair.includes(row))?
         '<button class="button" type="button" data-pc-editor="reshape">Заменить контур</button>':''}
       ${selected.kind==='region'&&vertexIndex!=null?'<button class="button" type="button" data-pc-editor="remove-vertex">Убрать вершину</button>':''}</div>`:
@@ -321,7 +323,8 @@ export function setupEditor({entry, getProfile, files, changeMap, render, catalo
           </details><details class="pc-fold" ${row.parentId?'open':''}><summary>Подрегион · наследовать туман</summary>
           ${attachFields('pc-parent','Родительский регион','Найти регион')}</details>
           ${fold('Связи регионов · '+row.adjacent.length,attachFields('pc-related','Явно связанные регионы','Название региона'))}
-          <details><summary>Таблицы событий</summary>${area('Таблица или массив таблиц JSON, версия 1','tables',row.tables?.length?JSON.stringify(row.tables,null,2):'',300000)}</details>`: '')+
+          ${!isNew&&draft.id?generatorButton('region',row.id,draft.id):''}
+      <details><summary>Таблицы событий</summary>${area('Таблица или массив таблиц JSON, версия 1','tables',row.tables?.length?JSON.stringify(row.tables,null,2):'',300000)}</details>`: '')+
         (targetKind?`${fold('Описание и заметки',area('Описание для игроков','description',row.description)+area('Заметки мастера','notes',row.notes))}
           <div class="pc-columns">${check('Скрыть от игроков','hidden',row.hidden)}${field('Цвет маркера','color',row.color,'type="color"')}</div>
           ${fold('Материалы · '+row.assets.length,attachFields('pc-assets','Поиск по материалам','Название, тег или категория'))}`: ''),

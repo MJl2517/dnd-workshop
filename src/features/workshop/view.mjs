@@ -5,18 +5,18 @@ import { renderParty } from './party-view.mjs';
 import { calendarPage } from '../game-calendar/controller.mjs';
 import { questsPage } from '../quests/controller.mjs';
 
-const glyphs = { items:'key', scenes: 'scene', party: 'group', encounters: 'swords', travel: 'pin', gameCalendar:'calendar', quests:'check', npc: 'npc', reputation: 'shield', chronicle: 'journal', scene:'scene',battle:'swords',journal:'journal' };
+const glyphs = { generators:'dice', items:'key', scenes: 'scene', party: 'group', encounters: 'swords', travel: 'pin', gameCalendar:'calendar', quests:'check', npc: 'npc', reputation: 'shield', chronicle: 'journal', scene:'scene',battle:'swords',journal:'journal' };
 
 const groups=[
   ['Приключение',['scenes','quests','travel','encounters']],
   ['Персонажи и мир',['party','npc','reputation','items']],
-  ['Время и записи',['chronicle','gameCalendar']]
+  ['Время и записи',['chronicle','gameCalendar','generators']]
 ];
-const titles={...labels,party:'Группа',encounters:'Энкаунтеры',travel:'Путешествия',gameCalendar:'Игровой календарь',quests:'Квесты',scene:'Сцена',battle:'Бой',journal:'Журнал',reputation:'Репутация'};
+const titles={generators:"Генераторы",...labels,party:'Группа',encounters:'Энкаунтеры',travel:'Путешествия',gameCalendar:'Игровой календарь',quests:'Квесты',scene:'Сцена',battle:'Бой',journal:'Журнал',reputation:'Репутация'};
 const liveGroups=[
   ['Ведение игры',['scene','battle','travel','journal']],
   ['Персонажи и мир',['party','npc','reputation']],
-  ['Материалы',['scenes','items','quests']]
+  ['Материалы',['scenes','items','quests','generators']]
 ];
 function navigation(section,live=false) {
   const overview=section==='overview'||section==='play';
@@ -31,6 +31,7 @@ function navigation(section,live=false) {
 function catalogPage(section,profile) {
   if(['scenes','items'].includes(section)) return `<section class="panel" data-records="${section}"></section>`;
   if(section==='party') return renderParty(profile.party??[],profile.partyDetails??{});
+  if(section==='generators') return '<section class="panel gen-catalog"></section>';
   if(section==='quests') return questsPage(profile);
 }
 

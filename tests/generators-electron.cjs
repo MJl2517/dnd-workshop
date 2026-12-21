@@ -1,0 +1,74 @@
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
+const {_electron,expect}=require(process.env.WORKSHOP_PLAYWRIGHT_TEST||'@playwright/test');
+const root=path.resolve(__dirname,'..'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'workshop-generators-'));
+let app,page;
+const errors=[];
+const loc=s=>page.locator(s);
+const click=s=>loc(s).first().click();
+const op=s=>click('[data-gen='+s+']:visible');
+const prep=s=>click('[data-section='+s+']');
+const act=action=>page.evaluate(async action=>{const {state}=await window.workshop.load();
+  return window.workshop.act({...action,campaignId:state.context.campaign,settingId:state.context.setting});},action);
+async function open(){
+ app=await _electron.launch({executablePath:path.join(root,'.runtime','electron.exe'),args:[root,'--workshop-data='+dir]});
+ page=await app.firstWindow();page.setDefaultTimeout(4500);page.on('pageerror',err=>errors.push(err.message));
+ await page.setViewportSize({width:1366,height:768});
+ await expect(page.getByRole('heading',{name:'Стол мастера'})).toBeVisible();
+ await app.evaluate(({clipboard})=>{clipboard.writeText=x=>{globalThis.lastCopy=x;};});
+}
+async function link(){
+ await click('[data-gen-target]:visible');
+ await op('link');
+ await expect(loc('.gen-dialog [data-gen=link]')).toHaveText('Открепить');
+ await op('roll');
+ await expect(loc('.gen-dialog .gen-result')).toBeVisible();
+ await op('close');
+}
+(async()=>{
+ await open();
+ await click('[data-go=prep]');
+ await prep('generators');await op('new');
+ await loc('.gen-dialog [name=title]').fill('Погода в горах');
+ const formula=loc('.gen-dialog [name=dice]');
+ await formula.fill('d100');await op('fill');await expect(loc('.gen-line textarea')).toHaveCount(100);
+ await formula.fill('1d6');await op('fill');
+ for(let i=0;i<6;i++)await loc('.gen-line textarea').nth(i).fill('Результат '+(i+1));
+ if(process.env.GEN_SHOTS)await page.screenshot({path:path.join(process.env.GEN_SHOTS,'generator-edit.png')});
+ await loc('.gen-line input').first().fill('1-2');await op('save');
+ await expect(loc('.gen-dialog [role=alert]')).toContainText('дважды');
+ await loc('.gen-line input').first().fill('1');await op('save');
+ await expect(loc('.gen-name')).toHaveText('Погода в горах');
+ await op('roll');await op('copy');
+ assert.match(await app.evaluate(()=>globalThis.lastCopy),/^Результат [1-6]$/);
+ if(process.env.GEN_SHOTS)await page.screenshot({path:path.join(process.env.GEN_SHOTS,'generator-roll.png')});
+ await op('preview');await expect(loc('.gen-table tbody tr')).toHaveCount(6);
+ await click('.gen-dialog [data-gen=edit]');await loc('.gen-dialog [name=title]').fill('Северный ветер');await op('save');
+ await expect(loc('.gen-name')).toHaveText('Северный ветер');
+ await op('codex');await op('generate');await expect(loc('.gen-dialog [role=alert]')).toContainText('задание');await op('back');
+ await act({type:'workshop-record',op:'save',kind:'items',id:null,fields:{title:'Чаша',text:'',notes:'',tags:'',count:1,owner:''}});
+ await act({type:'save-npc',id:null,fields:{scope:'campaign',name:'Ари',tags:''}});
+ await act({type:'save-creature',id:null,fields:{name:'Снежный волк',tags:'',habitats:[]}});
+ const {outcome:mapId}=await act({type:'pointcrawl-save',id:null,map:{title:'Перевал',width:1600,height:1000,north:'up',regions:[{id:'forest',title:'Лес',terrain:'forest',points:[{x:10,y:10},{x:500,y:10},{x:500,y:500}]}],nodes:[{id:'gate',regionId:'forest',center:true,x:300,y:150,title:'Пост'}],routes:[]}});
+ await act({type:'pointcrawl-journey',mapId,revision:0,command:'activate',regionId:'forest'});
+ await page.reload();await click('[data-go=prep]');
+ for(const section of ['scenes','items']) {await prep(section);await link();console.log(section);}
+ await prep('npc');await click('[data-open-npc]');await link();await click('#npc-dialog [data-close]');console.log('npc');
+ await prep('travel');await click('[data-pc-card]');await click('[data-pc-editor=objects]');await click('[data-pc-select=region]');await link();await click('[data-pc-editor=close]');console.log('region');
+ await click('#bestiary-open');await click('[data-bestiary-source=homebrew]');await click('.monster-open');await link();console.log('monster');
+ await app.close();await open();
+ const links=await page.evaluate(async()=> (await window.workshop.load()).state.settings[0].generators[0].links);
+ assert.equal(links.length,5);
+ await click('[data-go=play]');await click('[data-go=travel]');
+ await click('[data-pc-live=event]');await click('#entry-dialog [data-gen-target]');
+ await expect(loc('.gen-dialog [data-gen=link]')).toHaveText('Открепить');
+ await op('roll');await op('insert');
+ await expect(loc('#entry-form [name=body]')).toHaveValue(/^Результат [1-6]$/);
+ await page.getByRole('button',{name:'Записать мастеру'}).click();
+ await expect(loc('#entry-dialog')).not.toBeVisible();
+ assert.equal(await page.evaluate(async()=>{const {state:s}=await window.workshop.load();return s.profiles[s.context.campaign].pointcrawl.events.at(-1).published}),false);
+ console.log('Private travel event OK');
+ await click('[data-go=play]');await click('[data-go=generators]');await op('roll');
+ await op('delete');await op('hold');await expect(loc('.gen-name')).toHaveCount(1);
+ const hold=loc('[data-gen=hold]');await hold.focus();await page.keyboard.down('Space');await page.waitForTimeout(1250);await page.keyboard.up('Space');
+ await expect(loc('.gen-name')).toHaveCount(0);assert.deepEqual(errors,[]);console.log('PASS');
+})().catch(err=>{console.error(err.message,errors);process.exitCode=1;}).finally(async()=>{await app?.close()});
