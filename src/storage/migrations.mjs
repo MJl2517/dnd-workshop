@@ -12,6 +12,9 @@ export function loadOrMigrate(db) {
       CREATE TABLE IF NOT EXISTS room_accounts (
         id TEXT PRIMARY KEY, campaign TEXT NOT NULL, name TEXT NOT NULL, active INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS room_detached (
+        id TEXT PRIMARY KEY, campaign TEXT NOT NULL, author TEXT NOT NULL, body TEXT NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS room_private (
         id TEXT PRIMARY KEY, account TEXT NOT NULL, body TEXT NOT NULL
       );

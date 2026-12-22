@@ -5,18 +5,18 @@ import { renderParty } from './party-view.mjs';
 import { calendarPage } from '../game-calendar/controller.mjs';
 import { questsPage } from '../quests/controller.mjs';
 
-const glyphs = { generators:'dice', items:'key', scenes: 'scene', party: 'group', encounters: 'swords', travel: 'pin', gameCalendar:'calendar', quests:'check', npc: 'npc', reputation: 'shield', chronicle: 'journal', scene:'scene',battle:'swords',journal:'journal' };
+const glyphs = { playerNotes:'journal', generators:'dice', items:'key', scenes: 'scene', party: 'group', encounters: 'swords', travel: 'pin', gameCalendar:'calendar', quests:'check', npc: 'npc', reputation: 'shield', chronicle: 'journal', scene:'scene',battle:'swords',journal:'journal' };
 
 const groups=[
   ['Приключение',['scenes','quests','travel','encounters']],
   ['Персонажи и мир',['party','npc','reputation','items']],
-  ['Время и записи',['chronicle','gameCalendar','generators']]
+  ['Время и записи',['chronicle','gameCalendar','generators','playerNotes']]
 ];
-const titles={generators:"Генераторы",...labels,party:'Группа',encounters:'Энкаунтеры',travel:'Путешествия',gameCalendar:'Игровой календарь',quests:'Квесты',scene:'Сцена',battle:'Бой',journal:'Журнал',reputation:'Репутация'};
+const titles={playerNotes:'Записи игроков',generators:"Генераторы",...labels,party:'Группа',encounters:'Энкаунтеры',travel:'Путешествия',gameCalendar:'Игровой календарь',quests:'Квесты',scene:'Сцена',battle:'Бой',journal:'Журнал',reputation:'Репутация'};
 const liveGroups=[
   ['Ведение игры',['scene','battle','travel','journal']],
   ['Персонажи и мир',['party','npc','reputation']],
-  ['Материалы',['scenes','items','quests','generators']]
+  ['Материалы',['scenes','items','quests','generators','playerNotes']]
 ];
 function navigation(section,live=false) {
   const overview=section==='overview'||section==='play';
@@ -24,7 +24,7 @@ function navigation(section,live=false) {
   return `<nav class="prep-rail ${overview?'prep-groups':'panel'}" aria-label="${live?'Разделы встречи':'Разделы мастерской'}">
     ${overview?'':`<button class="button" ${attr}="${live?'play':'overview'}">${icon('book')}Обзор</button>`}
     ${(live?liveGroups:groups).map(([name,keys])=>`<section><h3>${name}</h3>${keys.map(key=>
-      `<button class="button" ${live&&key==='reputation'?'data-reputation-open':attr+'="'+key+'"'} ${key===section?'aria-current="true"':''}>${icon(glyphs[key])}${live&&key==='travel'?'Путешествие':titles[key]}${overview?icon('arrow'):''}</button>`).join('')}</section>`).join('')}
+      `<button class="button" ${key==='playerNotes'?'data-player-notes':live&&key==='reputation'?'data-reputation-open':attr+'="'+key+'"'} ${key===section?'aria-current="true"':''}>${icon(glyphs[key])}${live&&key==='travel'?'Путешествие':titles[key]}${overview?icon('arrow'):''}</button>`).join('')}</section>`).join('')}
   </nav>`;
 }
 

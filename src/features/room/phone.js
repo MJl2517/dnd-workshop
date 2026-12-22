@@ -144,7 +144,8 @@ function journal(){
   return `<h1>Заметки</h1><div class="actions">
     <button data-book="private" aria-pressed="${personal}">Личные</button>
     <button data-book="shared" aria-pressed="${!personal}">Общие · ${entries.length}</button></div>
-    <small>${esc(user.accountName)} · ${personal?'Хранятся на ПК мастера. В комнате видны только вам.':'Видны всем в кампании.'}</small>
+    <small>${esc(user.accountName)} · ${personal?'Видны вам и мастеру.':'Видны всей группе.'} Мастер может редактировать и удалять записи.</small>
+    <small id="journal-conflict" role="alert"></small>
     <form id="journal"><textarea required maxlength="1500" rows="4" aria-label="Текст заметки" placeholder="Что стоит запомнить?">${esc(editing?.body)}</textarea>
     <div class="actions">${editing?'<button type="button" data-cancel>Отмена</button>':''}<button class="primary">${personal?'Сохранить себе':editing?'Сохранить для группы':'Поделиться с группой'}</button></div></form>
     <div id="entries">${cards()}</div>${personal?legacyNotes():''}`;
@@ -229,7 +230,13 @@ async function send(action){
       if(changed){personal=true;editing=null;}
       if(action.type==='write'||action.type==='erase') editing=null;
       if(tab===4&&!changed&&action.type==='sync'&&$('#journal')){
-        if(updates) $('#entries').innerHTML=cards();
+        if(updates||privateEntries) {
+          $('#entries').innerHTML=cards();
+          if(editing&&rows().find(row=>row.id===editing.id)?.body!==editing.body){
+            $('#journal-conflict').textContent='Запись изменена или удалена. Скопируйте свой текст, затем отмените правку и откройте актуальную запись.';
+            $('#journal button.primary').disabled=true;
+          }
+        }
         $('[data-book=shared]').textContent='Общие · '+entries.length;
       }else draw();
       if(keep) for(const [name,value] of Object.entries(values)){const input=$('#request')?.elements.namedItem(name);if(input)input.value=value;}

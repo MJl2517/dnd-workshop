@@ -256,13 +256,21 @@ export function gameRoom(owner,read,db,display,portraits,commit){
         if(personal)db.savePrivate(old?.id??key(),user.account,a.body.trim());
         else db.writeEntry(old?.id??key(),room.campaign,user.account,user.name,a.body.trim());
       }
-      if(personal)user.privateEntries=db.privateEntries(user.account);
-      else room.entries=db.roomEntries(room.campaign);
-      room.edition=key();
+      refreshEntries(personal?user.account:null);
     }else if(a.type==='request') propose(user,a);
     else if(a.type==='withdraw') {user.request=null;user.result='Отозвано';notify();}
     else check(a.type==='sync');
     return snapshot(user,a);
+  }
+  function refreshEntries(account){
+    if(room){
+      if(account===null)room.entries=db.roomEntries(room.campaign);
+      else for(const player of room.users.values()){
+        if(player.approved&&player.account===account) player.privateEntries=db.privateEntries(account);
+      }
+      room.edition=key();
+    }
+    notify();
   }
   function status(){
     reconcile();
@@ -288,6 +296,16 @@ export function gameRoom(owner,read,db,display,portraits,commit){
     reconcile();
     if(a.type==='status') return status();
     check(profile()&&a.campaign===read().context.campaign);
+    // Master IPC only. Never include these rows in room status or a phone snapshot.
+    if(a.type==='notes-list')return db.playerNotes(a.campaign);
+    if(a.type==='notes-edit'||a.type==='notes-delete'){
+      check(typeof a.personal==='boolean'&&typeof a.id==='string'&&typeof a.previous==='string');
+      if(a.type==='notes-edit'&&(typeof a.body!=='string'||!a.body.trim()||a.body.length>1500))
+        throw Error('Введите от 1 до 1500 символов.');
+      const owner=db.changePlayerNote(a.campaign,{...a,body:a.type==='notes-edit'?a.body.trim():undefined});
+      refreshEntries(a.personal?owner:null);
+      return true;
+    }
     if(a.type==='add-account'){
       const name=typeof a.name==='string'?a.name.trim().replace(/\s+/gu,' '):'';
       if(!name||name.length>40)throw Error('Введите имя до 40 символов.');

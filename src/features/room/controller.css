@@ -33,3 +33,17 @@
 .room-accounts .actions{flex-wrap:wrap;margin:8px 0}
 .room-add{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:6px}
 .room-add input{min-width:0}
+
+#player-notes{width:min(820px,94vw);max-height:88vh;background:#121819;color:var(--text);border:1px solid var(--trim);border-radius:14px;padding:20px}
+#player-notes[open],#player-notes section:not([hidden]),#player-notes form:not([hidden]){display:flex;flex-direction:column;gap:12px;min-height:0}
+#player-notes header,#player-notes article{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+#player-notes article{border-top:1px solid var(--trim);padding:14px 0}
+#player-notes article>div:first-child{flex:1 1 270px;min-width:0}
+#player-notes h2,#player-notes p{margin:0}
+#player-notes p{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}
+#player-notes small{color:var(--jade)}
+#player-notes .button{min-height:34px;padding:6px 12px}
+#player-notes [role=alert]:empty{display:none}
+#player-notes [role=alert]{color:#ffb89a}
+#player-notes .note-list,#player-notes form p{overflow:auto;min-height:0}
+#player-notes form .actions{justify-content:flex-end}

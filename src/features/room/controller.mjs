@@ -1,3 +1,4 @@
+import {setupPlayerNotes} from './master-notes.mjs';
 import {encode as e,ipcMessage} from '../../renderer/ui/markup.mjs';
 
 const button=(type,label,id='',on=false)=>`<button type="button" class="button ${on?'primary':''}" data-room="${type}" data-id="${e(id)}">${e(label)}</button>`;
@@ -68,9 +69,10 @@ function controls(s){
     </section>`;
 }
 export function setupRoom(api,getCampaign,entry){
+  setupPlayerNotes(api,getCampaign);
   const dialog=document.createElement('dialog');
   dialog.id='room-panel';
-  dialog.innerHTML=`<header><h2>Игровая комната</h2><button class="button" type="button" data-room="close" aria-label="Закрыть пульт" title="Закрыть пульт">×</button></header><p role="alert"></p><form></form>`;
+  dialog.innerHTML=`<header><h2>Игровая комната</h2><button class="button" type="button" data-player-notes>Записи игроков</button><button class="button" type="button" data-room="close" aria-label="Закрыть пульт" title="Закрыть пульт">×</button></header><p role="alert"></p><form></form>`;
   document.body.append(dialog);
   const form=dialog.querySelector('form'),error=dialog.querySelector('[role=alert]');
   const badge=document.createElement('button');
@@ -149,7 +151,7 @@ export function setupRoom(api,getCampaign,entry){
     if(type==='remove-account'){
       const player=state.disabled.find(row=>row.id===id);
       if(player) entry.open({title:'Удалить игрока комнаты?',context:player.name,danger:true,caption:'Удалить',
-        fields:'<p>Личные заметки этого имени будут удалены безвозвратно. Общие записи и персонажи сохранятся.</p>',
+        fields:'<p>Личные и общие записи останутся в разделе «Записи игроков» с пометкой «Без привязки». Личные увидит только мастер. Персонажи сохранятся.</p>',
         submit:()=>{entry.close();run(type,{id});}});
       return;
     }

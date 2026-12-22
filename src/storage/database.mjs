@@ -33,6 +33,7 @@ export function openDatabase(dataDir) {
             if(level==='campaign'){
               db.prepare('DELETE FROM room_private WHERE account IN (SELECT id FROM room_accounts WHERE campaign=?)').run(id);
               db.prepare('DELETE FROM room_accounts WHERE campaign=?').run(id);
+              db.prepare('DELETE FROM room_detached WHERE campaign=?').run(id);
               db.prepare('DELETE FROM room_entries WHERE campaign=?').run(id);
               db.prepare('DELETE FROM tracked_time WHERE campaign_id=?').run(id);
               db.prepare('DELETE FROM ttg_sheet_links WHERE campaign_id=?').run(id);
@@ -73,8 +74,10 @@ export function openDatabase(dataDir) {
       removeAccount(id,campaign) {
         db.exec('BEGIN IMMEDIATE');
         try {
-          const result=db.prepare('DELETE FROM room_accounts WHERE id=? AND campaign=? AND active=0').run(id,campaign);
-          if(!result.changes) throw new Error('Сначала закройте доступ игроку.');
+          const removed=db.prepare('DELETE FROM room_accounts WHERE id=? AND campaign=? AND active=0 RETURNING name').get(id,campaign);
+          if(!removed) throw new Error('Сначала закройте доступ игроку.');
+          db.prepare('INSERT INTO room_detached (id,campaign,author,body) SELECT id,?,?,body FROM room_private WHERE account=?')
+            .run(campaign,removed.name,id);
           db.prepare('DELETE FROM room_private WHERE account=?').run(id);
           db.exec('COMMIT');
         } catch(error) {
@@ -83,6 +86,28 @@ export function openDatabase(dataDir) {
         }
       },
       privateEntries: account=>db.prepare('SELECT id,body FROM room_private WHERE account=? ORDER BY rowid DESC').all(account),
+      playerNotes: campaign=>db.prepare(`
+        SELECT e.id,e.body,e.author,0 AS personal,a.id IS NULL AS detached,e.rowid AS seq
+        FROM room_entries e LEFT JOIN room_accounts a ON a.id=e.hero AND a.campaign=e.campaign WHERE e.campaign=?
+        UNION ALL
+        SELECT p.id,p.body,a.name,1,0,p.rowid
+        FROM room_private p JOIN room_accounts a ON p.account=a.id WHERE a.campaign=?
+        UNION ALL
+        SELECT id,body,author,1,1,rowid FROM room_detached WHERE campaign=?
+        ORDER BY personal,seq DESC`).all(campaign,campaign,campaign).map(row=>({...row,personal:!!row.personal,detached:!!row.detached})),
+      changePlayerNote(campaign,{id,previous,personal,detached,body,type}) {
+        // Check the previous text in the write itself. A phone may have edited it meanwhile.
+        const attached=personal&&!detached;
+        const table=attached?'room_private':personal?'room_detached':'room_entries';
+        const owner=attached?'account':'NULL';
+        const scope=attached?'account IN (SELECT id FROM room_accounts WHERE campaign=?)':'campaign=?';
+        const edit=type==='notes-edit';
+        const sql=(edit?'UPDATE '+table+' SET body=?':'DELETE FROM '+table)
+          +' WHERE '+scope+' AND id=? AND body=? RETURNING '+owner+' AS account';
+        const changed=db.prepare(sql).get(...(edit?[body]:[]),campaign,id,previous);
+        if(!changed)throw Error('Запись изменена или удалена. Вернитесь к списку и проверьте актуальную версию.');
+        return changed.account;
+      },
       savePrivate: (id,account,body)=>db.prepare('INSERT OR REPLACE INTO room_private VALUES (?,?,?)').run(id,account,body),
       deletePrivate: (id,account)=>db.prepare('DELETE FROM room_private WHERE id=? AND account=?').run(id,account),
       roomEntries: campaign=>db.prepare('SELECT * FROM room_entries WHERE campaign=? ORDER BY rowid DESC').all(campaign),
