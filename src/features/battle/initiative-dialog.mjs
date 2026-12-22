@@ -1,3 +1,4 @@
+import { followsOwner } from './pet-order.mjs';
 import { loadPortraits, portraitImage } from '../../renderer/ui/portrait.mjs';
 import { $, encode, icon } from '../../renderer/ui/markup.mjs';
 import { applyInitiativeExchanges, canExchange, initiativeModes, initiativeRoll } from './initiative.mjs';
@@ -13,10 +14,10 @@ export function initiativeDiceMarkup(roll, bonus) {
 }
 
 export function openInitiative(entry, name, lineup, launch, { monsterHp = false, campaign } = {}) {
-  const rows = lineup.filter(row => row.ownerId == null).map(row => ({
+  const rows = lineup.filter(row => !followsOwner(row)).map(row => ({
     ...row, value: String(row.initiative), mode: row.initiativeMode ?? 'normal', rolled: row.lastInitiativeRoll
   }));
-  const pets = lineup.filter(row => row.ownerId != null);
+  const pets = lineup.filter(followsOwner);
   const exchanges = [];
   let choosing = null;
   let filter = '';

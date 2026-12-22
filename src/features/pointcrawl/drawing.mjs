@@ -1,7 +1,7 @@
 import { encode } from '../../renderer/ui/markup.mjs';
 import {edges,midpoint,sharedBorders} from './geometry.mjs';
-import {closedRegions} from './graph.mjs';
-import {routeEstimate} from './journey.mjs';
+
+import {routeEstimate,visiblePlaces} from './journey.mjs';
 
 const pointString = list => list.map(p=>p.x+','+p.y).join(' ');
 const nodeKey = (node,index) => node.id ?? index;
@@ -57,7 +57,8 @@ export function drawMap(map,{background,current,selected,journey,drafting,outlin
   const marker=scale*labelRatio;
   const nodes=new Map(map.nodes.map((node,index)=>[nodeKey(node,index),node]));
   const raster=publicRaster(background);
-  const fog=journey?closedRegions(map,new Set(journey.revealed?.[map.id]),new Set(journey.concealed?.[map.id])):[];
+  const master=journey&&!brief ? visiblePlaces(map,journey) : null;
+  const fog=master?.fog ?? [];
   const geometry = brief ? '' : map.regions.map(region=>
     `<polygon class="pc-region${selected&&selected.id===region.id?' pc-selected':''}" data-pc-object="region" data-pc-id="${encode(region.id ?? '')}"
        fill="${region.color}" points="${pointString(region.points)}"/>
@@ -101,10 +102,16 @@ export function drawMap(map,{background,current,selected,journey,drafting,outlin
     ${geometry}${labels}
     ${map.nodes.map((node,index)=>{
       const key=nodeKey(node,index), chosen=selected?.id===key;
+      const seen=master?.known.has(key);
+      const eye=master ? `<g role="img" aria-label="${seen?'Видна игрокам':'Скрыта от игроков'}" transform="translate(${node.x+18*marker} ${node.y-14*marker}) scale(${marker})" pointer-events="none">
+        <title>${seen?'Видна игрокам':'Скрыта от игроков'}</title>
+        <rect width="28" height="28" rx="8" fill="#101819"/>
+        <use href="#i-${seen?'eye':'eye-off'}" x="2" y="2" width="24" height="24" fill="none" stroke="${seen?'#99e3c9':'#ffc189'}" stroke-width="2" stroke-linecap="round"/>
+      </g>` : '';
       return `<g class="pc-node${current===key?' pc-party':''}${chosen?' pc-selected':''}"
         data-pc-object="node" data-pc-id="${encode(key)}">
         <circle cx="${node.x}" cy="${node.y}" r="${(node.center?13:10)*marker}" fill="${node.color??'#8db7a1'}" vector-effect="non-scaling-stroke"/>
-        ${node.showName!==false || brief ? `<text x="${node.x+18*marker}" y="${node.y+7*marker}" font-size="${24*marker}">${encode(short(node.title))}</text>`:''}
+        ${eye}${node.showName!==false || brief ? `<text x="${node.x+(master?52:18)*marker}" y="${node.y+7*marker}" font-size="${24*marker}">${encode(short(node.title))}</text>`:''}
       </g>`;
     }).join('')}
     ${insert || ''}${handles || ''}${partyToken(nodes.get(current),map,scale,partyMinimum)}

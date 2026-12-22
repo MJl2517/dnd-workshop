@@ -338,8 +338,8 @@ export function applyJourney(profile,map,action,randomId,die=Math.random) {
   return {...result,lastMap:map.id,revision:source.revision+1,previous:[...previous,old].slice(-8)};
 }
 
-function visiblePlaces(map,journey) {
-  const revealed=new Set(journey.revealed[map.id]);
+export function visiblePlaces(map,journey) {
+  const revealed=new Set(journey.revealed?.[map.id]);
   const fog=closedRegions(map,revealed,new Set(journey.concealed?.[map.id]));
   const regions=map.regions.filter(row=>!fog.includes(row));
   const regionIds=new Set(regions.map(row=>row.id));
@@ -353,7 +353,7 @@ function visiblePlaces(map,journey) {
     return !fog.some(({points})=>points.some((p,i)=>path.some((q,j)=>
       j>0&&intersects(path[j-1],q,p,points[(i+1)%points.length]))));
   }
-  return {regions,nodes,fog,visibleRoute};
+  return {regions,nodes,fog,visibleRoute,known};
 }
 
 export function publicMap(map,journey,background=null,mask=()=>null) {

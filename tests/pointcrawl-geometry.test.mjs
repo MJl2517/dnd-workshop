@@ -129,3 +129,20 @@ test('fit keeps touching outlines and rejects empty, split, holed or crossed dra
   assert.throws(()=>fitRegion(box(20,20,600,600),map),/целый регион/);
   assert.throws(()=>fitRegion([p(0,0),p(600,600),p(0,600),p(600,0)],map),/сам себя/);
 });
+
+test('Глаз мастера соответствует видимости локации, включая туман и раскрытие',()=>{
+  const map=readMap({...template,nodes:[
+    {id:'a',title:'Мост',x:200,y:200,regionId:west.id},
+    {id:'b',title:'Вход',x:650,y:250,regionId:east.id,hidden:true}
+  ]});
+  const journey=initialJourney();
+  const eyes=()=>[...drawMap(map,{journey}).matchAll(/href="#i-(eye(?:-off)?)"/g)].map(m=>m[1]);
+  assert.deepEqual(eyes(),['eye','eye-off']);
+  journey.revealed.scene=['b'];
+  assert.deepEqual(eyes(),['eye','eye']);
+  journey.concealed={scene:[west.id]};
+  assert.deepEqual(eyes(),['eye-off','eye']);
+  const view=drawMap(publicMap(map,journey));
+  assert.doesNotMatch(view,/i-eye|Мост/);
+  assert.match(view,/Вход/);
+});

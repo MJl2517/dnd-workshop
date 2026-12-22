@@ -31,7 +31,7 @@ function renderMember(member, detail = {}) {
       `<div><dt>Пассивная проверка: ${skills[key][0]} (справочно)</dt><dd>${shown(passive(member, stats, key))}</dd></div>`).join('')}</dl>
     <section class="party-pets" aria-label="Питомцы">
       ${(detail.pets ?? []).map(pet => `<div class="party-pet">
-        <div><strong>${encode(pet.name)}</strong><p class="caption">${pet.hp} ОЗ · КД ${pet.armor} · ${pet.speed} фт.</p></div>
+        <div><strong>${encode(pet.name)}</strong><p class="caption">${pet.hp} ОЗ · КД ${pet.armor} · ${pet.speed} фт. · ${pet.participates === false ? 'Вне боя' : pet.independent ? 'Своя инициатива' : 'После хозяина'}</p></div>
         <button class="button icon-button" type="button" data-party-action="edit-pet" data-member-id="${encode(id)}"
           data-pet-id="${encode(pet.id)}" aria-label="Изменить питомца: ${encode(pet.name)}" title="Изменить питомца">${icon('edit')}</button>
       </div>`).join('')}

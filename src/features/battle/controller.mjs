@@ -7,6 +7,7 @@ import { clockSettings, displaySettingsFields, displaySettingsValues, exchangeIn
 import { turnClockLabel } from './combat-workspace.mjs';
 import { statusIcons, statusRules } from './effects.mjs';
 import { isDefeated } from './turns.mjs';
+import { followsOwner } from './pet-order.mjs';
 import { petFields, petValues } from '../../renderer/ui/pet-form.mjs';
 import { openInitiative } from './initiative-dialog.mjs';
 
@@ -96,7 +97,7 @@ export function setupBattle({ view, getCampaign, getProfile, change, render, ent
         <div class="monster-edit-grid">
           ${lair ? '' : `${number('hp', 'Текущие ОЗ', 0, 9999)}${number('max', 'Максимальные ОЗ', 1, 9999)}
           ${number('temp', 'Временные ОЗ', 0, 9999, item.temp ?? 0)}${number('armor', 'КД', 0, 99)}`}
-          ${item.ownerId == null ? number('initiative', 'Инициатива', -99, 99) : ''}
+          ${!followsOwner(item) ? number('initiative', 'Инициатива', -99, 99) : ''}
         </div>${lair ? '' : `<label class="monster-field">Скорости<input name="speeds" maxlength="1200" value="${encode(item.speeds ?? item.block?.speeds ?? '')}"></label>`}
         ${item.side === 'player' ? `<label class="combat-temp"><input type="checkbox" role="switch" name="alert" ${item.alert ? 'checked' : ''}> Бдительный · разрешить обмен инициативой</label>` : ''}
         </div></div>`,
@@ -292,7 +293,7 @@ export function setupBattle({ view, getCampaign, getProfile, change, render, ent
     else if (is('fighter-exchange')) exchangeInitiative(entry, battle, item, otherId =>
       commit({ type: 'battle-exchange', id: item.id, otherId }, focusIn(item, '[data-fighter]'), true));
     else if (is('fighter-pet')) entry.open({ title: 'Добавить питомца в бой', context: item.name, caption: 'Добавить питомца',
-      fields: petFields(),
+      fields: petFields(null, true),
       submit: form => commit({ type: 'add-battle-pet', id: item.id, fields: petValues(form) }, focusIn(item, '[data-fighter]'), true)
     });
     else if (is('fighter-remove')) entry.open({title:'Убрать участника из боя?',context:item.name,danger:true,caption:'Убрать из боя',

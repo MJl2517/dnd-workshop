@@ -5,7 +5,11 @@ export function readPet(fields) {
   if (!integer(hp, 1, 9999) || !integer(speed, 0, 999) || !integer(armor, 0, 99)) {
     throw new Error('Проверьте ОЗ, скорость и КД питомца.');
   }
-  return { name: nonemptyText(name, 90, true), hp, speed, armor };
+  const { participates = true, independent = false, bonus = 0 } = fields;
+  if (typeof participates !== 'boolean' || typeof independent !== 'boolean' || !integer(bonus, -20, 20)) {
+    throw new Error('Проверьте участие и бонус инициативы питомца.');
+  }
+  return { name: nonemptyText(name, 90, true), hp, speed, armor, participates, independent, bonus };
 }
 
 export function petsFor(profile, id) {

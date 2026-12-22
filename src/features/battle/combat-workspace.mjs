@@ -1,3 +1,4 @@
+import { followsOwner } from './pet-order.mjs';
 import { btn, encode, icon } from '../../renderer/ui/markup.mjs';
 import { portraitImage } from '../../renderer/ui/portrait.mjs';
 import { statusIcons, statusRules } from './effects.mjs';
@@ -33,8 +34,8 @@ function fighterCard(battle, item, index, state) {
   const lair = item.side === 'lair';
   const owner = item.ownerId == null ? null : battle.order.find(row => row.id === item.ownerId);
   const collapsed = state.collapsed.get(item.id) ?? Boolean(outcome || owner);
-  const previous = owner ? undefined : battle.order.slice(0, index).findLast(row => row.ownerId == null);
-  const next = owner ? undefined : battle.order.slice(index + 1).find(row => row.ownerId == null);
+  const previous = followsOwner(item) ? undefined : battle.order.slice(0, index).findLast(row => !followsOwner(row));
+  const next = followsOwner(item) ? undefined : battle.order.slice(index + 1).find(row => !followsOwner(row));
   const tags = [
     !owner && item.side === 'ally' && 'Союзник', (item.hidden || owner?.hidden) && 'Скрыт от игроков',
     !lair && !outcome && item.hp * 2 <= item.max && 'Окровавлен'
@@ -67,7 +68,7 @@ function fighterCard(battle, item, index, state) {
         <div class="portrait-heading">${portraitImage(item.portraitId)}<div>
           <div class="combat-name-row"><h3><button class="fighter" data-fighter="${id}" aria-pressed="${state.selected === item.id}">${name}</button></h3>
           ${!item.hidden && item.side === 'enemy' && battle.publicOptions?.enemyNames === false ? action(shownName ? 'Имя открыто' : 'Имя скрыто', `data-public-name aria-label="${shownName ? 'Скрыть имя' : 'Открыть имя'}" aria-pressed="${shownName}"`, shownName ? 'eye' : 'eye-off', 'name-visibility-button') : ''}</div>
-          <p class="caption">${owner ? `Питомец · ${encode(owner.name)}` : `Иниц. ${item.initiative} · ${encode(item.role)}`}${speeds ? ' · ' + encode(speeds) : ''}</p>
+          <p class="caption">${owner ? `Питомец · ${encode(owner.name)}${item.independent ? ` · Иниц. ${item.initiative}` : ''}` : `Иниц. ${item.initiative} · ${encode(item.role)}`}${speeds ? ' · ' + encode(speeds) : ''}</p>
           ${item.lastInitiativeRoll ? initiativeDiceMarkup(item.lastInitiativeRoll, item.bonus ?? 0) : ''}
           ${outcome || tags.length ? `<div class="fighter-tags">
             ${outcome ? `<span class="outcome-tag">${icon(item.escaped ? 'logout' : 'skull')}${outcome}</span>` : ''}
@@ -121,7 +122,7 @@ function fighterCard(battle, item, index, state) {
               action('Загрузить скорости TTG', 'data-fighter-ttg-speed', 'book') : ''}
           </div>
         </section>
-        ${owner ? '' : `<details class="combat-order-tools" ${state.orderTools.has(item.id) ? 'open' : ''}><summary>Инициатива и порядок</summary>
+        ${followsOwner(item) ? '' : `<details class="combat-order-tools" ${state.orderTools.has(item.id) ? 'open' : ''}><summary>Инициатива и порядок</summary>
           <div class="actions">
             ${lair ? '' : action('Бросить инициативу', 'data-fighter-roll', 'swords')}
             ${item.initiativeGroup ? action('Бросить за группу', 'data-fighter-group', 'group') : ''}

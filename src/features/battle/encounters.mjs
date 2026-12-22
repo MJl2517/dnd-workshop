@@ -8,7 +8,7 @@ import { applyInitiativeExchanges, canExchange, initiativeModes, initiativeRoll,
 import { battleExperience } from './experience.mjs';
 import { addEffect, setOutcome, syncHealthOutcome } from './effects.mjs';
 import { petsFor, readPet } from '../workshop/pets.mjs';
-import { newPet, withPets } from './pet-order.mjs';
+import { followsOwner, newPet, withPets } from './pet-order.mjs';
 
 export const encounterActions = [
   'save-encounter', 'remove-encounter', 'launch-encounter', 'resume-fight', 'archive-fight', 'remove-fight',
@@ -128,6 +128,16 @@ export function startEncounter(encounter, roll = rollD20, entries, profile, opti
   });
   if (encounter.lair) rows.push({ name: encounter.lair.name, role: 'Логово', side: 'lair',
     initiative: encounter.lair.initiative, bonus: -100, effects: [], notes: encounter.lair.notes, hidden: !encounter.lair.visible });
+  const followers = [], independent = [];
+  rows.forEach((fighter, id) => {
+    for (const pet of petsFor(profile, fighter.memberId)) {
+      if (pet.participates === false) continue;
+      const actor = newPet({ ...fighter, id }, pet, rows.length + independent.length, roll, !!entries);
+      if (pet.independent) independent.push(actor);
+      else followers.push(actor);
+    }
+  });
+  rows.push(...independent);
   if (entries) {
     if (!Array.isArray(entries) || entries.length !== rows.length || new Set(entries.map(row => row?.id)).size !== rows.length) {
       throw new Error('Состав заготовки изменился. Откройте инициативу снова.');
@@ -152,7 +162,7 @@ export function startEncounter(encounter, roll = rollD20, entries, profile, opti
   if (options?.exchanges !== undefined) applyInitiativeExchanges(primary, options.exchanges);
   primary.sort((a, b) => b.initiative - a.initiative || b.bonus - a.bonus || a.id - b.id);
   let nextId = rows.length;
-  const pets = primary.flatMap(fighter => petsFor(profile, fighter.memberId).map(pet => newPet(fighter, pet, nextId++)));
+  const pets = followers.map(pet => ({ ...pet, id: nextId++ }));
   if (nextId > limitFighters) throw new Error('В бою может быть до 100 участников вместе с питомцами.');
   const order = withPets([...primary, ...pets]);
   return {
@@ -190,7 +200,7 @@ function setInitiative(battle, fighter, initiative) {
   keepTurn(battle, () => {
     battle.order.splice(battle.order.indexOf(fighter), 1);
     fighter.initiative = initiative;
-    const position = battle.order.findIndex(row => row.ownerId == null && (row.initiative < initiative ||
+    const position = battle.order.findIndex(row => !followsOwner(row) && (row.initiative < initiative ||
       (row.initiative === initiative && (row.bonus ?? 0) < (fighter.bonus ?? 0))));
     battle.order.splice(position === -1 ? battle.order.length : position, 0, fighter);
   });
@@ -280,7 +290,7 @@ export function applyEncounterAction(state, action) {
     const arrivals = startEncounter({ groups }).order.map((item, index) => ({ ...item, id: first + index }));
     keepTurn(battle, () => {
       for (const item of arrivals) {
-        const index = battle.order.findIndex(row => row.ownerId == null && row.initiative < item.initiative);
+        const index = battle.order.findIndex(row => !followsOwner(row) && row.initiative < item.initiative);
         battle.order.splice(index < 0 ? battle.order.length : index, 0, item);
       }
     });
@@ -326,6 +336,7 @@ export function applyEncounterAction(state, action) {
     const next = allocateFighters(battle, 1);
     const pet = newPet(fighter, readPet(action.fields), next);
     keepTurn(battle, () => battle.order.push(pet));
+    if (pet.independent) setInitiative(battle, pet, pet.initiative);
   } else if (type === 'remove-battle-pet') {
     if (fighter.ownerId == null) throw new Error('Выберите питомца.');
     if (battle.order[battle.turn].id === id) {
@@ -372,12 +383,12 @@ export function applyEncounterAction(state, action) {
     if (fields.temp != null) fighter.temp = number(fields.temp, 0, 9999, 'Временные ОЗ');
     if (fields.speeds != null) fighter.speeds = nonemptyText(fields.speeds, 1200);
     if (fields.initiative != null && fields.initiative !== fighter.initiative) {
-      if (fighter.ownerId != null) throw new Error('Питомец использует инициативу хозяина.');
+      if (followsOwner(fighter)) throw new Error('Питомец использует инициативу хозяина.');
       setInitiative(battle, fighter, number(fields.initiative, -99, 99, 'Инициатива'));
       delete fighter.lastInitiativeRoll;
     }
   } else if (type === 'reroll-fighter' || type === 'reroll-fighter-group') {
-    if (fighter.side === 'lair' || fighter.ownerId != null) throw new Error('У этого участника нет отдельного броска инициативы.');
+    if (fighter.side === 'lair' || followsOwner(fighter)) throw new Error('У этого участника нет отдельного броска инициативы.');
     const roll = initiativeRoll(0, action.mode, fighter.alwaysReady);
     const group = type === 'reroll-fighter-group' && fighter.initiativeGroup
       ? battle.order.filter(item => item.initiativeGroup === fighter.initiativeGroup) : [fighter];
@@ -387,9 +398,9 @@ export function applyEncounterAction(state, action) {
       item.lastInitiativeRoll = { ...roll, total };
     }
   } else if (type === 'tie-fighter' || type === 'battle-reorder') {
-    const primary = battle.order.filter(item => item.ownerId == null);
+    const primary = battle.order.filter(item => !followsOwner(item));
     const other = primary[primary.indexOf(fighter) + number(action.direction, -1, 1, 'Направление')];
-    if (fighter.ownerId != null || !other || type === 'tie-fighter' && other.initiative !== fighter.initiative) {
+    if (followsOwner(fighter) || !other || type === 'tie-fighter' && other.initiative !== fighter.initiative) {
       throw new Error('Проверьте позицию в порядке.');
     }
     const index = battle.order.indexOf(fighter);
