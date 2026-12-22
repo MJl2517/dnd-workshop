@@ -88,3 +88,14 @@ main {container-type:inline-size;}
 
 button.ttg-inline {display:inline;border:0;padding:0;min-height:0;width:auto;background:none;color:#9adbc8;font:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#588f7e;white-space:normal;text-align:inherit;cursor:pointer}
 button.ttg-inline:hover,button.ttg-inline:focus-visible {color:#ffd39e;text-decoration-color:currentColor}
+
+.group-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:16px}
+.group-tabs button{padding:8px 4px;font-size:.95rem}
+@container (min-width:500px){.group-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.group-report{padding:4px 14px}
+.group-report>div{display:grid;grid-template-columns:minmax(0,1fr);gap:2px 10px;padding:11px 0}
+.group-report>div+div{border-top:1px solid #ffffff19}
+.group-report>div:has(b){grid-template-columns:2.2rem minmax(0,1fr)}
+.group-report b{grid-column:1;grid-row:1/4;text-align:center;align-self:center;color:#f5ce99;font-size:1.35rem;font-variant-numeric:tabular-nums}
+.group-report>div:has(b)>:not(b){grid-column:2}
+.group-report span{color:#b4e4d3;font-size:.94rem}

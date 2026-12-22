@@ -1,4 +1,5 @@
 import {personalSheet,sheetUpdates} from './personal.mjs';
+import {publicPartyReport} from '../workshop/party-stats.mjs';
 import {publicSupplies} from '../supplies/model.mjs';
 import {createReferenceService} from '../../electron/reference-api.mjs';
 import {roomExchanges} from './exchanges.mjs';
@@ -148,14 +149,15 @@ export function gameRoom(owner,read,db,display,portraits,commit){
     if(signature.some((v,i)=>v!==room.signature?.[i])){
 
       const {background,nodes,current,width,height,routes,status,walked,title}=t?.screen.payload??{};
-      const group=party().map(({id,name,level,characterClass})=>({name,level,characterClass,photo:portraits.read(profile().partyDetails?.[id]?.portraitId)}));
+      const activeParty=party();
+      const group=activeParty.map(({id,name,level,characterClass})=>({name,level,characterClass,photo:portraits.read(profile().partyDetails?.[id]?.portraitId)}));
       const npcs=npcCatalog(state)
         .filter(npc=>npc.id===shown || npc.pinned || (room.npcs && npc.encountered))
         .sort((a,b)=>Number(b.id===shown)-Number(a.id===shown))
         .map(({name,id})=>({name,photo:jpeg(db.readNpcPortrait(id,true))}));
       const arts=materials().filter(r=>room.shared.has(r.id)).map(r=>({name:r.title,photos:r.artIds.filter(id=>db.stockItem(id,setting.id,campaign.id)).map(id=>jpeg(db.stockImage(id,true)))}));
       const quests=publicQuests(profile()).map(({title,description,tasks,progress,timing})=>({title,description,tasks,progress,timing}));
-      room.snapshot={supplies:publicSupplies(profile()),version:key(),campaign:campaign.name,cover:jpeg(db.readCover('campaign',campaign.id,true)),time:publicGameTime(profile()),group,npcs,arts,quests,
+      room.snapshot={supplies:publicSupplies(profile()),version:key(),campaign:campaign.name,cover:jpeg(db.readCover('campaign',campaign.id,true)),time:publicGameTime(profile()),group,report:publicPartyReport(activeParty,profile().partyDetails),npcs,arts,quests,
         travel:t?{scene:room.sceneKey,rev:t.j.revision,title,walked,status,background,width,height,current,
           nodes:nodes.map(({title,x,y,showName})=>({title:showName===false?'Локация':title,x,y})),
           routes:routes.map(({from,to,bends})=>({from,to,bends})),

@@ -29,6 +29,22 @@ function choose(){
 function roster(list){
   return list.map(r=>`<article>${photo(r.photo)}<div><h3>${esc(r.name)}</h3><small>${esc([r.characterClass,r.level&&'Ур. '+r.level].filter(Boolean).join(' · '))}</small></div></article>`).join('')||'<p>Пока нет открытых карточек.</p>';
 }
+let groupPage='roster';
+function groupView(d){
+  const sections={roster:'Состав',passives:'Пассивные',languages:'Языки',tools:'Инструменты'};
+  const tabs=Object.entries(sections).map(([key,title])=>
+    `<button data-group="${key}" aria-pressed="${groupPage===key}">${title}</button>`).join('');
+  const header=`<h1>Группа</h1><div class="group-tabs" role="group" aria-label="Сводка группы">${tabs}</div>`;
+  if(groupPage==='roster')return header+personalView.supplies(d.supplies)+roster(d.group);
+  const rows=d.report[groupPage];
+  if(!rows.length)return header+'<p>У активных героев '+(groupPage==='tools'?'не указаны инструменты.':'не указаны языки.')+'</p>';
+  const passive=groupPage==='passives';
+  const hint=passive?'<small>Указаны максимумы активных героев. Прочерк означает, что данных нет. Кроме Внимательности, значения справочные для D&amp;D 2024.</small>':'';
+  return header+hint+`<section class="group-report" aria-label="${sections[groupPage]}">${rows.map(row=>
+    `<div><strong>${esc(row.label)}</strong>${passive?'<b>'+esc(row.value??'—')+'</b>':''}
+      ${row.names.length?'<span>'+esc(row.names.join(', '))+'</span>':''}
+      ${row.trained?.length?'<small>Владеют · '+esc(row.trained.join(', '))+'</small>':''}</div>`).join('')}</section>`;
+}
 function quest(q){
   return `<details><summary>${esc(q.title)} · ${q.progress.percent}%</summary>
     <progress max="100" value="${q.progress.percent}"></progress><p>${esc(q.description)}</p>
@@ -177,6 +193,7 @@ function draw(){
   nav.hidden=tab===0;
   const d=data;
   if(!tab) main.innerHTML=home(d);
+  else if(tab===1) main.innerHTML=groupView(d);
   else if(tab===8) personalView.draw();
   else if(tab===4) main.innerHTML=journal();
   else if(tab===7) openLookup();
@@ -185,13 +202,14 @@ function draw(){
     main.innerHTML=travel();
     if(d.travel) mountMap(main.querySelector('.map-viewport'),d.travel.scene);
   }
-  else main.innerHTML='<h1>'+tabs[tab]+'</h1>'+(tab===1?(personalView.supplies(d.supplies)+roster(d.group)):tab===3?roster(d.npcs):
+  else main.innerHTML='<h1>'+tabs[tab]+'</h1>'+(tab===3?roster(d.npcs):
     d.quests.map(quest).join('')||'Нет открытых заданий');
   const attention=user.exchange?.pending?.incoming||user.initiative&&!user.initiative.roll;
   nav.classList.toggle('ready',Boolean(attention&&tab!==6));
   $('.tile[data-tab="6"]')?.classList.toggle('ready',Boolean(attention||user.battle));
 }
 function reset(){
+  groupPage='roster';
   personalView.clear();
   accounts=account=null;editing=null;entries=[];mine=[];personal=true;gallery=[];sessionStorage.removeItem('room');token=data=user=heroes=null;last=pin='';tab=0;login();
 }
@@ -264,6 +282,7 @@ document.addEventListener('click',e=>{
   if(d.book||'cancel' in d){if(d.book)personal=d.book==='private';draw();}
   if(d.edit){editing=rows().find(n=>n.id===d.edit);draw();$('#journal textarea').focus();}
   if(d.erase)changeEntry(rows().find(n=>n.id===d.erase));
+  if(d.group){groupPage=d.group;draw();$('[data-group="'+groupPage+'"]').focus({preventScroll:true});}
   if(d.tab){if(tab===8)personalView.clear();tab=Number(d.tab);draw();scrollTo(0,0);}
   if(d.kind||d.route){if(d.kind)kind=d.kind;else route=Number(d.route);draw();}
   if(d.exchangeRequest)send({type:'exchange-request',target:d.exchangeRequest});

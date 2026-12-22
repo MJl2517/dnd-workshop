@@ -60,3 +60,34 @@ export function passiveReport(party, details) {
   ]));
   return { rows, best };
 }
+
+// Only public names and summary values belong in the shared room snapshot.
+export function publicPartyReport(party, details = {}) {
+  const { rows, best } = passiveReport(party, details);
+  function owners(field) {
+    const labels = new Map();
+    for (const {member} of rows) {
+      for (const value of member[field] ?? []) {
+        const label = value.trim().replace(/\s+/gu, ' ');
+        const key = label.toLocaleLowerCase('ru');
+        if (!key) continue;
+        if (!labels.has(key)) labels.set(key, { label, names: [] });
+        labels.get(key).names.push(member.name);
+      }
+    }
+    return labels;
+  }
+  const trained = owners('skills');
+  const list = field => [...owners(field).values()].sort((a,b) => a.label.localeCompare(b.label, 'ru'));
+  const order = [...keyPassives, ...Object.keys(skills).filter(key => !keyPassives.includes(key))];
+  const passives = order.map(key => {
+    const label = skills[key][0];
+    const value = Number.isFinite(best[key]) ? best[key] : null;
+    return {
+      label, value,
+      names: rows.filter(row => row.values[key] === value).map(row => row.member.name),
+      trained: trained.get(label.toLocaleLowerCase('ru'))?.names ?? []
+    };
+  });
+  return { passives, languages: list('languages'), tools: list('tools') };
+}

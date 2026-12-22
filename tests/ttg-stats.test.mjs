@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { applyPartyAction } from '../src/features/workshop/party-model.mjs';
-import { passiveReport } from '../src/features/workshop/party-stats.mjs';
+import { passiveReport, publicPartyReport } from '../src/features/workshop/party-stats.mjs';
 import { applyTtgImport, parseTtgExport, parseTtgShared, planTtgImport } from '../src/features/workshop/ttg-import.mjs';
 
 const id = 'a50a987b-6e5c-4246-862b-6cab2ca2ed4c';
@@ -167,4 +167,19 @@ test('partial updates preserve manual fields and report both leaders, including 
   assert.equal(rows.filter(row => row.values.insight === best.insight).length, 2);
   assert.equal(rows.at(-1).values.perception, undefined);
   assert.deepEqual(profile.battle, { round: 4 });
+});
+
+test('Сводка комнаты учитывает только активных, не публикует лист и сохраняет ничьи',()=>{
+  const party=[
+    {id:'a',name:'А',perception:14,languages:['Общий'],tools:['Лютня'],player:'private',notes:'private'},
+    {id:'b',name:'Б',perception:14,languages:['общий'],tools:['Кузнечные инструменты']},
+    {id:'c',name:'private',perception:19,languages:['private'],tools:['private']}
+  ];
+  const report=publicPartyReport(party,{a:{stats:{skills:{history:{passive:0}}}},c:{present:false}});
+  assert.equal(report.passives.length,18);
+  assert.deepEqual(report.passives[0].names,['А','Б']);
+  assert.equal(report.passives.find(row=>row.label==='История').value,0);
+  assert.deepEqual(report.languages,[{label:'Общий',names:['А','Б']}]);
+  assert.doesNotMatch(JSON.stringify(report),/private/);
+  assert.equal(publicPartyReport([]).passives.every(row=>row.value===null&&!row.names.length),true);
 });
