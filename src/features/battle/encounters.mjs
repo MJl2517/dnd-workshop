@@ -1,7 +1,8 @@
 import {diceFormula as hitDiceFormula} from '../../state/dice.mjs';
 export {hitDiceFormula};
 import { selection } from '../campaigns/context.mjs';
-import { hasCombatStats, readBlock } from '../bestiary/model.mjs';
+import { validMarks } from '../reference/inline.mjs';
+import { hasCombatStats, readBlock, statSections } from '../bestiary/model.mjs';
 import { integer, nonemptyText } from '../../state/validation.mjs';
 import { applyTimer, battleDisplayOptions, canTakeTurn, clearTurnHistory, displayDefaults, turnClock } from './turns.mjs';
 import { applyInitiativeExchanges, canExchange, initiativeModes, initiativeRoll, rollD20 } from './initiative.mjs';
@@ -36,6 +37,9 @@ function readGroup(group) {
   const block = readBlock(group.block ?? {});
   const raw = group.block ?? {};
   if (['srd', 'ttg', 'homebrew'].includes(raw.source)) block.source = raw.source;
+  if (raw.source === 'ttg' && raw.marks) {
+    block.marks = Object.fromEntries(Object.keys(statSections).map(key => [key, validMarks(block[key], raw.marks[key])]));
+  }
   if (typeof raw.id === 'string') block.id = nonemptyText(raw.id, 200);
   if (typeof raw.book === 'string') block.book = nonemptyText(raw.book, 28);
   if (integer(raw.page, 1, 1000)) block.page = raw.page;

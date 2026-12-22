@@ -1,3 +1,6 @@
+import { validSlug } from './inline.mjs';
+export { validSlug };
+
 export const categories = {
   'magic-items': 'Магические предметы', bestiary: 'Бестиарий', items: 'Предметы',
   spells: 'Заклинания', glossary: 'Правила'
@@ -7,10 +10,6 @@ export const defaultSources = ['PHB', 'DMG', 'MM'];
 
 export function validCategory(type) {
   return typeof type === 'string' && Object.hasOwn(categories, type);
-}
-
-export function validSlug(slug) {
-  return typeof slug === 'string' && /^[a-z0-9][a-z0-9_-]{0,159}$/i.test(slug) && !['search', 'filters'].includes(slug.toLowerCase());
 }
 
 export function validSource(source) {
@@ -35,9 +34,45 @@ function plainCopy(value) {
   return result.trim();
 }
 
-function paragraphs(value) {
-  const entries = Array.isArray(value) ? value.slice(0, 60) : [value];
-  return entries.map(plainCopy).filter(Boolean);
+function description(value) {
+  const copy = [], marks = [];
+  let offset = 0, budget = 30000, visits = 0;
+  function visit(part, prefix = '', depth = 0) {
+    if (depth > 8 || ++visits > 600 || copy.length >= 100 || budget <= 0) return;
+    if (Array.isArray(part)) {
+      for (const child of part.slice(0, 100)) {
+        const before = copy.length;
+        visit(child, prefix, depth + 1);
+        if (copy.length > before) prefix = '';
+      }
+    } else if (part?.type === 'list' && Array.isArray(part.content)) {
+      part.content.slice(0, 100).forEach((row, i) =>
+        visit(row, part.attrs?.type === 'ordered' ? (i + 1) + '. ' : '• ', depth + 1));
+    } else if (typeof part === 'string') {
+      const raw = text(part, budget).replace(/<\/?[a-z][^>]*>/gi, '').trim();
+      budget -= raw.length;
+      const line = plainCopy(raw);
+      if (!line) return;
+      let removed = 0;
+      for (const match of raw.matchAll(/\{@([\w-]+)\s+([^{}]*)\}/g)) {
+        const [tag, kind, body] = match;
+        const label = plainCopy(tag);
+        const pos = match.index - removed;
+        removed += tag.length - label.length;
+        const type = kind === 'spell' ? 'spells' : kind === 'glossary' ? 'glossary' : kind === 'b' ? 'bold' : null;
+        if (!type || !label || !line.startsWith(label, pos)) continue;
+        const slug = body.split('|').slice(1).map(s => s.trim()).find(s => s.startsWith('url:'))?.slice(4).trim();
+        if ((type === 'bold' || validSlug(slug)) && marks.length < 512) {
+          const start = offset + prefix.length + pos;
+          marks.push({ type, slug, start, end: start + label.length });
+        }
+      }
+      copy.push(prefix + line);
+      offset += prefix.length + line.length + 1;
+    }
+  }
+  visit(value);
+  return marks.length ? { copy, marks } : { copy };
 }
 
 export function summarize(raw, type) {
@@ -100,7 +135,7 @@ function ttgCreature(data, item, sections) {
     gallery: Array.isArray(data.gallery) ? data.gallery.filter(image => typeof image === 'string' && image.length <= 350).slice(0, 3) : [],
     xp: number(rawXp?.replace(/[^\d]/g, ''), 0, 2000000) ?? item.creatureMetadata.xp, challengeNote: challenge,
     initiativeMod: number(data.initiative?.value, -30, 50), initiativeScore: number(data.initiative?.label, -20, 70),
-    speeds: paragraphs(data.speed).join(' · ').replace(/\s+/gu, ' ').replace(/\s+([,;])/g, '$1').slice(0, 1200),
+    speeds: description(data.speed).copy.join(' · ').replace(/\s+/gu, ' ').replace(/\s+([,;])/g, '$1').slice(0, 1200),
     senses: plainCopy(data.sense), languages: plainCopy(data.languages),
     abilities: Object.fromEntries(attributes.map(([key, source]) => [key, number(data.abilities?.[source]?.value, 1, 30)])),
     saves: attributes.map(([key, source]) => {
@@ -117,8 +152,19 @@ function ttgCreature(data, item, sections) {
     'Реакции': 'reactions', 'Легендарные действия': 'legendary' };
   for (const section of sections) {
     if (section.actions && headings[section.title]) {
-      block[headings[section.title]] = section.actions.map(action =>
-        [action.name, ...action.copy].filter(Boolean).join(' ')).join('\n\n').slice(0, 30000);
+      const key = headings[section.title], marks = [];
+      let body = '';
+      for (const action of section.actions) {
+        if (body) body += '\n\n';
+        if (action.name) {
+          marks.push({ type: 'bold', start: body.length, end: body.length + action.name.length });
+          body += action.name + (action.copy.length ? ' ' : '');
+        }
+        for (const m of action.marks ?? []) marks.push({ ...m, start: m.start + body.length, end: m.end + body.length });
+        body += action.copy.join('\n');
+      }
+      block[key] = body.slice(0, 30000);
+      (block.marks ??= {})[key] = marks.filter(m => m.end <= 30000).slice(0, 512);
     }
   }
   block.preview = !Number.isInteger(block.armor) || !Number.isInteger(block.hp) ||
@@ -136,14 +182,14 @@ export function detailResult(data, type, slug) {
   }
   const sections = [];
   function section(title, content) {
-    const copy = paragraphs(content);
-    if (copy.length) sections.push({ title, copy });
+    const entry = description(content);
+    if (entry.copy.length) sections.push({ title, ...entry });
   }
   function extras(title, entries) {
     if (!Array.isArray(entries)) return;
     const actions = entries.slice(0, 30).map(entry => ({
       name: text(entry?.name?.rus || entry?.name?.eng),
-      copy: paragraphs(entry?.description)
+      ...description(entry?.description)
     })).filter(entry => entry.name || entry.copy.length);
     if (actions.length) sections.push({ title, actions });
   }

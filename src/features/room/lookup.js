@@ -59,21 +59,45 @@ function openLookup(){
     position=scrollY;
     form.hidden=results.hidden=true;
     detail.hidden=false;
+    const trail=[];
     detail.innerHTML='<button>← К результатам</button><div></div>';
+    detail.onclick=event=>{
+      const link=event.target.closest('[data-ttg-kind]');
+      if(!link)return;
+      const host=detail.querySelector('div');
+      trail.push({nodes:[...host.childNodes],scroll:scrollY,link});
+      if(trail.length>12)trail.shift();
+      detail.querySelector('button').textContent='← Назад';
+      scrollTo(0,0);
+      showCard({type:link.dataset.ttgKind,slug:link.dataset.ttgSlug},host);
+    };
     detail.querySelector('button').onclick=()=>{
       serial++;
+      if(trail.length){
+        const prev=trail.pop();
+        detail.querySelector('div').replaceChildren(...prev.nodes);
+        if(!trail.length)detail.querySelector('button').textContent='← К результатам';
+        scrollTo(0,prev.scroll);
+        prev.link.focus({preventScroll:true});
+        return;
+      }
       detail.hidden=true;
       form.hidden=results.hidden=false;
       scrollTo(0,position);
     };
     scrollTo(0,0);
-    const host=detail.querySelector('div');
+    await showCard(row, detail.querySelector('div'));
+  };
+  async function showCard(row, host) {
+    const id=serial+1;
     const data=await load({category:row.type,slug:row.slug},host);
     if(!data)return;
-    const paragraphs=copy=>copy.map(text=>`<p>${esc(text)}</p>`).join('');
+    const module=await import('/inline.js').catch(()=>null);
+    if(!host.isConnected||serial!==id)return;
+    const renderCopy=module?.renderCopy ?? (entry=>entry.copy.map(line=>'<p>'+esc(line)+'</p>').join(''));
     host.innerHTML=`<h2>${esc(data.title)}</h2><small>${esc(data.english)} · ${esc(data.source)}</small>`+
       data.facts.map(([name,value])=>`<p><b>${esc(name)}</b> ${esc(value)}</p>`).join('')+
-      data.sections.map(section=>`<h3>${esc(section.title)}</h3>${paragraphs(section.copy||[])}`+
-        (section.actions||[]).map(action=>`<b>${esc(action.name)}</b>${paragraphs(action.copy)}`).join('')).join('');
+      data.sections.map(section=>`<h3>${esc(section.title)}</h3>${section.copy?renderCopy(section,esc):''}`+
+        (section.actions||[]).map(action=>`<b>${esc(action.name)}</b>${renderCopy(action,esc)}`).join('')).join('');
   };
 }

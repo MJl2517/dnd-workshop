@@ -1,3 +1,4 @@
+import { renderCopy } from './inline.mjs';
 import { encode } from '../../renderer/ui/markup.mjs';
 import { categories, defaultSources } from './catalog.mjs';
 
@@ -18,11 +19,10 @@ export function entryButtons(entries, kind) {
 }
 
 export function renderEntry(item) {
-  const copy = statements => statements.map(paragraph => `<p>${encode(paragraph)}</p>`).join('');
   return `${item.facts.length ? `<dl class="reference-facts">${item.facts.map(([label, value]) =>
     `<div><dt>${encode(label)}</dt><dd>${encode(value)}</dd></div>`).join('')}</dl>` : ''}
     ${item.sections.map(section => `<section class="reference-section"><h3>${encode(section.title)}</h3>
-      ${section.copy ? copy(section.copy) : section.actions.map(action =>
-        `<div class="reference-action">${action.name ? `<h4>${encode(action.name)}</h4>` : ''}${copy(action.copy)}</div>`).join('')}
+      ${section.copy ? renderCopy(section, encode) : section.actions.map(action =>
+        `<div class="reference-action">${action.name ? `<h4>${encode(action.name)}</h4>` : ''}${renderCopy(action, encode)}</div>`).join('')}
     </section>`).join('')}`;
 }

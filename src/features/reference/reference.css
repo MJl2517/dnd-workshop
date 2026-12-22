@@ -37,3 +37,6 @@
 .reference-section h4 { margin: 9px 0 4px; }
 .reference-section p { white-space: pre-line; }
 .reference-section p + p { margin-top: 7px; }
+
+button.ttg-inline {display:inline;border:0;padding:0;min-height:0;width:auto;background:none;color:#9adbc8;font:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#588f7e;white-space:normal;text-align:inherit;cursor:pointer}
+button.ttg-inline:hover,button.ttg-inline:focus-visible {color:#ffd39e;text-decoration-color:currentColor}

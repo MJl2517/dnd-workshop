@@ -1,3 +1,4 @@
+import { markedText } from '../reference/inline.mjs';
 import { encode, icon } from '../../renderer/ui/markup.mjs';
 import { portraitField, portraitImage } from '../../renderer/ui/portrait.mjs';
 import { abilityNames, creatureXp, hasCombatStats, statFacts, statSections } from './model.mjs';
@@ -37,7 +38,7 @@ export function statBlock(block) {
         ${Object.entries(statFacts).filter(([key]) => block[key]).map(([key, label]) =>
         `<div><dt>${label}</dt><dd>${encode(block[key])}</dd></div>`).join('')}</dl>
       ${Object.entries(statSections).filter(([key]) => block[key]).map(([key, label]) =>
-        `<section class="monster-prose"><h3>${label}</h3><p>${encode(block[key])}</p></section>`).join('')}
+        `<section class="monster-prose"><h3>${label}</h3><p>${markedText(block[key], block.marks?.[key], encode)}</p></section>`).join('')}
       ${block.notes ? `<section class="monster-prose npc-gm"><h3>Заметки мастера</h3><p>${encode(block.notes)}</p></section>` : ''}
     </article>`;
 }

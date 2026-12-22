@@ -58,3 +58,25 @@ test('network access is anonymous, cancels stale work and respects 429', async (
   await assert.rejects(service({ type: 'search', query: 'again' }), /ограничил частоту/);
   assert.equal(fetchCount, 2);
 });
+
+test('TTG lists and native spell and condition links survive capture in an encounter', async () => {
+  const {renderEntry}=await import('../src/features/reference/view.mjs');
+  const {statBlock}=await import('../src/features/bestiary/view.mjs');
+  const {readEncounter}=await import('../src/features/battle/encounters.mjs');
+  const card=detailResult({url:'mage',name:{rus:'Маг'},ac:12,hit:{hit:20},actions:[
+    {name:{rus:'Магия'},description:['Спасбросок {@dice к20+6 | text:+6}:',
+      {type:'list',content:[
+        ['{@b По желанию:} {@spell Свет|url:light-phb}'],
+        ['{@b 1/день:} {@glossary Очарован|url:charmed-phb} (до рассвета)'],
+        ['{@spell Опасный|url:../test} <img src=x>']
+      ]}]}
+  ]},'bestiary','mage');
+  const {groups}=readEncounter({name:'Бой',levels:[2],groups:[{side:'enemy',quantity:1,block:card.creature}]});
+  for(const html of [renderEntry(card),statBlock(groups[0].block)]){
+    assert.match(html,/• <strong>По желанию:<\/strong>/);
+    assert.match(html,/data-ttg-slug="light-phb">Свет/);
+    assert.match(html,/data-ttg-slug="charmed-phb">Очарован/);
+    assert.match(html,/до рассвета/);
+    assert.doesNotMatch(html,/\.\.\/test|<img src=x>|\{@/);
+  }
+});

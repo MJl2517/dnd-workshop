@@ -7,6 +7,7 @@ import { selection } from '../campaigns/context.mjs';
 import { abilityNames, creatureXp, hasCombatStats, localBestiary } from './model.mjs';
 import { browseBestiary, facetOptions, freshFilters, sortBestiary } from './facets.mjs';
 import { activeFilterChips, bestiaryFilters, facetFields } from './facet-view.mjs';
+import { validSlug } from '../reference/catalog.mjs';
 import { creatureFields, creatureList, statBlock, ttgPreview } from './view.mjs';
 import { bestiaryRequest } from './ttg-filters.mjs';
 import { srd } from './srd-data.mjs';
@@ -250,6 +251,8 @@ export function setupBestiary({ getState, entry, change, reference, showPage, hi
         return;
       } finally { if (request === revision) pending = undefined; }
     }
+    const slug = block.slug || (block.id?.startsWith('ttg:') ? block.id.slice(4) : '');
+    if (block.source === 'ttg' && validSlug(slug)) selected = { ...block, slug };
     const canUse = !block.preview && hasCombatStats(block);
     content.innerHTML = `<div class="actions monster-detail-actions">
       <button class="button" type="button" data-monster-back>К списку</button>
@@ -257,7 +260,8 @@ export function setupBestiary({ getState, entry, change, reference, showPage, hi
       ${block.source==='homebrew'&&!picker?generatorButton('monster',block.id):''}
       ${block.source === 'homebrew' && !picker ? '<button class="button" type="button" data-monster-edit>Редактировать</button>' : ''}
       ${canUse && context().setting && !picker ? '<button class="button" type="button" data-monster-copy>Создать копию как хоумбрю</button>' : ''}
-      ${block.source === 'ttg' ? '<button class="button" type="button" data-monster-site>Открыть на TTG Club</button>' : ''}
+      ${block.source === 'ttg' && validSlug(slug) && !block.marks ? `<button class="button" type="button" data-ttg-kind="bestiary" data-ttg-slug="${slug}" data-ttg-title="${encode(block.name)}">Актуальный статблок TTG</button>` : ''}
+      ${block.source === 'ttg' && validSlug(slug) ? '<button class="button" type="button" data-monster-site>Открыть на TTG Club</button>' : ''}
       </div><div class="panel bestiary-stat-panel">${block.preview ? '<p class="side-note">TTG Club вернул неполные данные. Карточка доступна для чтения.</p>' : ''}
       ${statBlock(block)}</div>`;
     loadPortraits(content);

@@ -1,7 +1,7 @@
 import { $, encode, ipcMessage } from '../../renderer/ui/markup.mjs';
 import { tagKey } from '../../state/tags.mjs';
 import { localRules, searchPriority } from '../search/preferences.mjs';
-import { categories } from './catalog.mjs';
+import { categories, validSlug } from './catalog.mjs';
 import { entryButtons, renderEntry, sourceOptions } from './view.mjs';
 
 export function setupReference(api, getState) {
@@ -36,6 +36,10 @@ export function setupReference(api, getState) {
   let returnToList;
   let scrollAtEntry;
   let fromSearch;
+  const trail = [];
+  const body = $('#reference-detail-body');
+  const source = $('#reference-detail-source');
+  const heading = $('#reference-detail-title');
 
   categoryNav.innerHTML = Object.entries(categories).map(([key, label]) =>
     `<button type="button" class="button" data-reference-category="${key}">${label}</button>`).join('');
@@ -143,13 +147,14 @@ export function setupReference(api, getState) {
     const revision = ++detailRevision;
     detailRetry.hidden = true;
     detailStatus.textContent = 'Загрузка карточки…';
-    $('#reference-detail-body').innerHTML = '';
+    body.innerHTML = '';
     try {
       const response = await api({ type: 'detail', category: item.type, slug: item.slug });
       if (revision !== detailRevision || !response) return;
       detailStatus.textContent = '';
-      $('#reference-detail-source').textContent = [response.english, response.source, response.sourceTitle].filter(Boolean).join(' · ');
-      $('#reference-detail-body').innerHTML = renderEntry(response);
+      heading.textContent = response.title;
+      source.textContent = [response.english, response.source, response.sourceTitle].filter(Boolean).join(' · ');
+      body.innerHTML = renderEntry(response);
     } catch (error) {
       if (revision !== detailRevision) return;
       detailStatus.textContent = ipcMessage(error);
@@ -159,6 +164,7 @@ export function setupReference(api, getState) {
 
   function openDetail(item, trigger) {
     if (!item) return;
+    trail.length = 0;
     fromSearch = dialog.open ? null : trigger;
     returnToList = dialog.open ? trigger : null;
     scrollAtEntry = { results: results.scrollTop, dialog: dialog.scrollTop };
@@ -166,9 +172,9 @@ export function setupReference(api, getState) {
     list.hidden = true;
     detail.hidden = false;
     back.hidden = !returnToList;
-    const heading = $('#reference-detail-title');
+    back.textContent = 'К списку';
     heading.textContent = item.title;
-    $('#reference-detail-source').textContent = [item.english, item.source, item.sourceTitle].filter(Boolean).join(' · ');
+    source.textContent = [item.english, item.source, item.sourceTitle].filter(Boolean).join(' · ');
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
     heading.focus();
@@ -179,7 +185,43 @@ export function setupReference(api, getState) {
     const button = event.target.closest('[data-reference-result]');
     if (button) openDetail(entries[button.dataset.referenceResult], button);
   });
+  document.addEventListener('click', event => {
+    const link = event.target.closest('[data-ttg-kind]');
+    if (!link) return;
+    const {ttgKind:type, ttgSlug:slug} = link.dataset;
+    if (!['spells','glossary','bestiary'].includes(type) || !validSlug(slug)) return;
+    const item = { type, slug, title: link.dataset.ttgTitle || link.textContent };
+    if (!dialog.open) return openDetail(item, link);
+    if (!active) return;
+    trail.push({active, link, nodes: [...body.childNodes], title: heading.textContent,
+      source: source.textContent, scroll: dialog.scrollTop});
+    if (trail.length > 12) trail.shift();
+    active = item;
+    back.hidden = false;
+    back.textContent = 'Назад';
+    heading.textContent = item.title;
+    source.textContent = '';
+    dialog.scrollTop = 0;
+    heading.focus();
+    loadDetail();
+  });
   function goBack() {
+    if (trail.length) {
+      ++detailRevision;
+      cancel('detail');
+      const prev = trail.pop();
+      active = prev.active;
+      heading.textContent = prev.title;
+      source.textContent = prev.source;
+      body.replaceChildren(...prev.nodes);
+      detailStatus.textContent = '';
+      detailRetry.hidden = true;
+      back.hidden = !trail.length && !returnToList;
+      back.textContent = trail.length ? 'Назад' : 'К списку';
+      dialog.scrollTop = prev.scroll;
+      prev.link.focus({preventScroll:true});
+      return;
+    }
     const trigger = returnToList;
     showList();
     dialog.scrollTop = scrollAtEntry.dialog;
@@ -189,12 +231,13 @@ export function setupReference(api, getState) {
   }
   back.addEventListener('click', goBack);
   dialog.addEventListener('cancel', event => {
-    if (!active || !returnToList) return;
+    if (!active || (!returnToList && !trail.length)) return;
     event.preventDefault();
     goBack();
   });
   dialog.addEventListener('close', () => {
     ++listRevision;
+    trail.length = 0;
     cancel('list');
     showList();
     fromSearch?.focus({ preventScroll: true });
