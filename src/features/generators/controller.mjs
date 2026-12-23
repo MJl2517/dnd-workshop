@@ -1,3 +1,4 @@
+import {openHoard} from './hoard-ui.mjs';
 import {encode as e,icon,ipcMessage} from '../../renderer/ui/markup.mjs';
 import {holdToConfirm} from '../../renderer/ui/hold-to-confirm.mjs';
 import {selection} from '../campaigns/context.mjs';
@@ -61,6 +62,10 @@ export function setupGenerators({view,getState,getDemo,change,api,isBusy,showErr
   function catalog(host,linked=false) {
     host.innerHTML=`<header class="pc-head"><div>${linked?'':'<h2>Генераторы</h2>'}
       <p class="caption">${e(setting().name)} · ${linked?'Привязки к этой карточке':'Общие таблицы сеттинга'}</p></div>
+      </header>${linked?'':`<section class="gen-builtin"><div><h3>Встроенные генераторы</h3>
+      <strong>Сокровищница</strong><p class="caption">Золото и магические предметы · 4 тематические таблицы по 5 редкостей</p></div>
+      ${button('hoard','Открыть сокровищницу','primary')}</section>`}
+      <header class="pc-head"><h3>Пользовательские генераторы</h3>
       <div class="actions">${button('codex','Создать через Codex')}${button('new',icon('plus')+'Новый генератор','primary')}</div></header>
       ${linked?'<div class="actions" data-gen-filter></div>':''}
       <input type="search" class="gen-search" aria-label="Поиск генераторов" placeholder="Поиск по названию или описанию">
@@ -239,6 +244,7 @@ export function setupGenerators({view,getState,getDemo,change,api,isBusy,showErr
     const op=btn.dataset.gen;
     if(op==='close')return panel.close();
     if(op==='back')return back();
+    if(op==='hoard')return openHoard({panel,show,api,error,profile:getState().profiles[campaign()]});
     if(op==='new')return edit();
     if(op==='codex')return codex();
     const id=btn.closest('[data-table]')?.dataset.table;

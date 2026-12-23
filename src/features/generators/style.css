@@ -30,3 +30,16 @@
 .gen-foot .actions { margin-left:auto; }
 
 [data-gen-filter] [aria-pressed=true] { border-color:#92cab9; color:#b0e6d5; background:#1b332f; }
+
+.gen-builtin,.hoard-item { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+.gen-builtin,.hoard-output { border:1px solid #cfa86a55; background:linear-gradient(112deg,#302922,#162321); border-radius:12px; padding:16px; }
+.gen-builtin h3,.hoard-output h3 { margin:0 0 8px; color:var(--gold); }
+.hoard-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; }
+.hoard-fields label { display:grid; gap:6px; color:var(--muted); }
+.hoard-fields :is(input,select) { width:100%; min-width:0; padding:10px; }
+.hoard-item { padding:9px 0; border-top:1px solid var(--line); }
+.hoard-item>div { flex:1 1 200px; }
+.hoard-item>span { color:var(--gold); }
+.hoard-guide summary { cursor:pointer; color:var(--jade); }
+.hoard-guide .gen-table th { width:auto; }
+[data-copy-hoard][hidden] { display:none; }

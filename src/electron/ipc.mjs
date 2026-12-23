@@ -76,6 +76,10 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
 
   const createTable=generatorJob(window);
   ipcMain.handle('workshop:generator',fromWindow(action=>{
+    if(action?.op==='copy-hoard'){
+      if(typeof action.text!=='string'||action.text.length>64000)throw Error('Проверьте размер результата.');
+      return clipboard.writeText(action.text);
+    }
     if(action?.op!=='copy') return createTable(action);
     const table=selectedContext(state).setting?.generators?.find(t=>t.id===action.id);
     const row=table?.rows.find(r=>Number.isSafeInteger(action.total)&&r.from<=action.total&&action.total<=r.to);

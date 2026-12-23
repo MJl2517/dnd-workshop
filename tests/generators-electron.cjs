@@ -27,7 +27,19 @@ async function link(){
 (async()=>{
  await open();
  await click('[data-go=prep]');
- await prep('generators');await op('new');
+ await prep('generators');await op('hoard');
+ await expect(loc('.hoard-fields select')).toHaveCount(2);
+ await loc('.hoard-fields [name=cr]').selectOption('2');
+ await loc('.hoard-fields [name=mode]').selectOption('twice');
+ await click('[data-treasure]');
+ assert.ok(await loc('.hoard-item').count()>=2);
+ await expect(loc('.hoard-item select')).toHaveCount(0);
+ await click('[data-copy-hoard]');
+ assert.match(await app.evaluate(()=>globalThis.lastCopy),/Клад 2/);
+ if(process.env.GEN_SHOTS)await page.screenshot({path:path.join(process.env.GEN_SHOTS,'hoard.png')});
+ await op('back');
+ await expect(loc('.gen-builtin [data-gen=delete]')).toHaveCount(0);
+ await op('new');
  await loc('.gen-dialog [name=title]').fill('Погода в горах');
  const formula=loc('.gen-dialog [name=dice]');
  await formula.fill('d100');await op('fill');await expect(loc('.gen-line textarea')).toHaveCount(100);
