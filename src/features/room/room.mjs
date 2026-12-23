@@ -209,6 +209,12 @@ export function gameRoom(owner,read,db,display,portraits,commit){
     }
     const user=room.users.get(token);
     if(!user) return;
+    if(a.type==='leave'){
+      room.users.delete(token);
+      if(room.guide===user.id)room.guide=null;
+      notify();
+      return {left:true};
+    }
     user.seen=Date.now();
     if(!user.approved) return {approved:false};
     if(a.type==='my-sheet')return {sheet:personalSheet(profile(),user.hero)};
@@ -353,7 +359,16 @@ export function gameRoom(owner,read,db,display,portraits,commit){
       check(!opening&&!room&&display.status()?.kind!=='combat');
       opening=true;
       try{
-        const server=await listen(a,dispatch);
+        let tls;
+        if(a.secure==='on'){
+          const {dialog}=await import('electron');
+          const {filePaths}=await dialog.showOpenDialog(owner,{title:'Сертификат HTTPS комнаты',properties:['openFile'],filters:[{name:'PKCS#12',extensions:['pfx','p12']}]});
+          if(!filePaths.length)throw Error('Выбор сертификата отменён.');
+          const {readFile}=await import('node:fs/promises');
+          tls={pfx:await readFile(filePaths[0]),passphrase:a.password||''};
+          try{(await import('node:tls')).createSecureContext(tls);}catch{throw Error('Проверьте сертификат PFX и пароль.');}
+        }
+        const server=await listen({...a,tls},dispatch);
         if(owner.isDestroyed()||a.campaign!==read().context.campaign){server.close();throw Error('Кампания изменилась.');}
         room={server,campaign:a.campaign,entries:db.roomEntries(a.campaign),edition:key(),pin:code(),aliases:new Map(),users:new Map(),blocked:new Set(),shared:new Set(),version:0};
         await invitation(server.alias?'domain':'ip');

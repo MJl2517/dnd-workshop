@@ -1,4 +1,5 @@
 import {createServer} from 'node:http';
+import {createServer as httpsServer} from 'node:https';
 import {networkInterfaces} from 'node:os';
 import {isIPv4} from 'node:net';
 import {lookup} from 'node:dns/promises';
@@ -10,6 +11,13 @@ import QRCode from './qr/index.js';
 const files=new Map([['/','phone.html','text/html'],['/phone.css','phone.css','text/css'],['/player-map.js','../pointcrawl/player-map.js','text/javascript'],
   ['/player-map.css','../pointcrawl/player-map.css','text/css'],['/personal.js','personal.js','text/javascript'],['/phone.js','phone.js','text/javascript'],['/lookup.js','lookup.js','text/javascript'],['/inline.js','../reference/inline.mjs','text/javascript']].map(
   ([url,name,mime])=>[url,[mime+'; charset=utf-8',readFileSync(new URL(name,import.meta.url))]]));
+const icons=[192,512].map(size=>({src:'/icon-'+size+'.png',sizes:size+'x'+size,type:'image/png'}));
+for(const {src} of icons)files.set(src,['image/png',readFileSync(new URL('.'+src,import.meta.url))]);
+for(const name of ['jsQR.js','sw.js','install.js'])files.set('/'+name,['text/javascript; charset=utf-8',readFileSync(new URL(name,import.meta.url))]);
+files.set('/manifest.webmanifest',['application/manifest+json',JSON.stringify({
+  id:'/',start_url:'/',scope:'/',name:'Игровая комната · D&D Мастерская',short_name:'Комната',lang:'ru',
+  display:'standalone',background_color:'#101716',theme_color:'#101716',icons,launch_handler:{client_mode:'navigate-existing'}
+})]);
 for (const icon of new Set(Object.values(statusIcons))) {
   const path = new URL('../battle/statuses/' + icon + '.svg', import.meta.url);
   files.set('/statuses/' + icon + '.svg', ['image/svg+xml', readFileSync(path)]);
@@ -34,10 +42,12 @@ export function invite(address,pin){
   return {address,pin,qr:'data:image/svg+xml;base64,'+Buffer.from(svg).toString('base64')};
 }
 const ipNumber=ip=>ip.split('.').reduce((n,x)=>(n<<8)+Number(x),0);
-export async function listen({address,domain='',port},dispatch,resolve=lookup) {
+export async function listen({address,domain='',port,tls},dispatch,resolve=lookup) {
   const local=interfaces().find(i=>i.address===address);
   if(!local||![80,8080,8787,8888].includes(port)) throw Error('Выберите локальный интерфейс и порт.');
-  const ip='http://'+address+(port===80?'':':'+port);
+  const scheme=tls?'https://':'http://';
+  if(tls&&port===80)port=443;
+  const ip=scheme+address+(port===(tls?443:80)?'':':'+port);
   let alias;
   if(domain) {
     if(typeof domain!=='string'||!/^[a-z0-9](?:[a-z0-9-]{0,40}[a-z0-9])?\.home\.arpa$/.test(domain)) throw Error('Укажите локальное имя вида party.home.arpa');
@@ -49,13 +59,14 @@ export async function listen({address,domain='',port},dispatch,resolve=lookup) {
     alias=ip.replace(address,domain);
   }
   const rates=new Map();
-  const server=createServer({requestTimeout:7000,headersTimeout:5000,maxHeaderSize:4096},async(req,res)=>{
+  const cookie='workshop_'+port;
+  const server=(tls?httpsServer:createServer)({...tls,requestTimeout:7000,headersTimeout:5000,maxHeaderSize:4096},async(req,res)=>{
     const send=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(value));};
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
-    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'");
-    const remote=req.socket.remoteAddress, host='http://'+req.headers.host;
+    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'");
+    const remote=req.socket.remoteAddress, host=scheme+req.headers.host;
     if(!isIPv4(remote)||((ipNumber(remote)^ipNumber(address))&ipNumber(local.netmask))!==0||
        !(host===ip||alias&&host===alias)) return send(403,{});
     const now=Date.now();
@@ -78,7 +89,16 @@ export async function listen({address,domain='',port},dispatch,resolve=lookup) {
       const action=JSON.parse(Buffer.from(body,'latin1').toString('utf8'));
       if(body.length>2048&&action.type!=='write'&&action.type!=='erase')return send(413,{});
       if(action.type==='join'&&++rate.join>10) return send(429,{});
-      const result=await dispatch(action,req.headers.authorization);
+      const saved=req.headers.cookie?.split(/;\s*/).find(c=>c.startsWith(cookie+'='))?.slice(cookie.length+1);
+      const resume=action.type==='resume';
+      const result=resume
+        ? saved && await dispatch({type:'sync'},saved)
+        : await dispatch(action,req.headers.authorization);
+      if(resume&&result)result.session=saved;
+      if(result?.session||resume||(action.type==='leave'&&saved===req.headers.authorization)){
+        const value=result?.session||'';
+        res.setHeader('Set-Cookie',cookie+'='+value+'; Path=/api; HttpOnly; SameSite=Strict; Max-Age='+(value?2592000:0)+(tls?'; Secure':''));
+      }
       send(result?200:401,result||{});
     }catch{send(400,{error:'Действие недоступно. Проверьте состав группы, карту и результаты бросков.'});}
   });

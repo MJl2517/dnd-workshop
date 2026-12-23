@@ -17,14 +17,17 @@ function setup(networks,accounts,disabled){
   return `<p>Подключите телефоны и компьютер к одной доверенной сети Wi-Fi.</p>
     ${accountSettings(accounts,disabled)}
     <label class="monster-field">Сеть компьютера<select name="address">${networks.map(i=>option(i.address,i.name+' · '+i.address)).join('')}</select></label>
-    <details><summary>Порт и локальное имя</summary>
+    <details><summary>Порт, локальное имя и HTTPS</summary>
       ${button('router-name','dnd.home.arpa · порт 80')}
       <p class="caption">Для dnd.home.arpa достаточно DNS роутера на телефонах. VPN на ПК можно оставить включённым.</p>
       <div class="pc-columns"><label class="monster-field">Порт<select name="port">${[8080,8787,8888,80].map(p=>option(p,p)).join('')}</select></label>
       <label class="monster-field">Имя в DNS роутера<input name="domain" maxlength="60" placeholder="party.home.arpa"></label></div>
       <p class="caption">Свяжите имя с выбранным IP в роутере. Порт 80 позволяет вводить адрес без номера порта.</p>
+      <label><input type="checkbox" name="secure"> HTTPS для установки приложения</label>
+      <label class="monster-field">Пароль PFX, если нужен<input type="password" name="password" autocomplete="off"></label>
+      <p class="caption">При открытии выберите файл PFX для адреса комнаты. Телефоны должны доверять сертификату. Вместо порта 80 будет использован 443.</p>
     </details>
-    <div class="room-top"><div>Каждый вход подтверждаете вы.<small>HTTP без шифрования. Закройте комнату после игры.</small></div></div>
+    <div class="room-top"><div>Первый вход подтверждаете вы.<small>Без HTTPS соединение не шифруется. Закройте комнату после игры.</small></div></div>
     <button class="button primary" type="submit">Открыть комнату и показать QR</button>`;
 }
 function controls(s){

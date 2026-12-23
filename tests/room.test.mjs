@@ -45,3 +45,26 @@ test('dnd.home.arpa works without host DNS and still checks Origin and Host',asy
     assert.equal(await probe(host+':'+port,origin),status);
   }
 });
+
+test('room remembers only an active session and requires the same origin for recovery',async t=>{
+  let active=true;
+  const server=await listen({address:'127.0.0.1',port:8888},(a,token)=>{
+    if(a.type==='join')return {session:'example'};
+    if(active&&token==='example')return {approved:true};
+  });
+  t.after(()=>server.close());
+  const post=(type,cookie='',origin=server.ip)=>fetch(server.ip+'/api',{method:'POST',
+    headers:{origin,cookie,'Content-Type':'application/json'},body:JSON.stringify({type})});
+  const header=(await post('join')).headers.get('set-cookie');
+  assert.match(header,/HttpOnly; SameSite=Strict; Max-Age=2592000/);
+  const cookie=header.split(';')[0];
+  assert.equal((await post('resume',cookie,'http://other.home.arpa')).status,403);
+  assert.equal((await post('sync',cookie)).status,401);
+  const restored=await post('resume',cookie);
+  assert.equal(restored.headers.get('cache-control'),'no-store');
+  assert.deepEqual(await restored.json(),{approved:true,session:'example'});
+  active=false;
+  const revoked=await post('resume',cookie);
+  assert.equal(revoked.status,401);
+  assert.match(revoked.headers.get('set-cookie'),/Max-Age=0/);
+});

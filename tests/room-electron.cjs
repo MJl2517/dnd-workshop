@@ -145,6 +145,14 @@ async function shot(name,root=page) {
   phone.setDefaultTimeout(7500);
   await phone.setViewportSize({width:390,height:844});
   phone.on('pageerror',err=>pageErrors.push(err.message));
+  await expect(button('Лис',phone)).toBeVisible();
+  assert.equal(await phone.evaluate(()=>location.hash),'');
+  const manifest=await (await fetch(ip+'/manifest.webmanifest')).json();
+  assert.equal(manifest.display,'standalone');
+  assert.equal(manifest.start_url,'/');
+  await phone.evaluate(async()=>{await navigator.serviceWorker.ready;});
+  await button('Другой код',phone).click();
+  await phone.locator('#scan').setInputFiles({name:'invite.png',mimeType:'image/png',buffer:await player.screenshot()});
   await button('Лис',phone).click();
   await button('Ари',phone).click();
   await expect(phone.locator('main')).toContainText('Ждём');
@@ -165,13 +173,19 @@ async function shot(name,root=page) {
   await expect(phone.locator('.tile svg')).toHaveCount(8);
   await shot('Телефон — главная.png',phone);
   const original=await phone.evaluate(()=>sessionStorage.room);
+  assert.ok(original);
+  assert.ok(await phone.evaluate(()=>!document.cookie.includes(sessionStorage.room)));
+  await phone.evaluate(()=>sessionStorage.clear());
+  await phone.reload();
+  await expect(phone.locator('.hero')).toBeVisible();
+  assert.equal(await phone.evaluate(()=>sessionStorage.room),original);
+  console.log('PWA manifest, worker, QR image scan and room recovery OK');
   await phone.locator('.tile[data-tab="1"]').click();
   await phone.goBack();
   await expect(phone.locator('.hero')).toBeVisible();
   await app.evaluate(()=>{globalThis.realNow=Date.now;Date.now=()=>globalThis.realNow()+3600000;});
-  try{
-    assert.equal((await post({type:'sync'},original)).status,200);
-  }finally{await app.evaluate(()=>{Date.now=globalThis.realNow;});}
+  // Keep the isolated server clock monotonic so a rate window still lasts one minute.
+  assert.equal((await post({type:'sync'},original)).status,200);
   await phone.reload();
   await expect(phone.locator('.hero')).toBeVisible();
   assert.equal(await phone.evaluate(()=>sessionStorage.room),original);
@@ -205,7 +219,7 @@ async function shot(name,root=page) {
   await expect(phone.locator('#entries')).toContainText('Ключ от башни');
   await shot('Телефон — заметки.png',phone);
   const token=await phone.evaluate(()=>sessionStorage.room);
-  const sync=async()=> (await post({type:'sync'},token)).json();
+  const sync=async()=>{const response=await post({type:'sync'},token);assert.equal(response.status,200);return response.json();};
   const first=await sync();
   assert.equal(first.entries.length,1);
   assert.equal(first.entries[0].mine,true);
@@ -477,6 +491,9 @@ async function shot(name,root=page) {
   assert.deepEqual(restored.entries,first.entries);
   assert.equal(restored.me,'Эйра');
   assert.equal(restored.privateEntries[0].body,'PRIVATE_ЛИС');
+  assert.equal((await post({type:'leave'},again.session)).status,200);
+  assert.equal((await post({type:'sync'},again.session)).status,401);
+  assert.equal((await room('status')).users.length,0);
   await room('stop');
   }
   assert.deepEqual(pageErrors,[]);

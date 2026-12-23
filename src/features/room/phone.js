@@ -4,8 +4,19 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const tabs=['Главная','Группа','Квесты','NPC','Заметки','Путешествие','Бой','Справочник','Мой герой'];
 const actions={route:'Переход',navigation:'Навигация',search:'Поиск',forage:'Пропитание',rest:'Долгий отдых',short:'Короткий отдых'};
 const speeds={normal:'Обычный',slow:'Медленный',fast:'Быстрый'};
-let token=sessionStorage.room, pin=location.hash.slice(1), data,user,tab=0,kind='',route=0,last='',busy=false,heroes;
-if(pin)history.replaceState(null,'','/');
+let token=sessionStorage.room, pin=readInvite(), data,user,tab=0,kind='',route=0,last='',busy=false,heroes;
+function readInvite(){
+  const hash=location.hash;
+  if(hash)history.replaceState(null,'','/');
+  return /^#[a-f0-9]{6}$/i.test(hash)?hash.slice(1).toUpperCase():'';
+}
+window.addEventListener('hashchange',()=>{
+  const code=readInvite();
+  if(!code||token)return;
+  pin=code;
+  login();
+  if(!busy)send({type:'join',pin});
+});
 if(token&&Number.isInteger(history.state?.roomTab)&&tabs[history.state.roomTab])tab=history.state.roomTab;
 const photo=src=>src?`<img src="${esc(src)}" alt="">`:'';
 const attr=bool=>bool?'aria-pressed="true"':'';
@@ -13,14 +24,16 @@ function login(){
   nav.hidden=true;
   main.innerHTML=`<section><small>За одним столом</small><h1>Игровая комната</h1>
    <form id="login"><label>Код с экрана игроков<input name="pin" maxlength="6" minlength="6" autocapitalize="characters" required autocomplete="off" value="${esc(pin)}"></label>
-   <button class="primary">Продолжить</button></form></section>`;
+   <button class="primary">Продолжить</button></form>
+   <div class="actions"><button data-scan>Сканировать QR</button><input id="scan" type="file" accept="image/*" capture="environment" hidden>${installButton()}</div>
+   <p>Вход сохранится до выхода или закрытия комнаты. На общем устройстве выберите «Выйти» после игры.</p></section>`;
 }
 let accounts,account;
 function chooseName(){
   account=null;
   main.innerHTML=`<small>Игровая комната</small><h1>Ваше имя</h1>
     <div class="actions">${accounts.map((person,i)=>`<button data-person="${i}">${esc(person.name)}</button>`).join('')||'Все имена заняты. Обратитесь к мастеру.'}</div>
-    <button data-refresh>Обновить</button> <button data-back>Другой код</button>`;
+    <button data-refresh>Обновить</button> <button data-back>Другой код</button> ${installButton()}`;
 }
 function choose(){
   main.innerHTML=`<small>${esc(account.name)}</small><h1>Выберите героя</h1>
@@ -188,7 +201,7 @@ function home(d){
     ${d.time?esc(d.time.label+' · '+d.time.time):'Время не задано'}</section>
     <h2 class="category">За столом</h2><div class="grid live">${tile(8)}${tile(6)}${tile(5)}</div>
     <h2 class="category">Кампания</h2><div class="grid">${[1,2,3,4,7].map(tile).join('')}</div>
-    ${d.arts.map(r=>`<section><h2>${esc(r.name)}</h2>${r.photos.map(photo).join('')}</section>`).join('')}`;
+    ${d.arts.map(r=>`<section><h2>${esc(r.name)}</h2>${r.photos.map(photo).join('')}</section>`).join('')}<div class="actions">${installButton()}<button data-leave>Выйти и забыть вход</button></div>`;
 }
 function draw(){
   nav.hidden=tab===0;
@@ -240,9 +253,10 @@ async function send(action){
     const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:token||''},
       body:JSON.stringify({...action,gallery:user?.gallery,version:data?.version,edition:user?.edition,journalKey:user?.journalKey}),signal:controller.signal});
     if(response.status===401){
-      const invite=token&&pin;
+      const invite=(token||action.type==='resume')&&pin;
       reset();
       if(invite){pin=invite;setTimeout(()=>send({type:'join',pin}),0);return;}
+      if(action.type==='resume')return;
       throw Error('Введите действующий код комнаты.');
     }
     if(!response.ok&&action.type.startsWith('exchange-'))throw Error('Запрос больше недоступен. Проверьте инициативу.');
@@ -251,11 +265,12 @@ async function send(action){
     const answer=await response.json();
     $('#signal').textContent='На связи';
     $('#message').textContent='';
+    if(answer.left){reset();return;}
     if(answer.accounts){accounts=answer.accounts;chooseName();return;}
     if(answer.unavailable){$('#message').textContent='Имя или герой уже заняты. Обновите список.';return;}
     if(answer.heroes){heroes=answer.heroes;choose();return;}
-    if(answer.session){token=sessionStorage.room=answer.session;pin='';}
-    if(!answer.approved){personalView.clear();nav.hidden=true;main.innerHTML='<section><small>Подключение</small><h2>Ждём подтверждения мастера</h2></section>';return;}
+    if(answer.session){token=sessionStorage.room=answer.session;delete answer.session;pin='';}
+    if(!answer.approved){personalView.clear();nav.hidden=true;main.innerHTML='<section><small>Подключение</small><h2>Ждём подтверждения мастера</h2><button data-leave>Отменить вход</button></section>';return;}
     pin='';
     const {data:next,entries:updates,privateEntries,...info}=answer;
     const changed=user?.journalKey!==info.journalKey;
@@ -295,6 +310,9 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(!b)return;
   const d=b.dataset;
+  if(!('install' in d))$('#install-help').hidden=true;
+  if('scan' in d)$('#scan').click();
+  if('leave' in d && confirm('Освободить героя и забыть вход на этом устройстве?'))send({type:'leave'});
   if('back' in d) reset();
   if('refresh'in d)send({type:'join',pin});
   if(d.person){account=accounts[d.person];send({type:'join',pin,account:account.id});}
@@ -340,7 +358,8 @@ document.addEventListener('submit',e=>{
   for(const name of Object.keys(values))a[name]=Number(values[name]);
   send(a);
 });
-if(token)send({type:'sync'});else if(pin)send({type:'join',pin});else login();
+if(!token)login();
+send({type:token?'sync':'resume'});
 function resume(){if(token&&!document.hidden)send({type:'sync'});}
 document.addEventListener('visibilitychange',resume);
 window.addEventListener('online',resume);
