@@ -49,3 +49,20 @@ test('Codex получает только задание и формулу, пр
  await assert.rejects(generateTable({...input,formula:'d20'},null,run,async()=>'mock'));
  await assert.rejects(generateTable(input,null,async()=>({code:0,output:'API key'}),async()=>'mock'),/ChatGPT/);
 });
+test('Замок закрывает диапазон в одной кампании и сохраняет веса сумм',()=>{
+  const state=initialState(),s=state.settings[0],campaign=state.context.campaign;
+  const act=fields=>updateGenerators(state,demo,{settingId:s.id,campaignId:campaign,...fields});
+  const id=act({op:'save',table,id:null}),t=s.generators[0];
+  act({op:'lock',id,from:-1,locked:true});
+  assert.equal(roll(t,()=>0,campaign).total,4);
+  assert.equal(roll(t,()=>0,'other').total,-1);
+  act({op:'lock',id,from:4,locked:true});
+  assert.throws(()=>roll(t,Math.random,campaign),/заблокированы/);
+  act({op:'reset',id});
+  assert.equal(roll(t,()=>0,campaign).total,-1);
+  const two={formula:'2d2',rows:[{from:2,to:3},{from:4,to:4,lockedIn:[campaign]}]};
+  assert.equal(roll(two,()=>0.65,campaign).values[0],1);
+  assert.equal(roll(two,()=>0.67,campaign).values[0],2);
+  const rare={formula:'100d100',rows:[{from:100,to:9999,lockedIn:[campaign]},{from:10000,to:10000}]};
+  assert.equal(roll(rare,()=>0,campaign).total,10000);
+});

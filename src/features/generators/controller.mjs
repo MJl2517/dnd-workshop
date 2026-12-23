@@ -1,7 +1,7 @@
 import {encode as e,icon,ipcMessage} from '../../renderer/ui/markup.mjs';
 import {holdToConfirm} from '../../renderer/ui/hold-to-confirm.mjs';
 import {selection} from '../campaigns/context.mjs';
-import {readTable,range,dice,roll,targetKey} from './model.mjs';
+import {readTable,range,dice,roll,locked,targetKey} from './model.mjs';
 
 const button=(op,label,style='')=>`<button type="button" class="button ${style}" data-gen="${op}">${label}</button>`;
 const diceField=value=>`<label class="monster-field">Кубики<input name="dice" maxlength="80" value="${e(value)}" placeholder="2d6 + 1"></label>`;
@@ -14,6 +14,33 @@ export function setupGenerators({view,getState,getDemo,change,api,isBusy,showErr
   document.body.append(panel);
   const setting=()=>selection(getState()).setting;
   const tables=()=>setting().generators??[];
+  const campaign=()=>getState().context.campaign;
+  const isLocked=row=>locked(row,campaign());
+  function decorate(btn,on) {
+    btn.setAttribute('aria-pressed',String(on));
+    btn.title=(on?'Разблокировать':'Исключить из бросков')+' · '+btn.dataset.range;
+    btn.setAttribute('aria-label',btn.title);
+    btn.innerHTML=icon(on?'lock':'unlock');
+  }
+  function lockButton(row) {
+    return `<button type="button" class="button icon-button gen-lock" data-gen="lock" data-from="${row.from}" data-range="${range(row)}"></button>`;
+  }
+  function sync(t) {
+    for(const host of document.querySelectorAll(`[data-table="${CSS.escape(t.id)}"]`)){
+      for(const btn of host.querySelectorAll('.gen-lock')){
+        const row=t.rows.find(r=>r.from===Number(btn.dataset.from));
+        if(row)decorate(btn,isLocked(row));
+      }
+      const count=t.rows.filter(isLocked).length;
+      const reset=host.querySelector('[data-gen=reset]');
+      if(reset){reset.hidden=!count;reset.textContent='Сбросить замки · '+count;}
+      const rollBtn=host.querySelector('[data-gen=roll]');
+      if(rollBtn){
+        rollBtn.disabled=count===t.rows.length;
+        rollBtn.textContent=rollBtn.disabled?'Всё закрыто':'Бросить';
+      }
+    }
+  }
   let target,key,pending,remove;
   const hold=holdToConfirm({duration:1100,canStart:()=>panel.open&&!isBusy(),confirm:()=>remove?.()});
   function stop(){
@@ -62,10 +89,11 @@ export function setupGenerators({view,getState,getDemo,change,api,isBusy,showErr
       list.innerHTML=matches.slice(0,limit).map(t=>`<article data-table="${e(t.id)}">
         <div><button type="button" class="plain gen-name" data-gen="preview">${e(t.title)}</button>
         <p class="caption">${t.formula} · строк ${t.rows.length}${attached(t)?' · Прикреплён':''}</p></div>
-        <div class="actions">${button('roll','Бросить','primary')}${button('preview','Просмотр')}
+        <div class="actions">${button('reset','Сбросить замки')}${button('roll','Бросить','primary')}${button('preview','Просмотр')}
         ${linked?button('link',attached(t)?'Открепить':'Прикрепить'):
           button('edit',icon('edit')+'Изменить')+button('delete','Удалить…')}</div></article>`).join('')||
         `<p class="caption">${query?'Совпадений нет.':'Создайте первую таблицу вручную или опишите её для Codex.'}</p>`;
+      for(const t of matches.slice(0,limit))sync(t);
       if(matches.length>limit)list.insertAdjacentHTML('beforeend',button('more','Ещё…'));
     }
     search.oninput=()=>{limit=20;draw();};
@@ -88,18 +116,22 @@ export function setupGenerators({view,getState,getDemo,change,api,isBusy,showErr
     },error);
   }
   function preview(t) {
-    show(t.title,`${resultBox}<table class="gen-table"><thead><tr><th>${t.formula}</th><th>Описание</th></tr></thead>
-      <tbody>${t.rows.map(r=>`<tr><td>${range(r)}</td><td>${e(r.description)}</td></tr>`).join('')}</tbody></table>`,
-      button('back','К списку')+button('edit','Изменить')+button('roll','Бросить','primary'));
+    show(t.title,`${resultBox}<table class="gen-table" data-table="${e(t.id)}"><thead><tr><th>${t.formula}</th><th>Описание</th><th>Замок</th></tr></thead>
+      <tbody>${t.rows.map(r=>`<tr><td>${range(r)}</td><td>${e(r.description)}</td><td>${lockButton(r)}</td></tr>`).join('')}</tbody></table>`,
+      button('reset','Сбросить замки')+button('back','К списку')+button('edit','Изменить')+button('roll','Бросить','primary'));
     panel.querySelector('.gen-foot').dataset.table=t.id;
+    sync(t);
   }
   function displayRoll(t,box) {
-    const {values,total,description}=roll(t);
+    const {values,total,description}=roll(t,Math.random,campaign());
+    const row=t.rows.find(r=>r.from<=total&&total<=r.to);
+    box.dataset.table=t.id;
     const mod=dice(t.formula).modifier;
     const equation=values.join(' + ')+(mod?' '+(mod<0?'−':'+')+' '+Math.abs(mod):'');
     box.hidden=false;
     box.innerHTML=`<div><strong>${e(t.title)} · ${t.formula}</strong><p>${values.length>1||mod?equation+' = ':''}<b>${total}</b></p>
-      <div class="pc-text">${e(description)}</div></div>${button('copy','Копировать результат')}`;
+      <div class="pc-text">${e(description)}</div></div>${button('copy','Копировать результат')}${lockButton(row)}`;
+    sync(t);
     box.querySelector('button').onclick=async ev=>{
       const btn=ev.currentTarget;
       try{await api.generator({op:'copy',id:t.id,total});btn.textContent='Скопировано';}catch(err){error(ipcMessage(err));}
@@ -120,18 +152,29 @@ export function setupGenerators({view,getState,getDemo,change,api,isBusy,showErr
     show(t?.id?'Изменить генератор':'Новый генератор',`<div class="gen-top">
       <label class="monster-field">Название<input name="title" maxlength="120" value="${e(draft.title)}" placeholder="Погода в горах"></label>
       ${diceField(draft.formula)}</div><div class="gen-guide"><span class="caption" data-hint></span>
-      ${button('fill','Заполнить значения')}</div>
+      <div class="actions">${button('clearDraft','Сбросить замки')}${button('fill','Заполнить значения')}</div></div>
       <div class="gen-line"><strong>Значение</strong><strong>Описание</strong></div><div data-rows></div>`,
       button('add','+ Строка')+button('back','Отмена')+button('save','Сохранить','primary'));
     const rows=panel.querySelector('[data-rows]');
     const formula=panel.querySelector('[name=dice]');
-    function add(value='',description='') {
+    const reset=panel.querySelector('[data-gen=clearDraft]');
+    const refresh=()=>{reset.hidden=!rows.querySelector('[aria-pressed=true]');};
+    reset.onclick=()=>{for(const btn of rows.querySelectorAll('.gen-lock'))decorate(btn,false);refresh();};
+    function add(value='',description='',original) {
       rows.insertAdjacentHTML('beforeend',`<div class="gen-line">
         <input aria-label="Значение на кубах" maxlength="24" placeholder="1–3" value="${e(value)}">
         <textarea aria-label="Описание" maxlength="3000" rows="1">${e(description)}</textarea>
+        <button type="button" class="button icon-button gen-lock"></button>
         <button type="button" class="button icon-button" aria-label="Удалить строку" title="Удалить строку">${icon('trash')}</button></div>`);
       const line=rows.lastElementChild;
-      line.querySelector('button').onclick=()=>line.remove();
+      line.original=original?.from;
+      const btn=line.querySelector('.gen-lock');
+      const input=line.querySelector('input');
+      const toggle=on=>{btn.dataset.range=input.value||'Строка';decorate(btn,on);refresh();};
+      toggle(original?isLocked(original):false);
+      btn.onclick=()=>toggle(btn.getAttribute('aria-pressed')!=='true');
+      input.oninput=()=>toggle(btn.getAttribute('aria-pressed')==='true');
+      line.lastElementChild.onclick=()=>{line.remove();refresh();};
     }
     function hint(){
       const label=panel.querySelector('[data-hint]');
@@ -139,7 +182,7 @@ export function setupGenerators({view,getState,getDemo,change,api,isBusy,showErr
       catch(err){label.textContent=err.message;}
     }
     formula.oninput=hint;hint();
-    if(t)for(const r of draft.rows)add(range(r),r.description);
+    if(t)for(const r of draft.rows)add(range(r),r.description,r);
     else for(let i=1;i<=6;i++)add(i);
     panel.querySelector('[data-gen=fill]').onclick=()=>{
       try {
@@ -159,7 +202,7 @@ export function setupGenerators({view,getState,getDemo,change,api,isBusy,showErr
     };
     panel.querySelector('[data-gen=save]').onclick=()=>{
       const table={title:panel.querySelector('[name=title]').value,formula:formula.value,
-        rows:Array.from(rows.children,line=>({range:line.querySelector('input').value,description:line.querySelector('textarea').value}))};
+        rows:Array.from(rows.children,line=>({original:line.original,locked:line.querySelector('.gen-lock').getAttribute('aria-pressed')==='true',range:line.querySelector('input').value,description:line.querySelector('textarea').value}))};
       try{readTable(table);persist({op:'save',id:t?.id??null,table,target});}catch(err){error(err.message);}
     };
     panel.querySelector('[name=title]').focus();
@@ -201,6 +244,10 @@ export function setupGenerators({view,getState,getDemo,change,api,isBusy,showErr
     const id=btn.closest('[data-table]')?.dataset.table;
     const t=tables().find(item=>item.id===id);
     if(!t)return;
+    if(op==='lock'||op==='reset'){
+      return change({type:'generator',settingId:setting().id,id,op,from:Number(btn.dataset.from),
+        locked:btn.getAttribute('aria-pressed')!=='true'},()=>sync(tables().find(item=>item.id===id)),error);
+    }
     if(op==='preview')preview(t);
     if(op==='edit')edit(t);
     if(op==='roll')displayRoll(t,(btn.closest('.gen-catalog')??panel).querySelector('.gen-result'));

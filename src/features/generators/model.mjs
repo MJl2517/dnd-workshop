@@ -18,7 +18,7 @@ export function dice(value) {
 }
 export const range=row=>row.from===row.to?String(row.from):row.from+'–'+row.to;
 
-export function readTable(input) {
+export function readTable(input,identify=()=>({})) {
   const title=text(input?.title,120,'Название');
   const {formula,min,max}=dice(input.formula);
   if(!Array.isArray(input.rows)||!input.rows.length||input.rows.length>300) throw Error('Нужно от 1 до 300 строк.');
@@ -28,7 +28,7 @@ export function readTable(input) {
     if(!match) throw Error(label+' · укажите число или диапазон, например 3–5.');
     const from=Number(match[1]),to=Number(match[2]??match[1]);
     if(from<min||to>max||to<from) throw Error(label+' · допустимы значения от '+min+' до '+max+'.');
-    return {from,to,description:text(row.description,3000,label+' · описание')};
+    return {...identify(row),from,to,description:text(row.description,3000,label+' · описание')};
   }).sort((a,b)=>a.from-b.from);
   let next=min;
   for(const row of rows) {
@@ -40,9 +40,36 @@ export function readTable(input) {
   return {title,formula,rows};
 }
 
-export function roll(table,random=Math.random) {
+export const locked=(row,campaign)=>row.lockedIn?.includes(campaign)??false;
+
+// Count valid completions so rare sums remain reachable without retry loops.
+function availableDice(rows,count,sides,modifier,random) {
+  if(!rows.length)throw Error('Все события заблокированы. Снимите замок или сбросьте блокировки.');
+  const ways=[];
+  ways[count]=Array(count*sides+1).fill(0n);
+  for(const row of rows)ways[count].fill(1n,row.from-modifier,row.to-modifier+1);
+  for(let n=count-1;n>=0;n--){
+    let sum=0n;
+    ways[n]=[];
+    for(let i=(n+1)*sides;i>n;i--){
+      sum+=ways[n+1][i]-(ways[n+1][i+sides]??0n);
+      if(i-1<=n*sides)ways[n][i-1]=sum;
+    }
+  }
+  let sum=0;
+  return Array.from({length:count},(_,n)=>{
+    let ticket=BigInt(Math.floor(random()*2**53))*ways[n][sum]>>53n;
+    let face=1;
+    while(ticket>=ways[n+1][sum+face])ticket-=ways[n+1][sum+face++];
+    sum+=face;
+    return face;
+  });
+}
+
+export function roll(table,random=Math.random,campaign) {
   const {count,sides,modifier}=dice(table.formula);
-  const values=Array.from({length:count},()=>1+Math.floor(random()*sides));
+  const available=table.rows.filter(r=>!locked(r,campaign));
+  const values=available.length<table.rows.length?availableDice(available,count,sides,modifier,random):Array.from({length:count},()=>1+Math.floor(random()*sides));
   const total=values.reduce((sum,value)=>sum+value,modifier);
   const row=table.rows.find(r=>r.from<=total&&total<=r.to);
   return {values,total,description:row.description};
@@ -68,6 +95,17 @@ export function updateGenerators(state,demo,action) {
   const item=list.find(row=>row.id===action.id);
   if(!item&&(action.op!=='save'||action.id!==null)) throw Error('Генератор недоступен.');
   if(action.op==='delete') {list.splice(list.indexOf(item),1);return;}
+  function setLock(row,on) {
+    const ids=new Set(row.lockedIn);
+    if(on)ids.add(campaign.id);else ids.delete(campaign.id);
+    if(ids.size)row.lockedIn=[...ids];else delete row.lockedIn;
+  }
+  if(action.op==='reset'){for(const row of item.rows)setLock(row,false);return;}
+  if(action.op==='lock'){
+    const row=item.rows.find(r=>r.from===action.from);
+    if(!row)throw Error('Событие недоступно.');
+    setLock(row,action.locked===true);return;
+  }
   if(action.op==='link') {
     const key=targetKey(state,demo,action.target);
     item.links=item.links.filter(value=>value!==key);
@@ -75,7 +113,12 @@ export function updateGenerators(state,demo,action) {
     return;
   }
   if(action.op!=='save') throw Error('Неизвестная команда.');
-  const table=readTable(action.table);
+  const table=readTable(action.table,source=>{
+    const old=item?.rows.find(r=>r.from===source.original);
+    const row=old?.lockedIn?{lockedIn:old.lockedIn}:{};
+    if(typeof source.locked==='boolean')setLock(row,source.locked);
+    return row;
+  });
   if(item) {Object.assign(item,table);return item.id;}
   if(list.length>=500) throw Error('В сеттинге уже 500 генераторов.');
   const id=crypto.randomUUID();

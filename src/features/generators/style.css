@@ -12,8 +12,12 @@
 .gen-name:hover { text-decoration:underline; }
 .gen-search,.gen-line :is(input,textarea),.gen-body .monster-field :is(input,textarea) { width:100%; min-width:0; padding:9px; }
 .gen-top { display:grid; grid-template-columns: minmax(0,1fr) minmax(130px,26%); gap:12px; }
-.gen-line { display:grid; grid-template-columns:clamp(90px,18%,145px) minmax(0,1fr) 40px; align-items:start; gap:10px; margin-bottom:6px; }
-.gen-line textarea { min-height:44px; resize:vertical; }
+.gen-line { display:grid; grid-template-columns:clamp(88px,13%,110px) minmax(0,1fr) 40px 40px; align-items:start; gap:10px; margin-bottom:6px; }
+.gen-line textarea { field-sizing:content; min-height:44px; resize:none; overflow-wrap:anywhere; }
+.gen-lock[aria-pressed=true] { color:var(--gold); border-color:currentColor; background:#392e20; }
+.gen-table tr:has([aria-pressed=true]) { background:#eac3940c; color:#b8afa4; }
+.gen-table th:last-child { width:68px; }
+[data-gen][hidden] { display:none; }
 .gen-table { width:100%; border-collapse:collapse; text-align:left; }
 .gen-table :is(td,th) { white-space:pre-wrap; overflow-wrap:anywhere; padding:10px; vertical-align:top; border-bottom:1px solid var(--line); }
 .gen-table th:first-child { width:20%; }
