@@ -43,3 +43,11 @@
 .hoard-guide summary { cursor:pointer; color:var(--jade); }
 .hoard-guide .gen-table th { width:auto; }
 [data-copy-hoard][hidden] { display:none; }
+.gen-tiles { width:100%; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:8px; }
+.gen-tiles .button { justify-content:space-between; text-align:left; height:auto; white-space:normal; padding:12px 14px; }
+.gen-tiles .caption { display:block; font-weight:400; margin-top:4px; }
+.gen-tiles svg { flex:none; color:var(--gold); }
+.gen-toggle,.gen-climate { display:flex; align-items:center; gap:10px; }
+.gen-climate[hidden],.gen-body [data-info]:empty { display:none; }
+.gen-body [data-info] { line-height:1.7; }
+.hoard-output>div { line-height:1.6; }

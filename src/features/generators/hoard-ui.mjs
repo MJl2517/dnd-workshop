@@ -36,7 +36,7 @@ export function openHoard({panel,show,api,error,profile}){
   }
   fields.onchange=configure;configure();
   copy.onclick=async()=>{
-    try{await api.generator({op:'copy-hoard',text:summary});copy.textContent='Скопировано';}
+    try{await api.generator({op:'copy-system',text:summary});copy.textContent='Скопировано';}
     catch(err){error(ipcMessage(err));}
   };
   panel.querySelector('[data-treasure]').onclick=()=>{

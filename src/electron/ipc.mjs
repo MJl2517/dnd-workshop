@@ -76,7 +76,7 @@ export function registerHandlers(window, database, backgrounds, timer, dataDir) 
 
   const createTable=generatorJob(window);
   ipcMain.handle('workshop:generator',fromWindow(action=>{
-    if(action?.op==='copy-hoard'){
+    if(action?.op==='copy-system'){
       if(typeof action.text!=='string'||action.text.length>64000)throw Error('Проверьте размер результата.');
       return clipboard.writeText(action.text);
     }
