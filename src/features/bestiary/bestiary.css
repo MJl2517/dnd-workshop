@@ -118,3 +118,10 @@
 @media (max-width: 690px) {
   .monster-editor, .bestiary-layout { grid-template-columns: 1fr; }
 }
+.monster-brief-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:12px; margin:0; border:0; padding:0; min-width:0; }
+.monster-brief-grid :is(label:nth-child(3),.gen-toggle) { grid-column:1/-1; }
+.monster-brief-grid textarea { field-sizing:content; resize:vertical; min-height:78px; }
+.monster-review { grid-column:1/-1; background:#192622; border:1px solid var(--line); padding:12px; border-radius:10px; }
+.monster-review summary { cursor:pointer; color:var(--jade); }
+.monster-review ul { display:flex; flex-wrap:wrap; gap:5px 16px; padding:0; margin:8px 0 0; list-style:none; font-size:.9rem; }
+@media(max-width:720px){.monster-brief-grid {grid-template-columns:minmax(0,1fr);}}

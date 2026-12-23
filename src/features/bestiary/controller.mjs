@@ -1,3 +1,4 @@
+import {monsterBrief,review} from './codex-ui.mjs';
 import {generatorButton} from '../generators/button.mjs';
 import { $, encode, icon, ipcMessage } from '../../renderer/ui/markup.mjs';
 import { loadPortraits } from '../../renderer/ui/portrait.mjs';
@@ -122,7 +123,7 @@ export function setupBestiary({ getState, entry, change, reference, showPage, hi
     content.innerHTML = `<div class="monster-toolbar">
       <div class="actions" role="group" aria-label="Источник каталога">${Object.entries(sourceNames).map(([key, name]) =>
         `<button class="button ${source === key ? 'primary' : ''}" type="button" data-bestiary-source="${key}" aria-pressed="${source === key}">${name}</button>`).join('')}</div>
-      ${setting && !picker ? `<button class="button primary" type="button" data-monster-create>${icon('plus')}Создать хоумбрю</button>` : ''}
+      ${setting && !picker ? `<div class="actions"><button type="button" class="button" data-monster-codex>✦ Через Codex</button><button class="button primary" type="button" data-monster-create>${icon('plus')}Создать хоумбрю</button></div>` : ''}
       </div>
       ${source === 'ttg' ? `<label class="bestiary-online"><input type="checkbox" role="switch" data-bestiary-online ${allowed ? 'checked' : ''}> Разрешить запросы к TTG Club</label>` : ''}
       ${source === 'homebrew' && setting ? `<p class="caption bestiary-scope">Хоумбрю сеттинга «${encode(setting.name)}»</p>` : ''}
@@ -267,14 +268,14 @@ export function setupBestiary({ getState, entry, change, reference, showPage, hi
     loadPortraits(content);
   }
 
-  function edit(block, copy = false) {
+  function edit(block, copy = false, draft, art) {
     const { setting } = context();
     if (!setting) return;
-    const target = block && !copy ? block.id : null;
+    const target = block && !copy && !draft ? block.id : null;
     const fields = copy ? { ...block, name: `${block.name.slice(0, 110)} (копия)` } : block;
     entry.open({
       title: copy ? 'Копия статблока' : target ? 'Редактировать статблок' : 'Новый статблок',
-      context: setting.name, wideLayout: true, fields: creatureFields(fields),
+      context: setting.name, wideLayout: true, fields: (draft?review(draft):'')+creatureFields(fields),
       caption: 'Сохранить в сеттинге',
       leadingAction: target ? '<button class="button danger" type="button" data-monster-delete>Удалить…</button>' : '',
       submit(values) {
@@ -302,6 +303,11 @@ export function setupBestiary({ getState, entry, change, reference, showPage, hi
       create: true, initial: fields?.tags
     });
     loadPortraits($('#entry-form'));
+    if(art){
+      const button=$('#entry-form [data-generate-art]');
+      button.dataset.monsterBrief=art;
+      button.click();
+    }
     $('[data-monster-delete]')?.addEventListener('click', () => entry.open({
       title: 'Удалить локальный статблок?', context: block.name, caption: 'Удалить статблок', danger: true,
       fields: '<p>Сохранённые энкаунтеры и бои сохранят свои копии.</p>',
@@ -437,6 +443,12 @@ export function setupBestiary({ getState, entry, change, reference, showPage, hi
     else if (button.hasAttribute('data-monster-retry')) detail(selected, true);
     else if (button.hasAttribute('data-monster-back')) { cancelPending(); showList({ focus: true, restore: true }); }
     else if (button.hasAttribute('data-monster-add')) pick(selected);
+    else if (button.hasAttribute('data-monster-codex')){
+      const id=context().setting.id;
+      monsterBrief((draft,art)=>{
+        if(context().setting?.id===id)edit(draft.block,false,draft,art);
+      });
+    }
     else if (button.hasAttribute('data-monster-create')) edit();
     else if (button.hasAttribute('data-monster-edit')) edit(selected);
     else if (button.hasAttribute('data-monster-copy')) edit(selected, true);

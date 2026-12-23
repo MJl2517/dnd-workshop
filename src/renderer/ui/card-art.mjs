@@ -19,7 +19,7 @@ export function chooseArt(pick, kind, names, use) {
   };
 }
 
-export function requestArt(kind, description) {
+export function requestArt(kind, description, start=false) {
   const dialog = document.createElement('dialog');
   dialog.className = 'card-art-dialog';
   dialog.setAttribute('aria-label','Сгенерировать арт');
@@ -95,5 +95,6 @@ export function requestArt(kind, description) {
       resolve(accepted);
     };
     dialog.showModal();
+    if(start)form.requestSubmit();
   });
 }

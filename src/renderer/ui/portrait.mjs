@@ -61,7 +61,9 @@ export function setupPortraitFields() {
         let artToken;
         if (button.hasAttribute('data-generate-art')) {
           const text = visualText(button,['name','characterClass','description','creatureType','size']) || button.closest('.encounter-group')?.querySelector('h3')?.textContent || '';
-          artToken = await requestArt('portrait',text);
+          const brief=button.dataset.monsterBrief;
+          delete button.dataset.monsterBrief;
+          artToken = await requestArt('portrait',brief?[brief,text,visualText(button,['type'])].join('\n'):text,Boolean(brief));
           if (!artToken || !field.isConnected) return;
         }
         selected = await window.workshop.combatPortrait({ type: 'pick', artToken });
