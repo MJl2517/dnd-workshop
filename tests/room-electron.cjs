@@ -164,6 +164,18 @@ async function shot(name,root=page) {
   await expect(home).toBeHidden();
   await expect(phone.locator('.tile svg')).toHaveCount(8);
   await shot('Телефон — главная.png',phone);
+  const original=await phone.evaluate(()=>sessionStorage.room);
+  await phone.locator('.tile[data-tab="1"]').click();
+  await phone.goBack();
+  await expect(phone.locator('.hero')).toBeVisible();
+  await app.evaluate(()=>{globalThis.realNow=Date.now;Date.now=()=>globalThis.realNow()+3600000;});
+  try{
+    assert.equal((await post({type:'sync'},original)).status,200);
+  }finally{await app.evaluate(()=>{Date.now=globalThis.realNow;});}
+  await phone.reload();
+  await expect(phone.locator('.hero')).toBeVisible();
+  assert.equal(await phone.evaluate(()=>sessionStorage.room),original);
+  console.log('PASS Back to hub and approved session after one hour');
   await phone.locator('.tile[data-tab="7"]').click();
   await expect(home).toBeVisible();
   await expect(phone.locator('nav button')).toHaveCount(1);
@@ -181,7 +193,7 @@ async function shot(name,root=page) {
   await button('Сохранить себе',phone).click();
   await expect(phone.locator('#entries')).toContainText('PRIVATE_ЛИС');
   await phone.reload();
-  await phone.locator('.tile[data-tab="4"]').click();
+  await expect(phone.locator('#journal')).toBeVisible();
   await expect(phone.locator('#entries')).toContainText('PRIVATE_ЛИС');
   await phone.locator('[data-book=shared]').click();
   await note.fill('Ключ спрятан у переправы');

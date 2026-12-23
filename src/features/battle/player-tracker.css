@@ -249,13 +249,6 @@
   animation-name: floating-hp-number-compact;
 }
 
-.player-card .blood-trail {
-  left: 30px;
-  right: 30px;
-  height: 20px;
-  transform: rotate(-10deg);
-}
-
 .player-card.concentrating {
   border-color: rgba(108, 212, 174, 0.72);
   animation: concentration-card-pulse 2200ms ease-in-out infinite;
@@ -458,13 +451,6 @@
 
 .player-order-row.hp-event.healing {
   animation: player-order-healing-pulse 620ms ease;
-}
-
-.player-order-row .blood-trail {
-  left: 14px;
-  right: 14px;
-  height: 11px;
-  transform: rotate(-7deg);
 }
 
 .player-order-row.concentrating {
@@ -1025,4 +1011,3 @@
     font-size: 15px;
   }
 }
-

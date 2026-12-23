@@ -151,6 +151,16 @@ async function verify() {
   await expect(fighter('Лира')).toHaveClass(/escaped/);
   await fighter('Тестовый герой').getByRole('button',{name:'Повержен',exact:true}).click();
   await expect(fighter('Тестовый герой')).toHaveClass(/defeated/);
+  const dead=viewer.locator('.player-order-row.defeated');
+  await expect(dead).toHaveCount(1);
+  await viewer.screenshot({path:path.join(photos,'defeated.png'),animations:'disabled'});
+  await viewer.setViewportSize({width:1366,height:768});
+  await viewer.screenshot({path:path.join(photos,'defeated-1366.png'),animations:'disabled'});
+  assert.ok(await dead.evaluate(row=>{
+    const rect=s=>row.querySelector(s).getBoundingClientRect();
+    const [turn,token,info]=['.player-order-turn','.player-order-token','.player-order-info'].map(rect);
+    return turn.right<=token.left&&token.right<=info.left&&info.width>80&&rect('.player-order-badge').bottom<=row.getBoundingClientRect().bottom+1;
+  }));
   await getButton('Следующий ход').click();
   await expect(page.locator('.turn-name')).toHaveText('Костяной страж');
   await fighter('Лира').getByRole('button',{name:'Вернуть сбежавшего'}).click();

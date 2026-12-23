@@ -249,7 +249,7 @@ function fighterContent(node, fighter, portrait, compact, slot, number) {
     if (state === 'defeated' || state === 'escaped') label.prepend(glyph(state === 'defeated' ? 'death' : 'escape'));
     info.append(label);
   }
-  node.replaceChildren(...(state === 'defeated' ? [make('span', 'blood-trail')] : []),
+  node.replaceChildren(
     ...(compact ? [make('span', 'player-order-turn', number)] : []), visual, info);
   if (focusedEffect) Array.from(node.querySelectorAll('button'))
     .find(button => button.dataset.hint === focusedEffect)?.focus({ preventScroll: true });

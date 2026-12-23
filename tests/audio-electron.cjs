@@ -403,6 +403,21 @@ async function run() {
     const status = await audio({ type: 'youtube-status' });
     return status?.token === beforeBestiary.token && status.position > beforeBestiary.position + 0.3;
   }).toBe(true);
+  for (const selector of ['[data-monster-create]','[data-monster-codex]']) {
+    const start=await audio({type:'youtube-status'});
+    await node(selector).click();
+    await expect.poll(async()=>{
+      const s=await audio({type:'youtube-status'});
+      return s.token===start.token && s.state==='playing' && s.position>start.position+.45;
+    }).toBe(true);
+    assert.ok(await page.evaluate(()=>{
+      const a=document.querySelector('#youtube-slot').getBoundingClientRect();
+      const b=document.querySelector('dialog[open]').getBoundingClientRect();
+      return a.right<=b.left||a.left>=b.right;
+    }));
+    await page.keyboard.press('Escape');
+  }
+  console.log('Video position advanced through static and dynamic dialogs.');
   await node('#bestiary-back').click();
   await button('Скрыть плеер').click();
   await expect(node('#audio-dock')).toBeHidden();

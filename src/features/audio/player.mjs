@@ -95,10 +95,8 @@ export function setupAudioPlayer({ api, getTrack, savePreference, onSelection })
     const { left, top, right, bottom } = slot.getBoundingClientRect();
     const dockTop = dock.getBoundingClientRect().top + dock.clientTop;
     if (top < dockTop || bottom > dockTop + dock.clientHeight) return null;
-    // The native YouTube surface sits above the HTML. Keep it visible only
-    // beside the two dialogs whose panel and backdrop both stay in the app column.
+    // The native video and every open dialog need separate visible space.
     for (const dialog of document.querySelectorAll('dialog[open]')) {
-      if (!dialog.classList.contains('beside-audio')) return null;
       const rect = dialog.getBoundingClientRect();
       if (rect.left < right && rect.right > left && rect.top < bottom && rect.bottom > top) return null;
     }
@@ -111,6 +109,7 @@ export function setupAudioPlayer({ api, getTrack, savePreference, onSelection })
   }
 
   function layout(force = false) {
+    document.body.classList.toggle('video-docked', !dock.hidden && current?.kind === 'youtube');
     placement.sync();
     const bounds = measure();
     const key = JSON.stringify(bounds);
@@ -302,11 +301,14 @@ export function setupAudioPlayer({ api, getTrack, savePreference, onSelection })
     $('#audio-open').focus({ preventScroll: true });
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && current) pause();
+    if (document.hidden && current?.kind === 'youtube') pause();
     layout(true);
   });
-  const observer = new MutationObserver(() => layout());
-  for (const dialog of document.querySelectorAll('dialog')) observer.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+  const observer = new MutationObserver(changes => {
+    if (changes.some(change => change.type === 'attributes' ||
+      [...change.addedNodes, ...change.removedNodes].some(node => node.matches?.('dialog[open]')))) layout();
+  });
+  observer.observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:['open']});
   const resizeObserver = new ResizeObserver(() => layout());
   resizeObserver.observe(slot);
   resizeObserver.observe(dock);

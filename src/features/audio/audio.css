@@ -75,11 +75,11 @@
 .audio-extra summary { color: var(--jade); cursor: pointer; font-size: .79rem; padding: 3px 4px; }
 .audio-extra[open] > :not(summary) { margin-top: 4px; }
 #audio-external { width: 100%; }
-body.audio-docked dialog.beside-audio {
+body.video-docked dialog[open] {
   inset-inline: var(--audio-dialog-left, 0px) var(--audio-dialog-right, 0px);
-  max-width: calc(100% - var(--audio-dialog-left, 0px) - var(--audio-dialog-right, 0px) - 24px);
+  min-width: 0; max-width: calc(100% - var(--audio-dialog-left, 0px) - var(--audio-dialog-right, 0px) - 24px) !important;
 }
-body.audio-docked dialog.beside-audio::backdrop {
+body.video-docked dialog[open]::backdrop {
   inset-inline: var(--audio-dialog-left, 0px) var(--audio-dialog-right, 0px);
 }
 @media (max-width: 920px) {
@@ -89,4 +89,3 @@ body.audio-docked dialog.beside-audio::backdrop {
   #modes { grid-row: 2; grid-column: 1 / -1; }
   .search-button span, .search-button kbd { display: none; }
 }
-

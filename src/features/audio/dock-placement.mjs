@@ -36,7 +36,7 @@ export function setupDockPlacement(dock, handle, relayout) {
   function sync() {
     if (dock.hidden) return;
     const point = current();
-    const modal = document.querySelector('dialog.beside-audio[open]');
+    const modal = document.querySelector('dialog[open]');
     const onRight = point.x + dock.offsetWidth / 2 >= innerWidth / 2;
     // Keep the entire native video surface beside the modal, even when the
     // master had previously placed the dock in the middle of the workspace.

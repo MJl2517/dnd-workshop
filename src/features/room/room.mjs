@@ -43,7 +43,7 @@ export function gameRoom(owner,read,db,display,portraits,commit){
     if(!room) return;
     if(room.campaign!==read().context.campaign) return stop();
     for(const [token,user] of room.users) {
-      if(!party().some(row=>row.id===user.hero)||Date.now()-user.seen>300000) {
+      if(!party().some(row=>row.id===user.hero)||(!user.approved&&Date.now()-user.seen>300000)) {
         room.users.delete(token);
         if(room.guide===user.id) room.guide=null;
         notify();

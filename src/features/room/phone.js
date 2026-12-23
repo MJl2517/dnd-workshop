@@ -5,7 +5,8 @@ const tabs=['Главная','Группа','Квесты','NPC','Заметки
 const actions={route:'Переход',navigation:'Навигация',search:'Поиск',forage:'Пропитание',rest:'Долгий отдых',short:'Короткий отдых'};
 const speeds={normal:'Обычный',slow:'Медленный',fast:'Быстрый'};
 let token=sessionStorage.room, pin=location.hash.slice(1), data,user,tab=0,kind='',route=0,last='',busy=false,heroes;
-if(pin){history.replaceState(null,'','/');token=null;sessionStorage.removeItem('room');}
+if(pin)history.replaceState(null,'','/');
+if(token&&Number.isInteger(history.state?.roomTab)&&tabs[history.state.roomTab])tab=history.state.roomTab;
 const photo=src=>src?`<img src="${esc(src)}" alt="">`:'';
 const attr=bool=>bool?'aria-pressed="true"':'';
 function login(){
@@ -208,7 +209,25 @@ function draw(){
   nav.classList.toggle('ready',Boolean(attention&&tab!==6));
   $('.tile[data-tab="6"]')?.classList.toggle('ready',Boolean(attention||user.battle));
 }
+function navigate(next){
+  if(tab===8)personalView.clear();
+  tab=next;
+  editing=null;
+  draw();
+  scrollTo(0,0);
+}
+window.addEventListener('popstate',event=>{
+  if(!user?.approved||!data)return;
+  const next=event.state?.roomTab??0;
+  if(next===tab)return;
+  if($('#journal textarea')?.value&&!confirm('Закрыть несохранённую заметку?')){
+    history.pushState({roomTab:tab},'','/');
+    return;
+  }
+  navigate(next);
+});
 function reset(){
+  history.replaceState(null,'','/');
   groupPage='roster';
   personalView.clear();
   accounts=account=null;editing=null;entries=[];mine=[];personal=true;gallery=[];sessionStorage.removeItem('room');token=data=user=heroes=null;last=pin='';tab=0;login();
@@ -220,7 +239,12 @@ async function send(action){
   try{
     const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json',Authorization:token||''},
       body:JSON.stringify({...action,gallery:user?.gallery,version:data?.version,edition:user?.edition,journalKey:user?.journalKey}),signal:controller.signal});
-    if(response.status===401){reset();throw Error('Введите действующий код комнаты.');}
+    if(response.status===401){
+      const invite=token&&pin;
+      reset();
+      if(invite){pin=invite;setTimeout(()=>send({type:'join',pin}),0);return;}
+      throw Error('Введите действующий код комнаты.');
+    }
     if(!response.ok&&action.type.startsWith('exchange-'))throw Error('Запрос больше недоступен. Проверьте инициативу.');
     if(!response.ok&&action.type==='roll')throw Error('Бросок уже сделан или мастер закрыл приём.');
     if(!response.ok) throw Error(response.status===429?'Слишком часто. Подождите минуту.':'Заявка недоступна. Проверьте ввод или обратитесь к мастеру.');
@@ -232,6 +256,7 @@ async function send(action){
     if(answer.heroes){heroes=answer.heroes;choose();return;}
     if(answer.session){token=sessionStorage.room=answer.session;pin='';}
     if(!answer.approved){personalView.clear();nav.hidden=true;main.innerHTML='<section><small>Подключение</small><h2>Ждём подтверждения мастера</h2></section>';return;}
+    pin='';
     const {data:next,entries:updates,privateEntries,...info}=answer;
     const changed=user?.journalKey!==info.journalKey;
     if(updates) entries=updates;
@@ -262,7 +287,7 @@ async function send(action){
   }catch(error){
     if(error.name==='AbortError'||error instanceof TypeError){
       $('#signal').textContent='Нет связи';
-      if(token&&tab!==4){main.innerHTML='<section>Комната недоступна. Переподключение… <button data-back>Ввести код</button></section>';nav.hidden=true;last='';data=null;personalView.clear();}
+      if(token)$('#message').textContent='Переподключаемся… Данные могут быть устаревшими.';
     }else $('#message').textContent=error.message;
   }finally{busy=false;clearTimeout(timer);}
 }
@@ -283,7 +308,16 @@ document.addEventListener('click',e=>{
   if(d.edit){editing=rows().find(n=>n.id===d.edit);draw();$('#journal textarea').focus();}
   if(d.erase)changeEntry(rows().find(n=>n.id===d.erase));
   if(d.group){groupPage=d.group;draw();$('[data-group="'+groupPage+'"]').focus({preventScroll:true});}
-  if(d.tab){if(tab===8)personalView.clear();tab=Number(d.tab);draw();scrollTo(0,0);}
+  if(d.tab){
+    const next=Number(d.tab);
+    if(!next&&tab&&history.state?.roomTab){
+      navigate(0);
+      history.back();
+    }else if(next!==tab){
+      history.pushState({roomTab:next},'','/');
+      navigate(next);
+    }
+  }
   if(d.kind||d.route){if(d.kind)kind=d.kind;else route=Number(d.route);draw();}
   if(d.exchangeRequest)send({type:'exchange-request',target:d.exchangeRequest});
   for(const [key,type] of [['exchangeAccept','exchange-accept'],['exchangeReject','exchange-reject'],['exchangeCancel','exchange-cancel']]){
@@ -307,4 +341,8 @@ document.addEventListener('submit',e=>{
   send(a);
 });
 if(token)send({type:'sync'});else if(pin)send({type:'join',pin});else login();
-setInterval(()=>{if(token&&!document.hidden)send({type:'sync'});},2000);
+function resume(){if(token&&!document.hidden)send({type:'sync'});}
+document.addEventListener('visibilitychange',resume);
+window.addEventListener('online',resume);
+window.addEventListener('pageshow',event=>{if(event.persisted)resume();});
+setInterval(resume,2000);
