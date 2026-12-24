@@ -23,7 +23,24 @@ function fixture(entries = []) {
   };
 }
 
-test('only the current mode can start; switching mode or campaign pauses the previous one', () => {
+test('both timers follow the master within the campaign without counting time twice', () => {
+  for (const [mode, other] of [['play','prep'], ['prep','play']]) {
+    const { timer, move } = fixture();
+    timer.setContext(mode, 'wild');
+    timer.toggle(mode, 'wild');
+    move(1000);
+    timer.setContext(other, 'wild');
+    move(14000);
+    assert.deepEqual(timer.checkpoint().running, { mode, campaignId: 'wild' });
+    timer.setContext(mode, 'wild');
+    move(3000);
+    assert.deepEqual(timer.snapshot().totals.wild, { [mode]: 18000 });
+    timer.setContext('home', null);
+    assert.equal(timer.snapshot().running, null);
+  }
+});
+
+test('manual pause from another page and campaign isolation', () => {
   const { timer, writes, move } = fixture();
   assert.throws(() => timer.toggle('prep', 'wild'));
   timer.setContext('prep', 'wild');
@@ -34,6 +51,8 @@ test('only the current mode can start; switching mode or campaign pauses the pre
   assert.deepEqual(timer.snapshot().running, { mode: 'prep', campaignId: 'wild' });
   assert.equal(writes.length, 0);
   timer.setContext('play', 'wild');
+  assert.equal(timer.snapshot().running.mode, 'prep');
+  timer.toggle('prep', 'wild');
   assert.equal(timer.snapshot().running, null);
   assert.equal(timer.snapshot().totals.wild.prep, 6500);
   assert.throws(() => timer.toggle('play', 'ash'));

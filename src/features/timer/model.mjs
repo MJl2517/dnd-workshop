@@ -84,11 +84,11 @@ export function createTimer({ entries, persist, clock }) {
     },
     setContext(mode, campaignId) {
       if (mode === context.mode && campaignId === context.campaignId) return;
-      pause();
+      if (!isTimedMode(mode) || campaignId !== context.campaignId) pause();
       context = { mode, campaignId };
     },
     toggle(mode, campaignId) {
-      if (!isTimedMode(mode) || !campaignId || mode !== context.mode || campaignId !== context.campaignId) {
+      if (!isTimedMode(mode) || !campaignId || mode !== (running?.mode ?? context.mode) || campaignId !== context.campaignId) {
         throw new Error('Таймер недоступен для этого режима или кампании');
       }
       if (running) return pause();

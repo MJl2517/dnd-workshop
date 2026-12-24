@@ -19,11 +19,18 @@ export function setupWorkTimer({ api, runExclusive, showError }) {
   let receivedAt = 0;
   let tick;
 
+  function displayedMode() {
+    return timing.running?.campaignId === campaignId ? timing.running.mode : mode;
+  }
+
   function paint() {
     if (!mode) return;
-    const active = timing.running?.mode === mode && timing.running.campaignId === campaignId;
+    const category = displayedMode();
+    const active = timing.running?.campaignId === campaignId;
+    const title = category === 'prep' ? 'Таймер подготовки' : 'Таймер игры';
+    if (label.textContent !== title) label.textContent = title;
     const elapsedSinceUpdate = active ? performance.now() - receivedAt : 0;
-    const value = clockLabel((timing.totals[campaignId]?.[mode] ?? 0) + elapsedSinceUpdate);
+    const value = clockLabel((timing.totals[campaignId]?.[category] ?? 0) + elapsedSinceUpdate);
     if (clock.textContent !== value) clock.textContent = value;
     const pressed = String(active);
     if (toggle.getAttribute('aria-pressed') !== pressed) {
@@ -48,7 +55,7 @@ export function setupWorkTimer({ api, runExclusive, showError }) {
   toggle.addEventListener('click', () => runExclusive(async () => {
     if (!mode) return;
     try {
-      accept(await api.toggleTimer(mode, campaignId));
+      accept(await api.toggleTimer(displayedMode(), campaignId));
     } catch (error) {
       showError(ipcMessage(error));
     }
@@ -70,7 +77,6 @@ export function setupWorkTimer({ api, runExclusive, showError }) {
       }
       dock.hidden = !mode;
       document.body.classList.toggle('has-work-timer', Boolean(mode));
-      label.textContent = mode === 'prep' ? 'Таймер подготовки' : 'Таймер игры';
       paint();
     }
   };

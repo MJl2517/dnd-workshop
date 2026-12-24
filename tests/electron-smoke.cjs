@@ -413,6 +413,9 @@ async function exerciseTimer(campaignId) {
   await exerciseShared(app, page, expect, JSON.parse(fs.readFileSync(ttgFixture, 'utf8')));
   const prepBefore = (await timing()).totals[campaignId].prep;
   await button('На игре').click();
+  await assertRunning(true);
+  await expect(node('#timer-label')).toHaveText('Таймер подготовки');
+  await node('#timer-toggle').click();
   await expect(node('#timer-label')).toHaveText('Таймер игры');
   await assertRunning(false);
   await hp('19 / 25 ОЗ');
